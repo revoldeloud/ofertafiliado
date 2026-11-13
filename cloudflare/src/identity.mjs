@@ -1,4 +1,5 @@
 import {createRemoteJWKSet, jwtVerify} from 'jose';
+import {acceptInvitation} from './invitations.mjs';
 
 const googleIssuer='https://accounts.google.com';
 const googleKeys=createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'));
@@ -17,7 +18,7 @@ export function createGoogleVerifier(clientId, keyset=googleKeys) {
     try {
       const {payload}=await jwtVerify(token,keyset,{audience:clientId,issuer:[googleIssuer,'accounts.google.com'],algorithms:['RS256'],requiredClaims:['sub','exp','iat']});
       if(typeof payload.sub!=='string'||!payload.sub||payload.sub.length>255) return null;
-      return {issuer:googleIssuer,subject:payload.sub};
+      return {issuer:googleIssuer,subject:payload.sub,email:typeof payload.email==='string'?payload.email:undefined,emailVerified:payload.email_verified===true};
     } catch { return null; }
   };
 }
@@ -33,12 +34,13 @@ export async function authenticateSession(request,env) {
   const user=await env.DB.prepare("SELECT user_id FROM secure_sessions WHERE token_hash=? AND expires_at>datetime('now')").bind(await digest(token)).first();
   return user ? {userId:user.user_id}:null;
 }
-export async function issueSession(db,identity) {
+export async function issueSession(db,identity,invitationToken) {
   if(!identity || identity.issuer!==googleIssuer || typeof identity.subject!=='string') return null;
   const linked=await db.prepare('SELECT user_id FROM federated_identities WHERE issuer=? AND subject=?').bind(identity.issuer,identity.subject).first();
-  if(!linked) return null;
+  const userId=invitationToken?await acceptInvitation(db,identity,invitationToken):linked?.user_id;
+  if(!userId) return null;
   const token=hex(crypto.getRandomValues(new Uint8Array(32)));
-  await db.prepare("INSERT INTO secure_sessions(token_hash,user_id,expires_at) VALUES(?,?,datetime('now','+12 hours'))").bind(await digest(token),linked.user_id).run();
+  await db.prepare("INSERT INTO secure_sessions(token_hash,user_id,expires_at) VALUES(?,?,datetime('now','+12 hours'))").bind(await digest(token),userId).run();
   return `${cookieName}=${token}; Path=/; Max-Age=43200; Secure; HttpOnly; SameSite=Strict`;
 }
 export async function revokeSession(request,db) {
