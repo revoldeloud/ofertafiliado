@@ -13,12 +13,12 @@ Legenda: [ ] pendente; [x] concluído com evidência. Estados de entrega: planej
 - [ ] Definir domínio próprio de produção.
 
 ### Fase 1 — Segurança e persistência (bloqueia uso público)
-- [x] Criar backend modular de Cloudflare Worker e migrações D1 versionadas; D1 de staging separado da produção.
+- [x] Criar backend modular experimental e migrações D1 versionadas; o código está no PR e o D1 de staging é separado da produção. O Worker remoto existente continua ligado ao D1 de produção legado; o Worker novo ainda não foi implantado.
 - [x] Implementar verificação Google ID token, sessão aleatória com hash revogável, organizações, memberships, convites e RBAC. Testes locais usam identidade simulada.
 - [x] Implementar repositórios/API de campanha e conexão com isolamento por tenant, autorização no comando de escrita e auditoria.
 - [x] Implementar cofre AES-256-GCM, vínculo de contexto e rotação de chave; teste local e runtime Worker/D1 com chaves fictícias.
 - [x] Aplicar migrações 0001–0004 apenas no D1 ofertafiliado-staging; produção não foi alterada.
-- [x] Executar testes de isolamento, permissões, origem/CSRF, rollback, revogação concorrente e respostas sem secrets: 49 testes de API passaram no último CI conhecido.
+- [x] Executar testes de isolamento, permissões, origem/CSRF, rollback, revogação concorrente e respostas sem secrets: 54 testes de API passaram localmente e na última execução verde do CI.
 - [ ] Criar primeiro owner por procedimento administrativo seguro, cadastrar OAuth real e configurar/rotacionar secrets permanentes no staging.
 - [ ] Validar endpoints novos de regras e publicações via Worker/D1 de staging. Tentativa de rede para workers.dev retornou bloqueio 403 do ambiente; migrações e handlers foram verificados localmente.
 - [ ] Revisar limite de tentativas, limpeza/expiração de sessões e revogação junto ao provedor antes de uso público.
@@ -72,16 +72,16 @@ Legenda: [ ] pendente; [x] concluído com evidência. Estados de entrega: planej
 ## Estado da entrega remota
 
 - [x] Pull request de implementação aberto como draft: https://github.com/revoldeloud/ofertafiliado/pull/1.
-- [x] Worker isolado central-afiliados-api e D1 ofertafiliado-staging existem; nenhuma alteração no banco de produção.
+- [x] O D1 `ofertafiliado-staging` existe e contém as migrações 0001–0005. O Worker remoto `central-afiliados-api` permanece legado e está ligado ao D1 `central-afiliados-prod`; o backend modular deste PR não foi implantado. A produção não foi alterada por este trabalho.
 - [x] A versão pública segue como prévia e os módulos protegidos não foram ligados ao fluxo público.
-- [x] Validar o último SHA do PR e aguardar CI verde após atualização do task board: commit `349db3bb0114e3c401a9c923204425a72e262957`, workflow Verificações concluído com sucesso.
+- [x] Corrigir espera assíncrona no teste de destino Telegram e confirmar CI verde: commit `dac66aa9d29c48db83de7db19d3d695993d81619`, workflow 226.
 - [ ] Converter o PR em pronto para revisão após conferir CI e checklist.
 - [ ] Deploy público segue bloqueado até configuração e validação de identidade, chaves, domínio e conectores autorizados.
 
 ## Evidências recentes
 
-- CI concluído com sucesso no commit `349db3bb0114e3c401a9c923204425a72e262957`. Localmente: 54 testes de API e 14 de frontend passaram; lint, typecheck da interface conectada e build passaram.
+- CI concluído com sucesso no commit `dac66aa9d29c48db83de7db19d3d695993d81619` (workflow 226). Localmente: 54 testes de API e 14 de frontend passaram; lint, typecheck da interface conectada, build e auditorias passaram.
 - `npm audit --omit=dev --audit-level=high` encontrou zero vulnerabilidades de produção nas dependências de API e frontend.
 - Migrações 0001–0005 confirmadas em staging; migrações de produção não foram executadas.
 - Worker temporário de integração foi apagado após testes; novo teste HTTP público falhou pela política de rede e não há validação pública dos endpoints novos.
-- Nenhum token real de OAuth, marketplace ou Telegram foi fornecido/configurado. Nenhuma integração externa foi validada com conta real.
+- O Worker remoto ativo `central-afiliados-api` está associado ao D1 `central-afiliados-prod`; o D1 de staging existe, mas não há Worker novo implantado nele. O teste HTTP público do ambiente de trabalho para workers.dev foi bloqueado (403). Nenhum token real de OAuth, marketplace ou Telegram foi fornecido/configurado. Nenhuma integração externa foi validada com conta real.
