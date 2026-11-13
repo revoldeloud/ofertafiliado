@@ -23,7 +23,7 @@ export async function createPublicationJob(db,identity,org,{campaignId,destinati
  if(![campaignId,destinationId,offerId].every(v=>typeof v==='string'&&safe.test(v)))fail('INVALID_PUBLICATION',400);
  const [campaign,destination,offer]=await Promise.all([
   db.prepare('SELECT id,status FROM campaigns WHERE id=? AND organization_id=?').bind(campaignId,org).first(),
-  db.prepare('SELECT id,enabled,verified_at FROM destinations WHERE id=? AND organization_id=? AND channel=\'telegram\'').bind(destinationId,org).first(),
+  db.prepare("SELECT d.id,d.enabled,d.verified_at FROM destinations d JOIN connections c ON c.id=d.connection_id AND c.organization_id=d.organization_id WHERE d.id=? AND d.organization_id=? AND d.channel='telegram' AND c.provider='telegram' AND c.status='verified'").bind(destinationId,org).first(),
   db.prepare("SELECT id,title,price_amount,currency,affiliate_url,affiliate_link_status FROM offers WHERE id=? AND organization_id=?").bind(offerId,org).first()
  ]);
  if(!campaign||!destination||!offer)fail('NOT_FOUND',404);
@@ -35,7 +35,7 @@ export async function createPublicationJob(db,identity,org,{campaignId,destinati
  if(existing)return {...existing,reused:true};
  const id=crypto.randomUUID();
  const result=await db.batch([
-  db.prepare(`INSERT OR IGNORE INTO publication_jobs(id,organization_id,campaign_id,destination_id,offer_id,status,idempotency_key,message_snapshot) SELECT ?,?,?,?,?,'pending_approval',?,? WHERE ${writeAccess} AND EXISTS(SELECT 1 FROM campaigns WHERE id=? AND organization_id=? AND status!='paused') AND EXISTS(SELECT 1 FROM destinations WHERE id=? AND organization_id=? AND channel='telegram' AND enabled=1 AND verified_at IS NOT NULL) AND EXISTS(SELECT 1 FROM offers WHERE id=? AND organization_id=? AND affiliate_link_status='verified' AND affiliate_url=?)`).bind(id,org,campaignId,destinationId,offerId,idempotencyKey,snapshot,identity.userId,org,campaignId,org,destinationId,org,offerId,org,offer.affiliate_url),
+  db.prepare(`INSERT OR IGNORE INTO publication_jobs(id,organization_id,campaign_id,destination_id,offer_id,status,idempotency_key,message_snapshot) SELECT ?,?,?,?,?,'pending_approval',?,? WHERE ${writeAccess} AND EXISTS(SELECT 1 FROM campaigns WHERE id=? AND organization_id=? AND status!='paused') AND EXISTS(SELECT 1 FROM destinations d JOIN connections c ON c.id=d.connection_id AND c.organization_id=d.organization_id WHERE d.id=? AND d.organization_id=? AND d.channel='telegram' AND d.enabled=1 AND d.verified_at IS NOT NULL AND c.provider='telegram' AND c.status='verified') AND EXISTS(SELECT 1 FROM offers WHERE id=? AND organization_id=? AND affiliate_link_status='verified' AND affiliate_url=?)`).bind(id,org,campaignId,destinationId,offerId,idempotencyKey,snapshot,identity.userId,org,campaignId,org,destinationId,org,offerId,org,offer.affiliate_url),
   db.prepare("INSERT INTO audit_events(id,organization_id,actor_id,action,resource_type,resource_id) SELECT ?,?,?,'publication.pending_approval','publication_job',? WHERE changes()>0").bind(crypto.randomUUID(),org,identity.userId,id)
  ]);
  if(!result[0].meta.changes){const duplicate=await db.prepare(`SELECT ${fields} FROM publication_jobs WHERE organization_id=? AND idempotency_key=?`).bind(org,idempotencyKey).first();if(duplicate)return {...duplicate,reused:true};fail('PUBLICATION_NOT_ALLOWED',409)}
@@ -44,7 +44,7 @@ export async function createPublicationJob(db,identity,org,{campaignId,destinati
 export async function approvePublicationJob(db,identity,org,id){
  await member(db,identity,org,true);if(!safe.test(id||''))fail('NOT_FOUND',404);
  const result=await db.batch([
-  db.prepare(`UPDATE publication_jobs SET status='approved',approved_by=?,approved_at=CURRENT_TIMESTAMP WHERE id=? AND organization_id=? AND status='pending_approval' AND ${writeAccess}`).bind(identity.userId,id,org,identity.userId,org),
+  db.prepare(`UPDATE publication_jobs SET status='approved',approved_by=?,approved_at=CURRENT_TIMESTAMP WHERE id=? AND organization_id=? AND status='pending_approval' AND ${writeAccess} AND EXISTS(SELECT 1 FROM destinations d JOIN connections c ON c.id=d.connection_id AND c.organization_id=d.organization_id WHERE d.id=publication_jobs.destination_id AND d.enabled=1 AND d.verified_at IS NOT NULL AND c.provider='telegram' AND c.status='verified') AND EXISTS(SELECT 1 FROM offers o WHERE o.id=publication_jobs.offer_id AND o.organization_id=publication_jobs.organization_id AND o.affiliate_link_status='verified' AND o.affiliate_url IS NOT NULL)`).bind(identity.userId,id,org,identity.userId,org),
   db.prepare("INSERT INTO audit_events(id,organization_id,actor_id,action,resource_type,resource_id) SELECT ?,?,?,'publication.approved','publication_job',id FROM publication_jobs WHERE id=? AND organization_id=? AND changes()>0").bind(crypto.randomUUID(),org,identity.userId,id,org)
  ]);
  if(!result[0].meta.changes)fail('INVALID_PUBLICATION_STATE',409);
