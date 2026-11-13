@@ -20,7 +20,7 @@ npm run lint --prefix cloudflare
 npm test --prefix cloudflare
 npm ci --prefix frontend
 npm run lint --prefix frontend
-npx --prefix frontend tsc --noEmit --jsx react --esModuleInterop --target ES2020 --moduleResolution node --skipLibCheck frontend/app.tsx
+npx --prefix frontend tsc --noEmit --jsx react --esModuleInterop --target ES2020 --moduleResolution node --skipLibCheck frontend/app.tsx frontend/connected.tsx
 npm --prefix frontend run build
 npm test --prefix frontend
 ```
