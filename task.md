@@ -98,3 +98,5 @@ Credenciais aprovadas de marketplaces, bot Telegram com acesso, validação de r
 - [x] Criada interface condicionada à configuração para login Google, seleção de organização e criação, edição e pausa de campanhas; os botões refletem o papel de acesso.
 - [x] Proxy de API preserva sessão e origem; sem configuração, mantém prévia. Testes com serviços simulados cobrem acesso, permissões e falhas, além dos testes existentes da API.
 - [ ] Configurar credenciais OAuth e provisionamento seguro e testar o login real, D1 isolado, interface móvel e ponta a ponta antes de ativar publicamente.
+- [x] Criado D1 isolado `ofertafiliado-staging`; aplicado retrato do esquema e migração de identidade, sem dados de produção. Verificado via SQL com registros fictícios que a inserção da campanha e a auditoria condicional foram executadas.
+- [ ] Testar transações pela API `DB.batch` de Worker, autenticação real e fluxo de interface neste ambiente; o teste SQL não equivale a teste ponta a ponta.

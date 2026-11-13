@@ -32,3 +32,6 @@ O fluxo experimental verifica tokens Google com biblioteca JOSE, assinatura, emi
 
 ## ADR — 2026-11-13 — Interface condicionada à configuração
 A interface conectada é apresentada apenas quando o Worker tem `ENABLE_API=true`, uma conexão de serviço `API` e `PUBLIC_GOOGLE_CLIENT_ID`. Caso contrário, serve a prévia. Login usa Google Identity Services, com token validado no servidor e sessão em cookie; o navegador não recebe senhas. Campanhas acessam a API no mesmo domínio e respeitam o papel do usuário. Essa integração foi testada com simulações locais e não está habilitada na versão pública; exige configurar OAuth, provisionamento de usuários e validar D1 e fluxo real.
+
+## Homologação D1 — 2026-11-13
+Foi criado o banco separado `ofertafiliado-staging`, inicializado com o retrato do esquema e a migração `0001_federated_identity.sql`. Um teste SQL com registros fictícios verificou a inserção de campanha e a auditoria condicional. Nenhuma migração foi aplicada no banco de produção. A validação pela ligação D1 de um Worker e o login com provedor real continuam pendentes.
