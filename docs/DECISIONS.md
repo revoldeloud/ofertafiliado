@@ -50,3 +50,9 @@ O Worker modular agora fornece listar/criar/desconectar/rotacionar conexões sob
 
 ### Validação isolada
 Worker temporário ligado somente a `ofertafiliado-staging` executou criar/listar conexão, negar outro tenant, rodar a chave ativa, auditar a rotação e desconectar. As chaves e identidades foram geradas para teste; o Worker foi apagado, e uma consulta posterior confirmou zero usuários e organizações de teste. Isso valida o handler no runtime real com D1, não a autenticação Google nem os secrets permanentes.
+
+## ADR — 2026-11-13 — Provisionamento por convite verificado
+Owners emitem códigos de convite aleatórios, com validade de sete dias e papéis limitados a `operator`/`viewer`; somente hash do código e do e-mail ficam no D1. O resgate exige um Google ID token validado no servidor com `email_verified=true`, e a conta federada é criada sob o par issuer+subject dentro da transação de consumo do convite. Não há autoassociação de contas legadas pelo e-mail. O token é mostrado uma vez ao owner para compartilhar fora do produto; não há integração de e-mail. A migração `0002` foi aplicada e inspecionada em staging; testes locais passaram. Runtime D1 e configuração real do Google ainda pendentes. A primeira conta owner exige provisionamento administrativo fora do fluxo.
+
+### Validação de runtime
+Worker temporário ligado apenas ao D1 de staging criou convite, negou resgate com e-mail divergente, aceitou identidade de teste verificada, criou sessão, vinculou issuer+subject, criou membership `operator` e auditoria. Usuários, sessão, identidades, convites e organização de teste foram removidos; uma consulta confirmou zero contas `invite_*` restantes. O Worker foi desativado e apagado. O teste não validou assinatura Google com chaves remotas nem credenciais OAuth reais.
