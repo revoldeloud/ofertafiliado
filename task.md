@@ -80,7 +80,7 @@ Legenda: [ ] pendente; [x] concluído com evidência. Estados de entrega: planej
 
 ## Evidências recentes
 
-- CI concluído com sucesso no commit `dac66aa9d29c48db83de7db19d3d695993d81619` (workflow 226). Localmente: 54 testes de API e 14 de frontend passaram; lint, typecheck da interface conectada, build e auditorias passaram.
+- CI concluído com sucesso no commit `dac66aa9d29c48db83de7db19d3d695993d81619` (workflow 226) e novamente após atualizar as correções documentais no commit `adff501698d04069ba5c9ee5674956f1b71546c0` (workflow 234). Localmente: 54 testes de API e 14 de frontend passaram; lint, typecheck da interface conectada, build e auditorias passaram.
 - `npm audit --omit=dev --audit-level=high` encontrou zero vulnerabilidades de produção nas dependências de API e frontend.
 - Migrações 0001–0005 confirmadas em staging; migrações de produção não foram executadas.
 - Worker temporário de integração foi apagado após testes; novo teste HTTP público falhou pela política de rede e não há validação pública dos endpoints novos.
