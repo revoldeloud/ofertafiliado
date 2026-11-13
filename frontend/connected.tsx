@@ -23,6 +23,12 @@ function friendly(e:unknown) {
   if(err.message==='INVALID_INVITATION') return 'Convite inválido, expirado ou destinado a outro e-mail.';
   if(err.message==='ACCOUNT_LINK_REQUIRED') return 'Esse endereço já pertence a uma conta não vinculada ao Google. Solicite ajuda ao responsável pela plataforma.';
   if(err.message==='INVITATION_IDENTITY_UNVERIFIED') return 'O Google não confirmou o e-mail dessa conta para validar o convite.';
+  if(err.message==='KEYRING_NOT_CONFIGURED') return 'A criptografia do servidor ainda não está configurada. Avise o responsável pela plataforma.';
+  if(err.message==='INVALID_CREDENTIAL') return 'O token do bot foi recusado pelo Telegram. Confira o token e tente novamente.';
+  if(err.message==='DESTINATION_PERMISSION_REQUIRED') return 'O bot não tem permissão suficiente nesse destino. Adicione-o e permita que publique.';
+  if(err.message==='INVALID_DESTINATION') return 'Confira o ID ou username do canal ou grupo.';
+  if(err.message==='PROVIDER_RATE_LIMITED') return 'O Telegram limitou as verificações. Aguarde um pouco e tente novamente.';
+  if(err.message==='PROVIDER_UNAVAILABLE') return 'O Telegram não respondeu. Nenhum destino foi habilitado; tente novamente.';
   if(err.status===401) return 'Sua sessão terminou. Entre novamente.';
   if(err.status===403) return 'Você não tem permissão para realizar esta ação.';
   return 'Não foi possível concluir a operação. Tente novamente.';
