@@ -4,6 +4,7 @@
   "private": true,
   "description": "API experimental, não homologada para produção",
   "scripts": {
+    "lint": "for f in src/*.mjs tests/*.mjs; do node --check \"$f\" || exit; done",
     "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
