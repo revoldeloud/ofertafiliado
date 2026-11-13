@@ -9,7 +9,7 @@
 
 ## Ambientes
 - **Preview:** interface estática, sem conta, dados reais ou mutações na API.
-- **Staging:** D1 e Worker isolados; somente identidades, chaves e destinos de teste autorizados.
+- **Staging:** D1 isolado; o Worker novo ainda precisa ser implantado com binding exclusivamente para esse D1 antes de testar HTTP. Nunca reutilizar o Worker existente ligado ao banco legado de produção.
 - **Produção:** exige OAuth real, primeiro owner provisionado, secrets no gerenciador, revisão de segurança e piloto aprovado. Não compartilhar banco ou credenciais entre staging e produção.
 
 ## Verificações locais
