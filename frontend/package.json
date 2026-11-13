@@ -1,0 +1,24 @@
+{
+  "name": "frontend",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "build": "esbuild app.tsx --bundle --minify --define:process.env.NODE_ENV='\"production\"' --outfile=dist/app.js && tailwindcss -i styles.css -o dist/app.css --minify && python3 build_worker.py"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "18.3.28",
+    "@types/react-dom": "18.3.7",
+    "esbuild": "0.25.12",
+    "tailwindcss": "3.4.17",
+    "typescript": "5.9.3"
+  },
+  "private": true
+}

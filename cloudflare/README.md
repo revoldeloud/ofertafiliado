@@ -1,0 +1,2 @@
+# Bootstrap Cloudflare (13/11/2026)
+Worker implantado: `central-afiliados-api` com D1 `central-afiliados-prod`, 10 tabelas criadas (users, organizations, memberships, connections, destinations, campaigns, offers, publication_jobs, publication_attempts, audit_events). O Worker expõe somente GET /, /api, /health e /api/health. Todas as mutações são bloqueadas até autenticação e autorização. Não altera `ofertabot`. Upload confirmado pela Cloudflare; verificação HTTP externa pendente.

@@ -1,0 +1,18 @@
+CREATE TABLE audit_events (id TEXT PRIMARY KEY, organization_id TEXT NOT NULL REFERENCES organizations(id), actor_id TEXT, action TEXT NOT NULL, resource_type TEXT NOT NULL, resource_id TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE auth_attempts (id TEXT PRIMARY KEY, email_hash TEXT NOT NULL, attempted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE campaigns (id TEXT PRIMARY KEY, organization_id TEXT NOT NULL REFERENCES organizations(id), name TEXT NOT NULL, marketplace TEXT NOT NULL, niche TEXT NOT NULL, keywords TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','paused','active')), interval_minutes INTEGER NOT NULL DEFAULT 60, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE connections (id TEXT PRIMARY KEY, organization_id TEXT NOT NULL REFERENCES organizations(id), provider TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'not_configured', encrypted_credentials TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE destinations (id TEXT PRIMARY KEY, organization_id TEXT NOT NULL REFERENCES organizations(id), channel TEXT NOT NULL, external_id TEXT NOT NULL, verified_at TEXT, enabled INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE(organization_id, channel, external_id));
+CREATE TABLE memberships (user_id TEXT NOT NULL REFERENCES users(id), organization_id TEXT NOT NULL REFERENCES organizations(id), role TEXT NOT NULL CHECK(role IN ('owner','operator','viewer')), PRIMARY KEY (user_id, organization_id));
+CREATE TABLE offers (id TEXT PRIMARY KEY, organization_id TEXT NOT NULL REFERENCES organizations(id), marketplace TEXT NOT NULL, external_id TEXT NOT NULL, title TEXT NOT NULL, price_amount REAL, currency TEXT, product_url TEXT, affiliate_url TEXT, affiliate_link_status TEXT NOT NULL DEFAULT 'unverified', fetched_at TEXT NOT NULL, UNIQUE(organization_id, marketplace, external_id));
+CREATE TABLE organizations (id TEXT PRIMARY KEY, name TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE publication_attempts (id TEXT PRIMARY KEY, organization_id TEXT NOT NULL REFERENCES organizations(id), job_id TEXT NOT NULL REFERENCES publication_jobs(id), status TEXT NOT NULL, provider_message_id TEXT, error_code TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE publication_jobs (id TEXT PRIMARY KEY, organization_id TEXT NOT NULL REFERENCES organizations(id), campaign_id TEXT NOT NULL REFERENCES campaigns(id), destination_id TEXT NOT NULL REFERENCES destinations(id), offer_id TEXT NOT NULL REFERENCES offers(id), status TEXT NOT NULL DEFAULT 'pending_approval' CHECK(status IN ('pending_approval','approved','running','sent','failed','cancelled')), idempotency_key TEXT NOT NULL, scheduled_for TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE(organization_id,idempotency_key));
+CREATE TABLE sessions (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id), token_hash TEXT NOT NULL UNIQUE, expires_at TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE users (id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE INDEX idx_audit_org ON audit_events(organization_id,created_at);
+CREATE INDEX idx_auth_attempts_email ON auth_attempts(email_hash,attempted_at);
+CREATE INDEX idx_campaigns_org ON campaigns(organization_id,status);
+CREATE INDEX idx_jobs_org ON publication_jobs(organization_id,status,scheduled_for);
+CREATE INDEX idx_offers_org ON offers(organization_id,fetched_at);
+CREATE INDEX idx_sessions_token ON sessions(token_hash, expires_at);
