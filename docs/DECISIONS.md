@@ -26,3 +26,6 @@ O Worker legado implantado e o esquema D1 foram recuperados para auditoria; o SQ
 
 ## ADR — 2026-11-13 — Interface HTTP de campanhas fechada por padrão
 O adaptador HTTP de campanhas é isolado e depende de um autenticador fornecido pelo ambiente que valide a identidade. Sem autenticador, origem HTTPS explícita ou banco, retorna indisponível. Mutações exigem origem igual à configurada; os corpos JSON têm limite de 8 KiB. O módulo não foi conectado ao Worker público: é necessário implementar identidade federada, provisionamento, política de acesso, testes no runtime D1 e revisão de segurança antes de integrar a interface ou publicar.
+
+## ADR — 2026-11-13 — Identidade federada e sessões (implementação experimental)
+O fluxo experimental verifica tokens Google com biblioteca JOSE, assinatura, emissor, público e expiração. O vínculo de identidade usa emissor e `sub`, nunca apenas e-mail; novas contas não são criadas automaticamente. A sessão opaca usa cookie `__Host-`, `Secure`, `HttpOnly`, `SameSite=Strict` e apenas seu hash é persistido. A migração não foi aplicada e o Worker não foi publicado. São necessários cliente OAuth, fluxo seguro de provisionamento, proteção operacional, testes com D1 e login real antes de uso.

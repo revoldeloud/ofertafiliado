@@ -5,7 +5,7 @@ const response = (data,status=200) => new Response(JSON.stringify(data),{status,
 const segment = /^[A-Za-z0-9_-]{1,128}$/;
 const maxBody = 8192;
 
-async function readJson(request) {
+export async function readJson(request) {
   if (!/^application\/json(?:\s*;|$)/i.test(request.headers.get('content-type') || '')) throw new DomainError('UNSUPPORTED_MEDIA_TYPE',415);
   const length=request.headers.get('content-length');
   if (length && (!/^\d+$/.test(length) || Number(length)>maxBody)) throw new DomainError('BODY_TOO_LARGE',413);

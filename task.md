@@ -88,3 +88,8 @@ Credenciais aprovadas de marketplaces, bot Telegram com acesso, validação de r
 - [x] Criado adaptador HTTP para listar, criar, editar, pausar e voltar campanha a rascunho com origem validada, limite de corpo e autenticação injetada obrigatória; sem cabeçalho de identidade confiável por padrão.
 - [x] Adicionados testes HTTP locais para isolamento, recusa de requisições inválidas e falha fechada, além de workflow de verificações e `.gitignore` para arquivos locais sensíveis.
 - [ ] Implementar o provedor de identidade e provisionamento, migrar esquema com segurança e testar no runtime D1 em ambiente isolado; integrar e publicar somente depois dos controles obrigatórios.
+
+## Identidade federada — implementação experimental, 2026-11-13
+- [x] Implementada verificação de token Google e sessão opaca revogável com hash em repouso; identidade precisa de vínculo explícito e não há cadastro automático.
+- [x] Criados teste local do ciclo de login/sessão e migração versionada para identidades e sessões, ainda não aplicada.
+- [ ] Configurar cliente OAuth e origens autorizadas no Google, construir fluxo seguro de provisionamento e login na interface, validar ponta a ponta em D1 isolado e revisar proteção de abuso antes de publicar.
