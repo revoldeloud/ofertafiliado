@@ -109,5 +109,6 @@ Credenciais aprovadas de marketplaces, bot Telegram com acesso, validação de r
 - [x] Criado repositório local de conexões: somente proprietários podem salvar ou desconectar, credenciais são cifradas antes de persistir, retornos contêm apenas metadados e alterações são auditadas. Testes locais cobrem isolamento, revogação concorrente e remoção da credencial local.
 - [x] Implementada API local autenticada por sessão para listar/criar/desconectar conexões e rotacionar credenciais; alterações exigem mesma origem e papel `owner`; responses não contêm segredos.
 - [x] Implementada rotação em lote por organização, com chave ativa/anterior fornecidas pelo ambiente, atualização condicional ao vínculo de owner e auditoria por registro. Testes cobrem recriptografia, isolamento, origem, ausência de secrets e metadados sem credenciais.
-- [ ] Configurar secrets no Worker de homologação, validar endpoints e rotação com D1 pelo runtime Worker; nunca transferir chave ao navegador. A versão pública não foi alterada.
+- [x] Validar endpoints de conexões e rotação pelo runtime de Worker ligado ao D1 isolado, com identidade/chaves fictícias; o Worker de teste foi removido e confirmada a limpeza de usuários e organizações de teste. A versão pública não foi alterada.
+- [ ] Configurar secrets permanentes somente no Worker de homologação e validar seu ciclo de vida; nunca transferir chave ao navegador.
 - [ ] Documentar e validar revogação no provedor; desconectar localmente apenas remove a cópia local.
