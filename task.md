@@ -107,4 +107,7 @@ Credenciais aprovadas de marketplaces, bot Telegram com acesso, validação de r
 - [ ] Integrar o cofre ao armazenamento de conexões, configurar as chaves por gerenciador seguro, implementar revogação e rotação operacional; não enviar chaves ou credenciais ao navegador.
 - [ ] Validar a proteção no runtime Worker/D1 e revisar gestão de chaves antes de usar credenciais reais.
 - [x] Criado repositório local de conexões: somente proprietários podem salvar ou desconectar, credenciais são cifradas antes de persistir, retornos contêm apenas metadados e alterações são auditadas. Testes locais cobrem isolamento, revogação concorrente e remoção da credencial local.
-- [ ] Implementar rotação operacional de registros, conexão com gestor de chaves, API autenticada e teste no D1. Desconectar localmente ainda não revoga o token junto ao provedor.
+- [x] Implementada API local autenticada por sessão para listar/criar/desconectar conexões e rotacionar credenciais; alterações exigem mesma origem e papel `owner`; responses não contêm segredos.
+- [x] Implementada rotação em lote por organização, com chave ativa/anterior fornecidas pelo ambiente, atualização condicional ao vínculo de owner e auditoria por registro. Testes cobrem recriptografia, isolamento, origem, ausência de secrets e metadados sem credenciais.
+- [ ] Configurar secrets no Worker de homologação, validar endpoints e rotação com D1 pelo runtime Worker; nunca transferir chave ao navegador. A versão pública não foi alterada.
+- [ ] Documentar e validar revogação no provedor; desconectar localmente apenas remove a cópia local.
