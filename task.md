@@ -21,7 +21,8 @@ Legenda: [ ] pendente; [x] concluído com evidência. Estados de entrega: planej
 - [x] Executar testes de isolamento, permissões, origem/CSRF, rollback, revogação concorrente e respostas sem secrets: 54 testes de API passaram localmente e na última execução verde do CI.
 - [ ] Criar primeiro owner por procedimento administrativo seguro, cadastrar OAuth real e configurar/rotacionar secrets permanentes no staging.
 - [ ] Validar endpoints novos de regras e publicações via Worker/D1 de staging. Tentativa de rede para workers.dev retornou bloqueio 403 do ambiente; migrações e handlers foram verificados localmente.
-- [ ] Revisar limite de tentativas, limpeza/expiração de sessões e revogação junto ao provedor antes de uso público.
+- [x] Remover sessões expiradas do D1 ao emitir uma nova sessão; teste de regressão em `cloudflare/tests/identity.test.mjs`. A validação de CI deste commit ainda deve ser conferida.
+- [ ] Revisar limite de tentativas, limpeza periódica independente de login e revogação junto ao provedor antes de uso público.
 
 ### Fase 2 — Integrações e descoberta
 - [x] Pesquisar fontes oficiais de Shopee, Mercado Livre e Telegram; registrar limites e distinção entre OAuth de marketplace e geração de link afiliado em docs/INTEGRATIONS.md.
