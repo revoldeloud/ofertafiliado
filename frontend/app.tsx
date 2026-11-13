@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { ConnectedApp } from './connected';
 
 type Campaign = { id?: string; name: string; marketplace: string; niche: string; keywords: string; status?: string };
 type Section = 'overview' | 'offers' | 'campaigns' | 'automations' | 'channels' | 'marketplaces' | 'ai' | 'settings';
@@ -91,4 +92,10 @@ function Empty({icon,title,text,action,onAction}:any) { return <div className="g
 function Modal({title,close,children}:any) { useEffect(()=>{const h=(e:KeyboardEvent)=>e.key==='Escape'&&close();window.addEventListener('keydown',h);return()=>window.removeEventListener('keydown',h)},[]);return <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4" onMouseDown={e=>e.target===e.currentTarget&&close()}><div role="dialog" aria-modal="true" className="fade-in max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-line bg-[#101722] p-5 shadow-2xl sm:p-6"><div className="mb-5 flex items-center justify-between"><h2 className="font-semibold">{title}</h2><button aria-label="Fechar" onClick={close} className="text-slate-500 hover:text-white">✕</button></div>{children}</div></div>; }
 function Field({label,children}:any) { return <label className="block"><span className="mb-1.5 block text-xs text-slate-400">{label}</span>{children}</label>; }
 
-createRoot(document.getElementById('root')!).render(<App />);
+function Root() {
+  const [config,setConfig]=useState<{ready:boolean;clientId?:string}>({ready:false});
+  useEffect(()=>{fetch('/config').then(r=>r.ok?r.json():Promise.reject()).then(c=>setConfig({ready:true,clientId:c.enabled?c.clientId:undefined})).catch(()=>setConfig({ready:true}))},[]);
+  if(!config.ready) return <main className="min-h-screen p-8 text-slate-300">Carregando…</main>;
+  return config.clientId ? <ConnectedApp clientId={config.clientId}/> : <App/>;
+}
+createRoot(document.getElementById('root')!).render(<Root />);

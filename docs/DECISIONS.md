@@ -29,3 +29,6 @@ O adaptador HTTP de campanhas é isolado e depende de um autenticador fornecido 
 
 ## ADR — 2026-11-13 — Identidade federada e sessões (implementação experimental)
 O fluxo experimental verifica tokens Google com biblioteca JOSE, assinatura, emissor, público e expiração. O vínculo de identidade usa emissor e `sub`, nunca apenas e-mail; novas contas não são criadas automaticamente. A sessão opaca usa cookie `__Host-`, `Secure`, `HttpOnly`, `SameSite=Strict` e apenas seu hash é persistido. A migração não foi aplicada e o Worker não foi publicado. São necessários cliente OAuth, fluxo seguro de provisionamento, proteção operacional, testes com D1 e login real antes de uso.
+
+## ADR — 2026-11-13 — Interface condicionada à configuração
+A interface conectada é apresentada apenas quando o Worker tem `ENABLE_API=true`, uma conexão de serviço `API` e `PUBLIC_GOOGLE_CLIENT_ID`. Caso contrário, serve a prévia. Login usa Google Identity Services, com token validado no servidor e sessão em cookie; o navegador não recebe senhas. Campanhas acessam a API no mesmo domínio e respeitam o papel do usuário. Essa integração foi testada com simulações locais e não está habilitada na versão pública; exige configurar OAuth, provisionamento de usuários e validar D1 e fluxo real.

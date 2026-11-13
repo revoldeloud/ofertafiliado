@@ -93,3 +93,8 @@ Credenciais aprovadas de marketplaces, bot Telegram com acesso, validação de r
 - [x] Implementada verificação de token Google e sessão opaca revogável com hash em repouso; identidade precisa de vínculo explícito e não há cadastro automático.
 - [x] Criados teste local do ciclo de login/sessão e migração versionada para identidades e sessões, ainda não aplicada.
 - [ ] Configurar cliente OAuth e origens autorizadas no Google, construir fluxo seguro de provisionamento e login na interface, validar ponta a ponta em D1 isolado e revisar proteção de abuso antes de publicar.
+
+## Interface conectada — implementação local, 2026-11-13
+- [x] Criada interface condicionada à configuração para login Google, seleção de organização e criação, edição e pausa de campanhas; os botões refletem o papel de acesso.
+- [x] Proxy de API preserva sessão e origem; sem configuração, mantém prévia. Testes com serviços simulados cobrem acesso, permissões e falhas, além dos testes existentes da API.
+- [ ] Configurar credenciais OAuth e provisionamento seguro e testar o login real, D1 isolado, interface móvel e ponta a ponta antes de ativar publicamente.
