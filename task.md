@@ -112,3 +112,12 @@ Credenciais aprovadas de marketplaces, bot Telegram com acesso, validação de r
 - [x] Validar endpoints de conexões e rotação pelo runtime de Worker ligado ao D1 isolado, com identidade/chaves fictícias; o Worker de teste foi removido e confirmada a limpeza de usuários e organizações de teste. A versão pública não foi alterada.
 - [ ] Configurar secrets permanentes somente no Worker de homologação e validar seu ciclo de vida; nunca transferir chave ao navegador.
 - [ ] Documentar e validar revogação no provedor; desconectar localmente apenas remove a cópia local.
+
+## Provisionamento controlado — implementação local, 2026-11-13
+- [x] Migração `0002_identity_invitations.sql`: convites de uso único expiram em 7 dias; banco guarda hashes de token e e-mail, somente papéis operator/viewer.
+- [x] Implementado endpoint autenticado de convite para owners, resgate junto a Google ID token com e-mail verificado, e vínculo federado por emissor + `sub`; usuários legados não são ligados apenas por e-mail.
+- [x] Incluídos controles de convite na interface, tratamento de erros e testes locais para permissões, origem, expiração, e-mail divergente/não verificado, consumo único e vínculo existente.
+- [x] Aplicada a migração 0002 somente no D1 de staging; esquema e índice conferidos. Nenhuma alteração no D1 de produção.
+- [x] Validado no runtime Worker/D1 de staging: criação de convite, recusa por e-mail divergente, resgate com identidade Google simulada, emissão de sessão, associação issuer+sub, papel operator e auditoria.
+- [x] Worker temporário removido após o teste; dados fictícios e usuários órfãos de execuções de teste foram limpos e a contagem final de usuários `invite_*` ficou em zero.
+- [ ] Provisionar a primeira conta owner por procedimento administrativo seguro e configurar OAuth real antes de habilitar login.
