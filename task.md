@@ -100,3 +100,9 @@ Credenciais aprovadas de marketplaces, bot Telegram com acesso, validação de r
 - [ ] Configurar credenciais OAuth e provisionamento seguro e testar o login real, D1 isolado, interface móvel e ponta a ponta antes de ativar publicamente.
 - [x] Criado D1 isolado `ofertafiliado-staging`; aplicado retrato do esquema e migração de identidade, sem dados de produção. Verificado via SQL com registros fictícios que a inserção da campanha e a auditoria condicional foram executadas.
 - [ ] Testar transações pela API `DB.batch` de Worker, autenticação real e fluxo de interface neste ambiente; o teste SQL não equivale a teste ponta a ponta.
+
+## Continuação ordenada — validação D1 e proteção de credenciais
+- [x] Testado em Worker com D1 de homologação: criação, pausa, retorno a rascunho, três eventos de auditoria, recusa entre organizações e rollback em falha. O endereço público do Worker temporário de teste foi desativado após o teste; os dados eram fictícios.
+- [x] Implementada biblioteca local de criptografia autenticada AES-256-GCM, com IV aleatório, vínculo ao espaço/conexão/provedor, identificador de chave e rotação; testes locais verificam adulteração e isolamento.
+- [ ] Integrar o cofre ao armazenamento de conexões, configurar as chaves por gerenciador seguro, implementar revogação e rotação operacional; não enviar chaves ou credenciais ao navegador.
+- [ ] Validar a proteção no runtime Worker/D1 e revisar gestão de chaves antes de usar credenciais reais.

@@ -35,3 +35,9 @@ A interface conectada é apresentada apenas quando o Worker tem `ENABLE_API=true
 
 ## Homologação D1 — 2026-11-13
 Foi criado o banco separado `ofertafiliado-staging`, inicializado com o retrato do esquema e a migração `0001_federated_identity.sql`. Um teste SQL com registros fictícios verificou a inserção de campanha e a auditoria condicional. Nenhuma migração foi aplicada no banco de produção. A validação pela ligação D1 de um Worker e o login com provedor real continuam pendentes.
+
+## ADR — 2026-11-13 — Cofre de credenciais experimental
+O componente local usa AES-256-GCM e IV aleatório de 96 bits; os dados autenticados vinculam o registro à organização, conexão, provedor e versão da chave. As chaves são fornecidas externamente e jamais persistidas pelo componente. A rotação descriptografa com a chave anterior e cifra com a nova. O componente ainda não é um cofre operacional: faltam armazenamento autorizado, gestão de ciclo de vida das chaves e testes no runtime antes de processar credenciais reais.
+
+## Teste Worker/D1 — 2026-11-13
+Um Worker temporário com ligação ao D1 isolado executou criação de campanha, pausa, retomada, auditoria, rejeição de acesso e rollback; todas as verificações retornaram sucesso. O endereço público do Worker de teste foi desativado em seguida. O teste usa somente dados fictícios e não valida login Google ou integrações externas.
