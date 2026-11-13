@@ -62,3 +62,6 @@ Foi criado cliente server-side para Bot API oficial que confere identidade do bo
 
 ## ADR — 2026-11-13 — Homologação Cloudflare
 Seguindo a escolha do proprietário, a homologação deste repositório usa Workers, D1 e frontend estático. O Worker modular e o D1 `ofertafiliado-staging` são experimentais e separados do Worker/D1 de produção legados. A arquitetura PostgreSQL/Redis permanece proposta para avaliar novamente se limites de Workers/D1 ou requisitos da fila justificarem migração; não há compromisso de compatibilidade entre esquemas.
+
+## ADR — 2026-11-13 — Destinos Telegram vinculados à conexão verificada
+Um destino só pode ser habilitado após o owner escolher uma conexão Telegram existente e a Bot API confirmar bot, chat e permissão de postagem. O D1 guarda o vínculo entre destino e conexão, sem copiar o token. Desconectar a conexão apaga o token local, desabilita destinos associados e grava auditoria. Criação e aprovação de jobs exigem destino habilitado e conexão verificada/ativa; não há envio até existir fila e uma rota de publicação com controles próprios. Migração `0005_destination_connections.sql` foi aplicada somente em staging. Testes usam respostas simuladas; o piloto real continua pendente.
