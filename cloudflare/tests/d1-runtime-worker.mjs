@@ -1,6 +1,8 @@
 // Ephemeral smoke-test Worker. Deploy only with an isolated D1 database and a
 // randomly named Worker, then disable and delete it immediately after the run.
 import {createConnectionHandler} from '../src/connection-http.mjs';
+import {createInvitationHandler} from '../src/invitation-http.mjs';
+import {createAuthHandler} from '../src/auth-http.mjs';
 
 const encode=bytes=>{let s='';for(const b of bytes)s+=String.fromCharCode(b);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
 const key=()=>encode(crypto.getRandomValues(new Uint8Array(32)));
@@ -9,8 +11,9 @@ const request=(path,method,origin,body)=>new Request(`https://runtime-check.inva
 export default {async fetch(requestValue,env){
  const url=new URL(requestValue.url);
  if(url.pathname!=='/__runtime_check'||requestValue.method!=='GET')return new Response('Not found',{status:404});
- const suffix=crypto.randomUUID().replaceAll('-',''),org=`test_${suffix}`,user=`testu_${suffix}`,otherOrg=`other_${suffix}`,otherUser=`othu_${suffix}`;
- const check={seeded:false,created:false,metadataOnly:false,tenantDenied:false,rotated:false,audited:false,disconnected:false,cleaned:false};
+ const suffix=crypto.randomUUID().replaceAll('-',''),org=`test_${suffix}`,user=`testu_${suffix}`,otherOrg=`other_${suffix}`,otherUser=`othu_${suffix}`,testEmail=`invite_${suffix}@example.invalid`;
+ let invitedUser=null;
+ const check={seeded:false,created:false,metadataOnly:false,tenantDenied:false,rotated:false,audited:false,disconnected:false,invitationCreated:false,invitationRedeemed:false,wrongEmailDenied:false,identityMapped:false,cleaned:false};
  try{
   await env.DB.batch([
    env.DB.prepare('INSERT INTO organizations(id,name) VALUES(?,?)').bind(org,'Temporary runtime test'),
@@ -34,13 +37,28 @@ export default {async fetch(requestValue,env){
   check.rotated=response.status===200&&rotated.rotated===1&&JSON.parse(stored.encrypted_credentials).keyId==='test-active';
   check.audited=Number((await env.DB.prepare("SELECT COUNT(*) AS n FROM audit_events WHERE organization_id=? AND action='connection.credential_rotated'").bind(org).first()).n)===1;
   response=await handler(request(`${base}/${connectionId}`,'DELETE',origin),testEnv);check.disconnected=response.status===200&&(await response.json()).item.status==='disconnected';
+  const inviteHandler=createInvitationHandler({allowedOrigin:origin,authenticate:async()=>({userId:user})});
+  const inviteResponse=await inviteHandler(request(`/v1/organizations/${org}/invitations`,'POST',origin,{email:testEmail,role:'operator'}),testEnv);
+  if(inviteResponse.status!==201)throw Error(`invite_${inviteResponse.status}`);const invitation=(await inviteResponse.json()).invitation;check.invitationCreated=invitation.token.length===64;
+  const identities={fresh:{issuer:'https://accounts.google.com',subject:`google_${suffix}`,email:testEmail,emailVerified:true},wrong:{issuer:'https://accounts.google.com',subject:`wrong_${suffix}`,email:`wrong_${suffix}@example.invalid`,emailVerified:true}};
+  const authHandler=createAuthHandler({allowedOrigin:origin,verifyIdentity:async(value)=>identities[value]||null});
+  response=await authHandler(request('/v1/auth/google','POST',origin,{credential:'wrong',invitation_token:invitation.token}),testEnv);check.wrongEmailDenied=response.status===403;
+  response=await authHandler(request('/v1/auth/google','POST',origin,{credential:'fresh',invitation_token:invitation.token}),testEnv);
+  if(response.status!==200)throw Error(`redeem_${response.status}`);check.invitationRedeemed=true;
+  const sessionCookie=response.headers.get('set-cookie');response=await authHandler(new Request('https://runtime-check.invalid/v1/auth/me',{headers:{cookie:sessionCookie}}),testEnv);
+  if(response.status!==200)throw Error(`session_${response.status}`);const session=await response.json();invitedUser=session.user_id;
+  check.identityMapped=Number((await env.DB.prepare('SELECT COUNT(*) AS n FROM federated_identities WHERE issuer=? AND subject=? AND user_id=?').bind(identities.fresh.issuer,identities.fresh.subject,invitedUser).first()).n)===1&&Number((await env.DB.prepare('SELECT COUNT(*) AS n FROM memberships WHERE user_id=? AND organization_id=? AND role=?').bind(invitedUser,org,'operator').first()).n)===1;
+  check.audited=check.audited&&Number((await env.DB.prepare("SELECT COUNT(*) AS n FROM audit_events WHERE organization_id=? AND action='invitation.accepted'").bind(org).first()).n)===1;
  }catch(error){check.error=String(error?.message||'runtime_check_failed').slice(0,100)}
  finally{
   await env.DB.batch([
    env.DB.prepare('DELETE FROM audit_events WHERE organization_id=?').bind(org),
+   env.DB.prepare('DELETE FROM secure_sessions WHERE user_id IN (?,?,?)').bind(user,otherUser,invitedUser||'none'),
+   env.DB.prepare('DELETE FROM federated_identities WHERE user_id IN (?,?,?)').bind(user,otherUser,invitedUser||'none'),
+   env.DB.prepare('DELETE FROM identity_invitations WHERE organization_id IN (?,?)').bind(org,otherOrg),
    env.DB.prepare('DELETE FROM connections WHERE organization_id=?').bind(org),
    env.DB.prepare("DELETE FROM memberships WHERE organization_id IN (?,?)").bind(org,otherOrg),
-   env.DB.prepare('DELETE FROM users WHERE id IN (?,?)').bind(user,otherUser),
+   env.DB.prepare('DELETE FROM users WHERE id IN (?,?,?)').bind(user,otherUser,invitedUser||'none'),
    env.DB.prepare('DELETE FROM organizations WHERE id IN (?,?)').bind(org,otherOrg)
   ]);check.cleaned=true;
  }
