@@ -25,6 +25,8 @@ Legenda: `[ ]` pendente, `[x]` concluído; nenhuma tarefa é considerada conclu�
 
 ## Fase 3 — Distribuição
 - [ ] Conectar Telegram Bot e validar permissões de destinos.
+- [x] Criado adaptador isolado da Bot API oficial para conferir identidade e permissão do bot no destino, publicar mensagem com limite e classificar erros/429; 5 testes usam respostas simuladas e nenhum token real.
+- [ ] Exercitar o adaptador com bot e destino autorizados; integrar aprovação, deduplicação/auditoria e proteger contra retentativa após timeout ambíguo.
 - [ ] Criar templates, prévia, aprovação e histórico.
 - [ ] Implementar scheduler, worker, retry, rate limit, idempotência e kill switch.
 - [ ] Pesquisar elegibilidade oficial de WhatsApp Business/grupos antes de prometer publicação.
@@ -70,6 +72,7 @@ Credenciais aprovadas de marketplaces, bot Telegram com acesso, validação de r
 - [x] Gerar React/TypeScript e Tailwind em build reproduzível, com dependências fixadas e arquivos locais. Testes de rotas, typecheck e auditoria de dependências de produção passaram.
 - [x] Publicada prévia visual sem formulário de senha, persistência ou dados reais. Navegação de campanhas confirmada no navegador desktop. A prévia não consome a API.
 - [ ] Testar navegação mobile e acessibilidade; navegador automatizado local não iniciou por restrição do ambiente.
+- [x] Corrigido o estado acessível do menu (aria-controls/expanded e rótulos) e cobertos abrir, navegar e fechar em testes de interação. A validação visual em viewport real continua pendente porque o Chromium local não inicia neste ambiente.
 - [ ] Implementar identidade federada apropriada, sessões seguras e RBAC; testar isolamento por organização e recuperação. O backend experimental continua implantado separadamente e não está homologado.
 - [ ] Recuperar e versionar o código-fonte implantado da API, migrações e testes antes de continuar alterações no backend. Rever proteção contra abuso, expiração e revogação de sessões.
 - [ ] Conectar as telas somente após validação de segurança; implementar campanhas completas, integrações autorizadas e filas conforme os documentos.
@@ -121,3 +124,8 @@ Credenciais aprovadas de marketplaces, bot Telegram com acesso, validação de r
 - [x] Validado no runtime Worker/D1 de staging: criação de convite, recusa por e-mail divergente, resgate com identidade Google simulada, emissão de sessão, associação issuer+sub, papel operator e auditoria.
 - [x] Worker temporário removido após o teste; dados fictícios e usuários órfãos de execuções de teste foram limpos e a contagem final de usuários `invite_*` ficou em zero.
 - [ ] Provisionar a primeira conta owner por procedimento administrativo seguro e configurar OAuth real antes de habilitar login.
+
+## Adaptador de publicação Telegram — 2026-11-13
+- [x] Implementado cliente server-side isolado para Bot API: valida entrada, consulta bot/destino/permissões, exige `can_post_messages` em canal, envia texto com limite e trata `retry_after` sem expor detalhes do provedor. Testes simulados não equivalem a teste real de permissões.
+- [ ] Não ligar o adaptador a uma rota de publicação até existir autorização por tenant/destino, aprovação humana, deduplicação/auditoria e credencial segura. O método remoto não oferece chave de idempotência; timeout ambíguo não pode ser repetido automaticamente.
+- [ ] Validar em canal/grupo de teste que o proprietário controla antes de habilitar qualquer publicação real.
