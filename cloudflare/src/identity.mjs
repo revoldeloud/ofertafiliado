@@ -39,6 +39,8 @@ export async function issueSession(db,identity,invitationToken) {
   const linked=await db.prepare('SELECT user_id FROM federated_identities WHERE issuer=? AND subject=?').bind(identity.issuer,identity.subject).first();
   const userId=invitationToken?await acceptInvitation(db,identity,invitationToken):linked?.user_id;
   if(!userId) return null;
+  // Expired rows grant no access, but must also be removed from persistent storage.
+  await db.prepare("DELETE FROM secure_sessions WHERE expires_at<=datetime('now')").run();
   const token=hex(crypto.getRandomValues(new Uint8Array(32)));
   await db.prepare("INSERT INTO secure_sessions(token_hash,user_id,expires_at) VALUES(?,?,datetime('now','+12 hours'))").bind(await digest(token),userId).run();
   return `${cookieName}=${token}; Path=/; Max-Age=43200; Secure; HttpOnly; SameSite=Strict`;
