@@ -4,7 +4,7 @@
 Encontrar ofertas relevantes em marketplaces, organizar campanhas por nicho e publicar conteúdo de afiliado em destinos autorizados com mínima operação manual e transparência sobre resultados.
 
 ## Público e fluxos
-Afiliado individual e pequenas equipes. Onboarding: criar conta -> conectar marketplace -> configurar nicho e palavras-chave -> visualizar ofertas -> verificar link de afiliado -> conectar destino -> testar envio -> habilitar agenda -> acompanhar histórico.
+Afiliado individual e pequenas equipes. Onboarding: receber convite de um proprietário -> entrar com Google e aceitar o convite -> conectar marketplace -> configurar nicho e palavras-chave -> visualizar ofertas -> verificar link de afiliado -> conectar destino -> testar envio -> habilitar agenda -> acompanhar histórico. A primeira conta proprietária precisa ser provisionada pelo operador do ambiente.
 
 ## MVP (P0)
 - Autenticação, organizações e isolamento de dados.
