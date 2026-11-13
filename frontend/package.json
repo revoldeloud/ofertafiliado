@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "",
   "scripts": {
+    "lint": "for f in tests/*.cjs; do node --check \"$f\" || exit; done",
     "build": "esbuild app.tsx --bundle --minify --define:process.env.NODE_ENV='\"production\"' --outfile=dist/app.js && tailwindcss -i styles.css -o dist/app.css --minify && python3 build_worker.py",
     "test": "esbuild connected.tsx --bundle --platform=node --format=cjs --external:react --outfile=.test-dist/connected.cjs && esbuild app.tsx --bundle --platform=node --format=cjs --external:react --external:react-dom/client --outfile=.test-dist/app.cjs && node --test tests/*.test.cjs"
   },
