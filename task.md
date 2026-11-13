@@ -38,7 +38,8 @@ Legenda: `[ ]` pendente, `[x]` concluído; nenhuma tarefa é considerada conclu�
 - [ ] Exercitar o adaptador com bot e destino autorizados; integrar aprovação, deduplicação/auditoria e proteger contra retentativa após timeout ambíguo.
 - [ ] Criar templates, prévia, aprovação e histórico.
 - [x] API experimental cria publicação pendente somente com campanha não pausada, destino Telegram ativo/verificado e link afiliado verificado; guarda prévia imutável, aprova/cancela com auditoria e bloqueia duplicata por campanha/destino/oferta (3 testes locais).
-- [ ] Fazer revisão, aprovação e histórico na interface; conectar envio apenas após piloto e autorização de destino.
+- [x] Interface lista jobs, mostra snapshot de mensagem e oferece aprovar/cancelar somente a usuários owner/operator; 1 teste verifica prévia e aprovação.
+- [ ] Conectar envio apenas após piloto e autorização de destino; ainda sem histórico de tentativas ou envio real.
 - [ ] Implementar scheduler, worker, retry, rate limit, idempotência e kill switch.
 - [ ] Worker ainda não envia nada: falta fila/scheduler, política de retry seguro, histórico de tentativas, rate limits e kill switch.
 - [ ] Pesquisar elegibilidade oficial de WhatsApp Business/grupos antes de prometer publicação.
