@@ -26,7 +26,7 @@ jobs:
         run: npm run lint --prefix frontend
       - name: Verificar tipos
         working-directory: frontend
-        run: npx tsc --noEmit --jsx react --esModuleInterop --target ES2020 --moduleResolution node --skipLibCheck app.tsx
+        run: npx tsc --noEmit --jsx react --esModuleInterop --target ES2020 --moduleResolution node --skipLibCheck app.tsx connected.tsx
       - name: Compilar interface
         run: npm --prefix frontend run build
       - name: Testar interface
