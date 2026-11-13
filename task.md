@@ -38,8 +38,11 @@ Legenda: [ ] pendente; [x] concluído com evidência. Estados de entrega: planej
 - [x] Criar adaptador isolado para Telegram Bot API oficial, checagem de bot/destino/permissão, limites e tradução de erros; 5 testes simulados.
 - [x] Criar API de jobs pendentes com snapshot imutável, campanha não pausada, destino Telegram verificado, link afiliado verificado, aprovação/cancelamento, auditoria e deduplicação; 3 testes locais.
 - [x] Criar interface de revisão de publicações para owner/operator; teste local de prévia e aprovação.
+- [x] Criar API owner-only para listar, verificar, habilitar e desabilitar destinos Telegram usando credencial cifrada; a verificação oficial é obrigatória para marcar como ativo.
+- [x] Associar destino à conexão que provou acesso; desconectar a conexão invalida destinos, e job não pode ser criado/aprovado com conexão inativa.
+- [x] Aplicar migração 0005 apenas no D1 ofertafiliado-staging; alteração de esquema confirmada via PRAGMA.
+- [x] Criar tela owner-only para guardar bot com token oculto, cadastrar e verificar ID/username do canal e desabilitar destino; 1 teste de fluxo simulado.
 - [ ] Validar bot e destino Telegram de teste autorizados.
-- [ ] Criar cadastro/verificação de destinos e fluxo para marcar autorização com prova do provedor.
 - [ ] Criar templates, preview final e histórico completo de tentativas.
 - [ ] Projetar fila/scheduler, rate limit, deduplicação/idempotência, tratamento de timeout ambíguo, retry e kill switch; nunca repetir envio ambíguo automaticamente.
 - [ ] Conectar envio real somente após validação do canal, revisão e autorização.
@@ -49,7 +52,7 @@ Legenda: [ ] pendente; [x] concluído com evidência. Estados de entrega: planej
 - [x] Criar modo de prévia separado da API e modo conectado com login Google configurável, organizações, campanhas, convites, regras e fila de revisão.
 - [x] Adicionar navegação mobile acessível com estados aria e teste de interação do menu.
 - [ ] Testar layout visual em navegador desktop e mobile; Chromium local não iniciou por restrição do ambiente. Testes jsdom não substituem QA visual.
-- [ ] Completar onboarding, gerenciamento de destinos, conexões reais, ofertas, logs e estados de erro/vazio.
+- [ ] Completar onboarding, verificação das conexões de marketplace, ofertas, logs e estados de erro/vazio.
 - [ ] Executar E2E completo de criação, aprovação, envio simulado e pausa de campanha.
 
 ### Fase 5 — IA
@@ -77,7 +80,7 @@ Legenda: [ ] pendente; [x] concluído com evidência. Estados de entrega: planej
 
 ## Evidências recentes
 
-- CI anteriormente concluído com sucesso para 49 testes de API e 12 testes de frontend, mais lint/typecheck/build; a atualização posterior do task.md requer nova execução de CI.
+- CI anteriormente concluído com sucesso para 49 testes de API e 12 testes de frontend, mais lint/typecheck/build; após a API e UI de destinos, 54 testes de API e 13 de frontend passaram localmente, com lint/typecheck/build também verdes. A execução remota para o commit mais recente ainda está pendente.
 - `npm audit --omit=dev` não encontrou vulnerabilidades de produção nas dependências verificadas anteriormente.
 - Migrações 0001–0004 confirmadas em staging; migrações de produção não foram executadas.
 - Worker temporário de integração foi apagado após testes; novo teste HTTP público falhou pela política de rede e não há validação pública dos endpoints novos.
