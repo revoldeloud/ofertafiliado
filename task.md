@@ -106,3 +106,5 @@ Credenciais aprovadas de marketplaces, bot Telegram com acesso, validação de r
 - [x] Implementada biblioteca local de criptografia autenticada AES-256-GCM, com IV aleatório, vínculo ao espaço/conexão/provedor, identificador de chave e rotação; testes locais verificam adulteração e isolamento.
 - [ ] Integrar o cofre ao armazenamento de conexões, configurar as chaves por gerenciador seguro, implementar revogação e rotação operacional; não enviar chaves ou credenciais ao navegador.
 - [ ] Validar a proteção no runtime Worker/D1 e revisar gestão de chaves antes de usar credenciais reais.
+- [x] Criado repositório local de conexões: somente proprietários podem salvar ou desconectar, credenciais são cifradas antes de persistir, retornos contêm apenas metadados e alterações são auditadas. Testes locais cobrem isolamento, revogação concorrente e remoção da credencial local.
+- [ ] Implementar rotação operacional de registros, conexão com gestor de chaves, API autenticada e teste no D1. Desconectar localmente ainda não revoga o token junto ao provedor.

@@ -41,3 +41,6 @@ O componente local usa AES-256-GCM e IV aleatório de 96 bits; os dados autentic
 
 ## Teste Worker/D1 — 2026-11-13
 Um Worker temporário com ligação ao D1 isolado executou criação de campanha, pausa, retomada, auditoria, rejeição de acesso e rollback; todas as verificações retornaram sucesso. O endereço público do Worker de teste foi desativado em seguida. O teste usa somente dados fictícios e não valida login Google ou integrações externas.
+
+## ADR — 2026-11-13 — Persistência experimental de conexões
+O repositório de conexões aceita credenciais apenas no servidor, cifra antes de persistir e devolve somente metadados. Apenas proprietários alteram conexões, com checagem de papel também na gravação e auditoria transacional. O estado inicial é `not_verified`; desconectar remove a credencial armazenada, mas não garante revogação no provedor. Não existe endpoint nem integração ativa, e ainda faltam testes D1, cofre de chaves e rotação operacional.
