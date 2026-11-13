@@ -7,7 +7,7 @@ Plataforma em construção para descoberta, curadoria e distribuição autorizad
 - O protótipo legado usa FastAPI e armazenamento JSON local. Ele não deve ser exposto publicamente.
 - A interface React/TypeScript é compilada para uma prévia estática; quando explicitamente configurada, também pode encaminhar a API autenticada.
 - O backend modular Cloudflare Workers + D1 é experimental. Usa Google OAuth, sessões, organizações, RBAC, campanhas, conexões cifradas, regras de busca, destinos Telegram verificados e aprovação de publicações.
-- O Worker e o D1 de staging estão separados da produção. Migrações experimentais não foram aplicadas ao banco de produção.
+- O D1 `ofertafiliado-staging` está separado da produção e recebeu as migrações experimentais. O backend novo ainda não foi implantado: o Worker remoto existente `central-afiliados-api` continua ligado ao D1 legado de produção. Este trabalho não alterou o Worker nem o banco de produção.
 - Não há ainda busca real de marketplace nem envio de mensagens. Aprovar um job não publica a oferta.
 
 ## Desenvolvimento local
