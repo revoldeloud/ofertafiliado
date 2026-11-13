@@ -1,49 +1,42 @@
-# Central de Afiliados — início do projeto
+# Ofertafiliado
 
-MVP backend FastAPI, sem dados fictícios. Implementado: busca autenticada de ofertas Shopee por nicho e palavra-chave, armazenamento local de configurações de campanha, publicação manual em Telegram via bot, documentação interativa `/docs`.
+Plataforma em construção para descoberta, curadoria e distribuição autorizada de ofertas de afiliados.
 
-## Rodar
+## Estado atual
+
+- O protótipo legado usa FastAPI e armazenamento JSON local. Ele não deve ser exposto publicamente.
+- A interface React/TypeScript é compilada para uma prévia estática; quando explicitamente configurada, também pode encaminhar a API autenticada.
+- O backend modular Cloudflare Workers + D1 é experimental. Usa Google OAuth, sessões, organizações, RBAC, campanhas, conexões cifradas, regras de busca, destinos Telegram verificados e aprovação de publicações.
+- O Worker e o D1 de staging estão separados da produção. Migrações experimentais não foram aplicadas ao banco de produção.
+- Não há ainda busca real de marketplace nem envio de mensagens. Aprovar um job não publica a oferta.
+
+## Desenvolvimento local
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env
-# Preencha as credenciais no .env
-uvicorn api.main:app --reload
+npm ci --prefix cloudflare
+npm run lint --prefix cloudflare
+npm test --prefix cloudflare
+npm ci --prefix frontend
+npm run lint --prefix frontend
+npx --prefix frontend tsc --noEmit --jsx react --esModuleInterop --target ES2020 --moduleResolution node --skipLibCheck frontend/app.tsx frontend/connected.tsx
+npm --prefix frontend run build
+npm test --prefix frontend
 ```
 
-Abra http://localhost:8000/docs para testar.
-
-## Limites desta primeira versão
-
-- A API Shopee exige aprovação e credenciais válidas; verifique disponibilidade e campos no contrato de sua conta.
-- Mercado Livre ainda não possui integração de afiliados automatizada neste MVP. Não inventar links de afiliado.
-- Telegram publica somente após chamada explícita ao endpoint e com permissões do bot.
-- Campanhas são salvas, mas **não executadas automaticamente**. Agendador, autenticação multiusuário, banco de dados, filas, logs e deduplicação são etapas seguintes.
-- WhatsApp não está implementado; validar suporte oficial para o destino antes de desenvolver.
-- `campaigns.json` é armazenamento local de protótipo, não adequado a produção.
-
-## Próxima arquitetura
-
-Frontend Next.js + Tailwind; API FastAPI; PostgreSQL; Redis + worker; agendamento e deduplicação; vault de credenciais; OAuth quando disponível; observabilidade e controles anti-spam. Adaptadores de marketplace e canais de distribuição independentes.
+Para executar o protótipo FastAPI legado, consulte `requirements.txt` e `api/main.py`. Não use dados, tokens ou contas reais nesse protótipo.
 
 ## Documentação de engenharia
 
-- [`AGENTS.md`](AGENTS.md): regras de implementação para agentes e contribuidores.
-- [`ARCHITECTURE.md`](ARCHITECTURE.md): componentes, entidades e contratos.
-- [`docs/RAG.md`](docs/RAG.md): desenho de recuperação documental com IA.
-- [`docs/PRODUCT.md`](docs/PRODUCT.md): escopo, personas e fases.
+- [`AGENTS.md`](AGENTS.md): regras de implementação e critérios de pronto.
+- [`ARCHITECTURE.md`](ARCHITECTURE.md): arquitetura, contratos e limites conhecidos.
+- [`docs/PRODUCT.md`](docs/PRODUCT.md): escopo e fases do produto.
 - [`docs/SECURITY.md`](docs/SECURITY.md): riscos e controles obrigatórios.
 - [`docs/DECISIONS.md`](docs/DECISIONS.md): decisões arquiteturais.
 - [`docs/INTEGRATIONS.md`](docs/INTEGRATIONS.md): evidências oficiais e bloqueios das integrações.
-- [`task.md`](task.md): tarefas e bloqueios.
+- [`docs/RAG.md`](docs/RAG.md): desenho futuro de recuperação documental.
+- [`task.md`](task.md): ordem de trabalho, estado e evidências.
+- [`CONTRIBUTING.md`](CONTRIBUTING.md): branches, ambientes e comandos de verificação.
 
-**Atenção:** o backend atual não possui autenticação; execute apenas localmente até concluir a fase de segurança.
+## Antes de usar publicamente
 
-## Especificação competitiva
-
-Consulte [`docs/COMPETITIVE_FEATURE_SPEC.md`](docs/COMPETITIVE_FEATURE_SPEC.md) para o benchmark e requisitos priorizados (P1–P3).
-
-## Prévia da interface (13/11/2026)
-A interface é uma prévia visual: não há login, dados de conta ou integração operacional. Para compilar: `cd frontend && npm ci && npm run build`. O arquivo `worker.js` é gerado a partir da interface compilada. A API Cloudflare é um experimento separado; seu código-fonte e migrações precisam ser recuperados e versionados antes de novas alterações. Não use o protótipo FastAPI ou a API experimental com dados de produção sem revisão de segurança.
+Ainda são necessários OAuth Google e primeiro owner reais, secrets permanentes, domínio próprio, validação do Worker no ambiente autorizado, credenciais de marketplace, bot/destino Telegram de teste, busca de ofertas reais, fila de publicação, revisão de segurança e piloto. Consulte `task.md` para a lista atualizada. Nenhuma integração comercial foi validada com credenciais reais.
