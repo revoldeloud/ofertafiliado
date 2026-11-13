@@ -15,7 +15,7 @@ export function createAuthHandler({verifyIdentity,allowedOrigin}={}) {
       if(path==='/v1/auth/google'){
         const body=await readJson(request);const identity=await verifyIdentity(body?.credential);
         if(!identity)return reply({code:'UNAUTHORIZED'},401);
-        const cookie=await issueSession(env.DB,identity);
+        const cookie=await issueSession(env.DB,identity,body?.invitation_token);
         if(!cookie)return reply({code:'ACCESS_NOT_PROVISIONED'},403);
         return reply({ok:true},200,cookie);
       }
