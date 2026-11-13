@@ -36,6 +36,7 @@ Frontend Next.js + Tailwind; API FastAPI; PostgreSQL; Redis + worker; agendament
 - [`docs/PRODUCT.md`](docs/PRODUCT.md): escopo, personas e fases.
 - [`docs/SECURITY.md`](docs/SECURITY.md): riscos e controles obrigatórios.
 - [`docs/DECISIONS.md`](docs/DECISIONS.md): decisões arquiteturais.
+- [`docs/INTEGRATIONS.md`](docs/INTEGRATIONS.md): evidências oficiais e bloqueios das integrações.
 - [`task.md`](task.md): tarefas e bloqueios.
 
 **Atenção:** o backend atual não possui autenticação; execute apenas localmente até concluir a fase de segurança.
