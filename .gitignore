@@ -1,0 +1,21 @@
+# Secrets and local state
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+*.pem
+*.key
+*.db
+*.sqlite*
+api/campaigns.json
+# Dependencies and caches
+node_modules/
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.wrangler/
+.DS_Store
+
+.test-dist/

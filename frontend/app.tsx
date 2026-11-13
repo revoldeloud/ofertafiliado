@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { ConnectedApp } from './connected';
 
 type Campaign = { id?: string; name: string; marketplace: string; niche: string; keywords: string; status?: string };
 type Section = 'overview' | 'offers' | 'campaigns' | 'automations' | 'channels' | 'marketplaces' | 'ai' | 'settings';
@@ -27,12 +28,12 @@ function App() {
   const title = nav.find(n => n.id === section)?.title || 'Visão geral';
   const grouped = ['Operação', 'Conexões', 'Configurações'];
   return <div className="min-h-screen bg-ink">
-    {drawer && <button aria-label="Fechar menu" className="fixed inset-0 z-30 bg-black/60 lg:hidden" onClick={() => setDrawer(false)} />}
-    <aside className={`fixed inset-y-0 left-0 z-40 w-[260px] border-r border-line bg-[#0d121d] transition-transform lg:translate-x-0 ${drawer ? 'translate-x-0' : '-translate-x-full'}`}>
+    {drawer && <button aria-label="Fechar menu" aria-hidden="true" tabIndex={-1} className="fixed inset-0 z-30 bg-black/60 lg:hidden" onClick={() => setDrawer(false)} />}
+    <aside id="primary-navigation" aria-label="Navegação principal" className={`fixed inset-y-0 left-0 z-40 w-[260px] border-r border-line bg-[#0d121d] transition-transform lg:translate-x-0 ${drawer ? 'translate-x-0' : '-translate-x-full'}`}>
       <div className="flex h-[76px] items-center gap-3 border-b border-line px-6">
         <div className="grid h-9 w-9 place-items-center rounded-xl bg-lime text-lg font-black text-ink">O</div>
         <div><div className="font-semibold tracking-tight">oferta<span className="text-lime">filiado</span></div><div className="text-[10px] uppercase tracking-[.22em] text-slate-500">central de operação</div></div>
-        <button className="ml-auto text-slate-500 lg:hidden" onClick={() => setDrawer(false)}>✕</button>
+        <button aria-label="Fechar menu" className="ml-auto text-slate-500 lg:hidden" onClick={() => setDrawer(false)}>✕</button>
       </div>
       <nav className="scrollbar h-[calc(100vh-146px)] overflow-y-auto px-3 py-5">
         {grouped.map(group => <div key={group} className="mb-6"><div className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[.18em] text-slate-600">{group}</div>
@@ -42,7 +43,7 @@ function App() {
       <div className="absolute bottom-0 w-full border-t border-line p-5 text-xs text-slate-400">Prévia navegável · sem dados de conta</div>
     </aside>
     <main className="min-h-screen lg:pl-[260px]">
-      <header className="sticky top-0 z-20 flex h-[76px] items-center justify-between border-b border-line bg-ink/90 px-4 backdrop-blur-xl sm:px-7 lg:px-9"><div className="flex items-center gap-3"><button aria-label="Abrir menu" onClick={() => setDrawer(true)} className="grid h-9 w-9 place-items-center rounded-lg border border-line text-slate-300 lg:hidden">☰</button><div><div className="text-sm font-semibold">{title}</div><div className="mt-0.5 text-[11px] text-slate-500">Sua operação de afiliado em um só lugar</div></div></div><div className="flex items-center gap-2"><span className="hidden rounded-full border border-amber-400/20 bg-amber-400/[.07] px-3 py-1.5 text-[10px] text-amber-300 sm:inline-flex">● Prévia navegável</span><button onClick={() => setSection('settings')} className="grid h-9 w-9 place-items-center rounded-lg border border-line text-slate-400 hover:text-white" aria-label="Configurações">⚙</button></div></header>
+      <header className="sticky top-0 z-20 flex h-[76px] items-center justify-between border-b border-line bg-ink/90 px-4 backdrop-blur-xl sm:px-7 lg:px-9"><div className="flex items-center gap-3"><button aria-label="Abrir menu" aria-controls="primary-navigation" aria-expanded={drawer} onClick={() => setDrawer(true)} className="grid h-9 w-9 place-items-center rounded-lg border border-line text-slate-300 lg:hidden">☰</button><div><div className="text-sm font-semibold">{title}</div><div className="mt-0.5 text-[11px] text-slate-500">Sua operação de afiliado em um só lugar</div></div></div><div className="flex items-center gap-2"><span className="hidden rounded-full border border-amber-400/20 bg-amber-400/[.07] px-3 py-1.5 text-[10px] text-amber-300 sm:inline-flex">● Prévia navegável</span><button onClick={() => setSection('settings')} className="grid h-9 w-9 place-items-center rounded-lg border border-line text-slate-400 hover:text-white" aria-label="Configurações">⚙</button></div></header>
       <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-7 lg:px-9 lg:py-8 fade-in">
         <div role="status" className="mb-5 rounded-xl border border-amber-400/20 bg-amber-400/[.06] px-4 py-3 text-sm text-amber-200">Prévia da interface: acesso, dados e integrações ainda não estão disponíveis.</div>
         {message && <div role="status" className="mb-5 rounded-xl border border-amber-400/20 bg-amber-400/[.06] px-4 py-3 text-sm text-amber-200">{message}<button className="float-right" onClick={() => setMessage('')}>×</button></div>}
@@ -91,4 +92,10 @@ function Empty({icon,title,text,action,onAction}:any) { return <div className="g
 function Modal({title,close,children}:any) { useEffect(()=>{const h=(e:KeyboardEvent)=>e.key==='Escape'&&close();window.addEventListener('keydown',h);return()=>window.removeEventListener('keydown',h)},[]);return <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4" onMouseDown={e=>e.target===e.currentTarget&&close()}><div role="dialog" aria-modal="true" className="fade-in max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-line bg-[#101722] p-5 shadow-2xl sm:p-6"><div className="mb-5 flex items-center justify-between"><h2 className="font-semibold">{title}</h2><button aria-label="Fechar" onClick={close} className="text-slate-500 hover:text-white">✕</button></div>{children}</div></div>; }
 function Field({label,children}:any) { return <label className="block"><span className="mb-1.5 block text-xs text-slate-400">{label}</span>{children}</label>; }
 
-createRoot(document.getElementById('root')!).render(<App />);
+function Root() {
+  const [config,setConfig]=useState<{ready:boolean;clientId?:string}>({ready:false});
+  useEffect(()=>{fetch('/config').then(r=>r.ok?r.json():Promise.reject()).then(c=>setConfig({ready:true,clientId:c.enabled?c.clientId:undefined})).catch(()=>setConfig({ready:true}))},[]);
+  if(!config.ready) return <main className="min-h-screen p-8 text-slate-300">Carregando…</main>;
+  return config.clientId ? <ConnectedApp clientId={config.clientId}/> : <App/>;
+}
+createRoot(document.getElementById('root')!).render(<Root />);

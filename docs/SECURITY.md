@@ -7,6 +7,7 @@ Exposição de tokens, publicação não autorizada, vazamento entre organizaç�
 - Autenticação robusta, MFA opcional, RBAC e verificação de ownership em **cada** recurso.
 - Segredos em cofre/KMS; criptografia em repouso e trânsito; nunca retornar token bruto à UI.
 - OAuth com `state`/PKCE quando aplicável, scopes mínimos, expiração e revogação.
+- Convites de organização de uso único, expiração curta, token e e-mail em hash no banco, papéis limitados; somente e-mail verificado do provedor pode resgatar, e identidade permanece vinculada por emissor + `sub`.
 - Permissões explícitas por destino; allowlist de destinos e confirmação de testes.
 - Rate limit por tenant/provedor/destino; quotas, cooldown, deduplicação e opt-out.
 - Validação de URLs (HTTPS, hosts permitidos, bloqueio de IPs internos e redirecionamentos perigosos).

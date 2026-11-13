@@ -1,6 +1,6 @@
 # ARCHITECTURE.md — Arquitetura alvo (v0.1)
 
-> Estado: **proposta**, não descrição de recursos já implantados. O MVP atual é FastAPI + arquivo JSON local.
+> Estado: **alvo futuro**, não descrição de recursos já implantados. O MVP inicial é FastAPI + arquivo JSON; o caminho de homologação incremental foi decidido para Cloudflare Workers + D1 e frontend estático.
 
 ## Objetivos e restrições
 Plataforma SaaS multi-tenant, mobile-first, com busca por nicho/palavras-chave, curadoria de ofertas, links de afiliado verificados, IA opcional e publicações autorizadas. Separar o núcleo de negócios dos provedores externos; evitar dependência de um único modelo ou marketplace.
@@ -60,3 +60,6 @@ OIDC/OAuth para usuários; RBAC por organização; criptografia e rotação de t
 
 ## Estado do protótipo
 `api/main.py` oferece `/health`, `/products/search` (Shopee condicionado a credenciais), `/campaigns` (JSON local) e `/publish/telegram` (manual). Não tem autenticação, scheduler, banco, Mercado Livre, WhatsApp ou IA. **Não expor publicamente nesta forma.**
+
+## Decisão de implantação incremental
+O proprietário escolheu Cloudflare para continuar este repositório. Preview estático e API experimental em Workers com D1 isolado são o caminho de homologação atual; o D1 de produção legado permanece fora das migrações experimentais. PostgreSQL/Redis continuam sendo alternativa de arquitetura alvo caso requisitos de execução, fila ou produto excedam Workers/D1. Não tratar compatibilidade de banco como portabilidade automática.
