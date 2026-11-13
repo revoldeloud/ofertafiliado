@@ -16,10 +16,14 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - name: Instalar dependências da API
         run: npm ci --prefix cloudflare
+      - name: Analisar sintaxe da API
+        run: npm run lint --prefix cloudflare
       - name: Testar API isolada
         run: npm test --prefix cloudflare
       - name: Instalar dependências do frontend
         run: npm ci --prefix frontend
+      - name: Analisar sintaxe dos testes da interface
+        run: npm run lint --prefix frontend
       - name: Verificar tipos
         working-directory: frontend
         run: npx tsc --noEmit --jsx react --esModuleInterop --target ES2020 --moduleResolution node --skipLibCheck app.tsx
