@@ -51,7 +51,7 @@ Legenda: [ ] pendente; [x] concluído com evidência. Estados de entrega: planej
 - [x] Gerar interface React/TypeScript/Tailwind local com build reproduzível e sem Babel no navegador.
 - [x] Criar modo de prévia separado da API e modo conectado com login Google configurável, organizações, campanhas, convites, regras e fila de revisão.
 - [x] Adicionar navegação mobile acessível com estados aria e teste de interação do menu.
-- [ ] Testar layout visual em navegador desktop e mobile; Chromium local não iniciou por restrição do ambiente. Testes jsdom não substituem QA visual.
+- [ ] Testar layout visual em navegador desktop e mobile; Chromium local não iniciou e o navegador isolado não alcançou o servidor local (`ERR_CONNECTION_REFUSED`). Testes jsdom não substituem QA visual.
 - [ ] Completar onboarding, verificação das conexões de marketplace, ofertas, logs e estados de erro/vazio.
 - [ ] Executar E2E completo de criação, aprovação, envio simulado e pausa de campanha.
 
@@ -74,14 +74,14 @@ Legenda: [ ] pendente; [x] concluído com evidência. Estados de entrega: planej
 - [x] Pull request de implementação aberto como draft: https://github.com/revoldeloud/ofertafiliado/pull/1.
 - [x] Worker isolado central-afiliados-api e D1 ofertafiliado-staging existem; nenhuma alteração no banco de produção.
 - [x] A versão pública segue como prévia e os módulos protegidos não foram ligados ao fluxo público.
-- [ ] Validar o último SHA do PR e aguardar CI verde após atualização do task board.
+- [x] Validar o último SHA do PR e aguardar CI verde após atualização do task board: commit `349db3bb0114e3c401a9c923204425a72e262957`, workflow Verificações concluído com sucesso.
 - [ ] Converter o PR em pronto para revisão após conferir CI e checklist.
 - [ ] Deploy público segue bloqueado até configuração e validação de identidade, chaves, domínio e conectores autorizados.
 
 ## Evidências recentes
 
-- CI anteriormente concluído com sucesso para 49 testes de API e 12 testes de frontend, mais lint/typecheck/build; após a API e UI de destinos, 54 testes de API e 14 de frontend passaram localmente, com lint/typecheck/build também verdes. A execução remota para o commit mais recente ainda está pendente.
-- `npm audit --omit=dev` não encontrou vulnerabilidades de produção nas dependências verificadas anteriormente.
+- CI concluído com sucesso no commit `349db3bb0114e3c401a9c923204425a72e262957`. Localmente: 54 testes de API e 14 de frontend passaram; lint, typecheck da interface conectada e build passaram.
+- `npm audit --omit=dev --audit-level=high` encontrou zero vulnerabilidades de produção nas dependências de API e frontend.
 - Migrações 0001–0005 confirmadas em staging; migrações de produção não foram executadas.
 - Worker temporário de integração foi apagado após testes; novo teste HTTP público falhou pela política de rede e não há validação pública dos endpoints novos.
 - Nenhum token real de OAuth, marketplace ou Telegram foi fornecido/configurado. Nenhuma integração externa foi validada com conta real.
