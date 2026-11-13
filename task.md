@@ -16,7 +16,7 @@ Legenda: `[ ]` pendente, `[x]` concluído; nenhuma tarefa é considerada conclu�
 - [x] Implementar verificação de identidade Google, sessões revogáveis, organizações, convites e RBAC; validar assinatura/login Google real ainda pendente.
 - [x] Usar repositórios D1 e transações/batch para campanhas e conexões no caminho modular; API FastAPI com JSON permanece somente protótipo legado.
 - [x] Cofre AES-256-GCM integrado ao armazenamento de conexões e rotação, testado localmente e no runtime Worker/D1 com chaves fictícias.
-- [x] Testes de isolamento multi-tenant, autorização, CSRF/origem, rollback e corrida de revogação; 39 testes de API passaram.
+- [x] Testes de isolamento multi-tenant, autorização, CSRF/origem, rollback e corrida de revogação; 49 testes de API passaram.
 - [ ] Provisionar o primeiro owner, validar OAuth real e configurar/rotacionar secrets permanentes em staging antes de uso público.
 
 ## Fase 2 — Integrações e descoberta
@@ -26,7 +26,7 @@ Legenda: `[ ]` pendente, `[x]` concluído; nenhuma tarefa é considerada conclu�
 - [x] Verificar em documentação oficial OAuth 2.0 do Mercado Livre e separar autorização de APIs de marketplace da geração de link afiliado; registrar evidências em `docs/INTEGRATIONS.md`.
 - [ ] Confirmar com a conta/programa se há endpoint de afiliados autorizado para este produto e validar escopos/termos antes de gerar links.
 - [ ] Implementar busca e links somente onde oficialmente suportados.
-- [ ] Criar regras por nicho, palavras-chave, filtros e deduplicação.
+- [x] Criar regras por nicho, palavras-chave, filtros e deduplicação; CRUD persiste no D1 e está conectado à interface. Busca de ofertas reais continua pendente.
 - [x] Criado núcleo provider-neutral para validar/normalizar oferta, preservar preço desconhecido, aceitar link somente quando marcado verificado, filtrar nicho textual/marketplace/preço e deduplicar por origem+ID; 5 testes locais. Persistência de regras, API oficial e paginação continuam pendentes.
 - [x] Criada migração D1 e API autenticada de regras de busca por organização, com autorização owner/operator, validação e auditoria; migração aplicada apenas em `ofertafiliado-staging`, 2 testes HTTP locais de isolamento e permissões.
 - [x] Integrado formulário e lista de regras no frontend conectado, com faixa de preço, palavras-chave, pausar e excluir; teste da interface cobre criação estruturada.
