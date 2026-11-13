@@ -59,3 +59,6 @@ Worker temporário ligado apenas ao D1 de staging criou convite, negou resgate c
 
 ## ADR — 2026-11-13 — Adaptador Telegram isolado
 Foi criado cliente server-side para Bot API oficial que confere identidade do bot, chat e permissão de postagem antes de enviar; em canal exige `can_post_messages`. Erros não propagam descrição potencialmente sensível do provedor e o limite `retry_after` é preservado com teto. O adaptador não está roteado pelo Worker, não acessa tokens em D1 e não substitui autorização do tenant, aprovação humana, auditoria ou deduplicação. Como `sendMessage` não aceita chave de idempotência, timeout ambíguo não pode ser repetido automaticamente. Apenas testes simulados passaram; piloto real aguarda bot e destino autorizados.
+
+## ADR — 2026-11-13 — Homologação Cloudflare
+Seguindo a escolha do proprietário, a homologação deste repositório usa Workers, D1 e frontend estático. O Worker modular e o D1 `ofertafiliado-staging` são experimentais e separados do Worker/D1 de produção legados. A arquitetura PostgreSQL/Redis permanece proposta para avaliar novamente se limites de Workers/D1 ou requisitos da fila justificarem migração; não há compromisso de compatibilidade entre esquemas.
