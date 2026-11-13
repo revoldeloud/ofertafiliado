@@ -28,6 +28,8 @@ Legenda: `[ ]` pendente, `[x]` concluído; nenhuma tarefa é considerada conclu�
 - [ ] Implementar busca e links somente onde oficialmente suportados.
 - [ ] Criar regras por nicho, palavras-chave, filtros e deduplicação.
 - [x] Criado núcleo provider-neutral para validar/normalizar oferta, preservar preço desconhecido, aceitar link somente quando marcado verificado, filtrar nicho textual/marketplace/preço e deduplicar por origem+ID; 5 testes locais. Persistência de regras, API oficial e paginação continuam pendentes.
+- [x] Criada migração D1 e API autenticada de regras de busca por organização, com autorização owner/operator, validação e auditoria; migração aplicada apenas em `ofertafiliado-staging`, 2 testes HTTP locais de isolamento e permissões.
+- [ ] Validar CRUD das regras pelo Worker ligado ao D1 de staging e integrar formulário no frontend.
 
 ## Fase 3 — Distribuição
 - [ ] Conectar Telegram Bot e validar permissões de destinos.
