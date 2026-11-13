@@ -80,8 +80,8 @@ Legenda: [ ] pendente; [x] concluído com evidência. Estados de entrega: planej
 
 ## Evidências recentes
 
-- CI anteriormente concluído com sucesso para 49 testes de API e 12 testes de frontend, mais lint/typecheck/build; após a API e UI de destinos, 54 testes de API e 13 de frontend passaram localmente, com lint/typecheck/build também verdes. A execução remota para o commit mais recente ainda está pendente.
+- CI anteriormente concluído com sucesso para 49 testes de API e 12 testes de frontend, mais lint/typecheck/build; após a API e UI de destinos, 54 testes de API e 14 de frontend passaram localmente, com lint/typecheck/build também verdes. A execução remota para o commit mais recente ainda está pendente.
 - `npm audit --omit=dev` não encontrou vulnerabilidades de produção nas dependências verificadas anteriormente.
-- Migrações 0001–0004 confirmadas em staging; migrações de produção não foram executadas.
+- Migrações 0001–0005 confirmadas em staging; migrações de produção não foram executadas.
 - Worker temporário de integração foi apagado após testes; novo teste HTTP público falhou pela política de rede e não há validação pública dos endpoints novos.
 - Nenhum token real de OAuth, marketplace ou Telegram foi fornecido/configurado. Nenhuma integração externa foi validada com conta real.
