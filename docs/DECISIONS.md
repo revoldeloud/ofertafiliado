@@ -56,3 +56,6 @@ Owners emitem códigos de convite aleatórios, com validade de sete dias e papé
 
 ### Validação de runtime
 Worker temporário ligado apenas ao D1 de staging criou convite, negou resgate com e-mail divergente, aceitou identidade de teste verificada, criou sessão, vinculou issuer+subject, criou membership `operator` e auditoria. Usuários, sessão, identidades, convites e organização de teste foram removidos; uma consulta confirmou zero contas `invite_*` restantes. O Worker foi desativado e apagado. O teste não validou assinatura Google com chaves remotas nem credenciais OAuth reais.
+
+## ADR — 2026-11-13 — Adaptador Telegram isolado
+Foi criado cliente server-side para Bot API oficial que confere identidade do bot, chat e permissão de postagem antes de enviar; em canal exige `can_post_messages`. Erros não propagam descrição potencialmente sensível do provedor e o limite `retry_after` é preservado com teto. O adaptador não está roteado pelo Worker, não acessa tokens em D1 e não substitui autorização do tenant, aprovação humana, auditoria ou deduplicação. Como `sendMessage` não aceita chave de idempotência, timeout ambíguo não pode ser repetido automaticamente. Apenas testes simulados passaram; piloto real aguarda bot e destino autorizados.
