@@ -33,7 +33,9 @@ export async function disconnectConnection(db,identity,org,id){
  await requireMember(db,identity,org,true);if(typeof id!=='string'||!safe.test(id))fail('NOT_FOUND',404);
  const result=await db.batch([
   db.prepare(`UPDATE connections SET encrypted_credentials=NULL,status='disconnected' WHERE organization_id=? AND id=? AND status!='disconnected' AND ${ownerCheck}`).bind(org,id,identity.userId,org),
-  db.prepare("INSERT INTO audit_events(id,organization_id,actor_id,action,resource_type,resource_id) SELECT ?,?,?,'connection.disconnected','connection',id FROM connections WHERE organization_id=? AND id=? AND changes()>0").bind(crypto.randomUUID(),org,identity.userId,org,id)
+  db.prepare("INSERT INTO audit_events(id,organization_id,actor_id,action,resource_type,resource_id) SELECT ?,?,?,'connection.disconnected','connection',id FROM connections WHERE organization_id=? AND id=? AND changes()>0").bind(crypto.randomUUID(),org,identity.userId,org,id),
+  db.prepare("INSERT INTO audit_events(id,organization_id,actor_id,action,resource_type,resource_id) SELECT lower(hex(randomblob(16))),?,?, 'destination.invalidated','destination',id FROM destinations WHERE organization_id=? AND connection_id=? AND enabled=1 AND changes()>0").bind(org,identity.userId,org,id),
+  db.prepare('UPDATE destinations SET enabled=0,verified_at=NULL WHERE organization_id=? AND connection_id=? AND enabled=1').bind(org,id)
  ]);
  const item=await db.prepare(`SELECT ${columns} FROM connections WHERE organization_id=? AND id=? AND ${ownerCheck}`).bind(org,id,identity.userId,org).first();
  if(!item)fail('NOT_FOUND',404);return item;
