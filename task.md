@@ -83,3 +83,8 @@ Credenciais aprovadas de marketplaces, bot Telegram com acesso, validação de r
 - [ ] Testar ponta a ponta em ambiente isolado, e então integração com a interface; links de afiliado, conectores, scheduler e canais dependem de implementação e validação com credenciais autorizadas.
 
 - [x] A gravação verifica o papel também no próprio comando SQL; teste local simula revogação concorrente. Ainda exige validação no D1 real.
+
+## Repositório GitHub — camada HTTP local, 2026-11-13
+- [x] Criado adaptador HTTP para listar, criar, editar, pausar e voltar campanha a rascunho com origem validada, limite de corpo e autenticação injetada obrigatória; sem cabeçalho de identidade confiável por padrão.
+- [x] Adicionados testes HTTP locais para isolamento, recusa de requisições inválidas e falha fechada, além de workflow de verificações e `.gitignore` para arquivos locais sensíveis.
+- [ ] Implementar o provedor de identidade e provisionamento, migrar esquema com segurança e testar no runtime D1 em ambiente isolado; integrar e publicar somente depois dos controles obrigatórios.

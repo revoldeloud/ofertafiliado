@@ -23,3 +23,6 @@ A interface publicada anteriormente usava compilação JSX no navegador e formul
 
 ## ADR — 2026-11-13 — Recuperação e domínio de campanhas isolado
 O Worker legado implantado e o esquema D1 foram recuperados para auditoria; o SQL é apenas um retrato, não uma migração. O novo módulo de campanhas exige uma identidade fornecida por um componente confiável, verifica o vínculo e papel para cada operação, restringe consultas à organização e audita as alterações em batch transacional. A retomada retorna a rascunho porque o agendador ainda não existe. O módulo não é um endpoint e não foi implantado: integração com identidade federada, proteção contra CSRF e validação no runtime D1 permanecem necessárias. Testes usam SQLite local e não equivalem à homologação de produção.
+
+## ADR — 2026-11-13 — Interface HTTP de campanhas fechada por padrão
+O adaptador HTTP de campanhas é isolado e depende de um autenticador fornecido pelo ambiente que valide a identidade. Sem autenticador, origem HTTPS explícita ou banco, retorna indisponível. Mutações exigem origem igual à configurada; os corpos JSON têm limite de 8 KiB. O módulo não foi conectado ao Worker público: é necessário implementar identidade federada, provisionamento, política de acesso, testes no runtime D1 e revisão de segurança antes de integrar a interface ou publicar.
