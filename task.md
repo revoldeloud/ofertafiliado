@@ -5,9 +5,11 @@ Legenda: `[ ]` pendente, `[x]` concluído; nenhuma tarefa é considerada conclu�
 ## Fase 0 — Fundação
 - [x] Inventariar MVP local existente (`api/main.py`, README e requirements).
 - [x] Criar documentação inicial: AGENTS, ARCHITECTURE, RAG, PRODUCT, SECURITY, DECISIONS e tarefas.
-- [ ] Definir nome definitivo, identidade visual e domínio.
-- [ ] Criar repositório Git remoto novo **após autorização explícita**.
-- [ ] Definir CI, lint, testes, política de branches e ambientes.
+- [x] Nome do projeto: Ofertafiliado (nome do repositório e marca atual da interface).
+- [x] Direção visual inicial documentada pela interface existente: fundo grafite, verde-lima e identidade tipográfica simples; ainda sujeita a revisão de produto.
+- [ ] Definir e validar domínio próprio de produção.
+- [x] Usar o repositório GitHub escolhido e autorizado pelo proprietário (`revoldeloud/ofertafiliado`); repositório novo tornou-se desnecessário.
+- [x] Definir CI para lint de sintaxe, typecheck, build e testes; documentar política de branch/PR e separação preview/staging/produção. A proteção de branch no servidor ainda depende de permissão administrativa.
 
 ## Fase 1 — Segurança e persistência (bloqueia produção)
 - [ ] Criar estrutura backend modular, migrations e PostgreSQL.
