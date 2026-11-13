@@ -12,3 +12,6 @@ O código modular da branch oferece endpoints autenticados para listar, criar, d
 
 ## Regras de busca
 Migração `0003_search_rules.sql` cria regras por organização com marketplace, nicho, palavras-chave, faixa de preço e estado. A API modular oferece listar/criar/editar/remover, limita gravações a owner/operator e audita cada mutação. A migração 0003 foi aplicada somente ao D1 `ofertafiliado-staging`; testes locais validam o handler, tenant e papéis. Ela não acessa APIs de marketplace, e o fluxo ainda precisa de validação via Worker/D1 antes de ser habilitado.
+
+## Aprovação de publicações
+Migração `0004_publication_approval.sql` adiciona snapshot da mensagem, aprovador, horários e índice de fila aos jobs existentes; aplicada apenas no D1 de staging. A API pode criar job `pending_approval`, verificar campanha/destino/link, aprovar ou cancelar com auditoria e deduplicar por campanha+destino+oferta. Não existe rota de envio ou scheduler nessa etapa; aprovação não publica por si só. A execução permanece desligada até validação de Worker, revisão de destino e piloto autorizado.
