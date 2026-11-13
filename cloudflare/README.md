@@ -9,3 +9,6 @@ O código modular da branch oferece endpoints autenticados para listar, criar, d
 
 ## Telegram
 `src/telegram-adapter.mjs` implementa um cliente isolado da Bot API oficial para checar bot, chat e permissão de postagem e enviar texto limitado. A camada ainda não está conectada a uma rota nem ao banco: o chamador precisa impor autorização por organização/destino, aprovação, auditoria e deduplicação. O método `sendMessage` não recebe chave de idempotência; uma falha ambígua de rede não deve gerar retry automático. Cinco testes usam somente respostas simuladas; não há bot/token real configurado.
+
+## Regras de busca
+Migração `0003_search_rules.sql` cria regras por organização com marketplace, nicho, palavras-chave, faixa de preço e estado. A API modular oferece listar/criar/editar/remover, limita gravações a owner/operator e audita cada mutação. A migração 0003 foi aplicada somente ao D1 `ofertafiliado-staging`; testes locais validam o handler, tenant e papéis. Ela não acessa APIs de marketplace, e o fluxo ainda precisa de validação via Worker/D1 antes de ser habilitado.
