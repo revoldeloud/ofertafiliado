@@ -6,14 +6,13 @@ Nada aqui é executado automaticamente. Revise antes de cada comando.
 Node ≥ 22.13, conta Cloudflare com o D1 `central-afiliados-prod`, `npx wrangler login`.
 
 ## 2. Backup e migração do D1
+O binding de produção `central-afiliados-prod` já está configurado em `wrangler.jsonc` com o ID `207c28be-a5a2-44bb-9589-cf6e98a732ef`. A migração `0002_p0_platform.sql` foi aplicada ao D1 de produção em 2026-11-14 e verificada; não a execute novamente nesse banco. Antes de qualquer nova migração, exporte um backup e confirme o banco selecionado.
+
+Para um banco novo e vazio, instale as dependências e aplique as migrações versionadas:
 ```bash
 cd cloudflare && npm ci
-npx wrangler d1 export central-afiliados-prod --remote --output backup-$(date +%F).sql
-# O banco remoto já contém o esquema 0001 (criado manualmente): aplicar somente o 0002.
-npx wrangler d1 execute central-afiliados-prod --remote --file migrations/0002_p0_platform.sql
-# Banco novo e vazio: npx wrangler d1 migrations apply central-afiliados-prod --remote
+npx wrangler d1 migrations apply DB --remote
 ```
-Edite `wrangler.jsonc` e troque `SUBSTITUA_PELO_ID_DO_D1` pelo ID real do banco.
 
 ## 3. Segredos da API
 ```bash
@@ -28,6 +27,7 @@ Rotação da chave: defina a nova em `ENCRYPTION_KEY` e a antiga em `ENCRYPTION_
 Zero Trust → Access → Applications → Self-hosted, no hostname do frontend (ex.: o `workers.dev` do Worker `ofertafiliado` ou domínio próprio), com política "Allow" para os e-mails autorizados. Copie o **Application Audience (AUD) tag** e o domínio da equipe para os segredos acima. Sem o Access na frente, a API responde 401 a tudo (falha segura).
 
 ## 4. Deploy (API primeiro, depois o frontend)
+A versão P0 foi implantada em 2026-11-14. A API não deve ficar acessível por `workers.dev`; o frontend protegido usa service binding. Refaça o deploy somente depois de revisar bindings e secrets.
 ```bash
 cd cloudflare && npx wrangler deploy          # substitui o Worker legado: rotas /v1/auth/* deixam de existir; workers.dev da API é desativado
 cd ../frontend && npm ci && npm run build && npx wrangler deploy
