@@ -10,7 +10,7 @@
   "triggers": { "crons": ["*/5 * * * *"] },
   "d1_databases": [
     // Substitua pelo ID real do banco existente (central-afiliados-prod). Ver docs/DEPLOY.md.
-    { "binding": "DB", "database_name": "central-afiliados-prod", "database_id": "SUBSTITUA_PELO_ID_DO_D1", "migrations_dir": "migrations" }
+    { "binding": "DB", "database_name": "central-afiliados-prod", "database_id": "207c28be-a5a2-44bb-9589-cf6e98a732ef", "migrations_dir": "migrations" }
   ],
   "vars": { "ENVIRONMENT": "production" }
   // Segredos (wrangler secret put): ACCESS_TEAM_DOMAIN, ACCESS_AUD, OWNER_EMAILS, ENCRYPTION_KEY
