@@ -97,10 +97,21 @@ Legenda de evidência: **L** implementado localmente · **S** testado em sandbox
 - [x] Agendador (cron */5): descoberta por campanha + despacho. **S**.
 - [x] Frontend React/TS modular (login via Access, ofertas, campanhas, publicações, canais, marketplaces, configurações, auditoria). **S** (typecheck, build, 8 simulações jsdom).
 - [x] Worker do frontend com proxy `/v1/*` por service binding e CSP. **S** (`e2e-full.mjs`).
-- [x] Migrações 0001/0002 e `docs/DEPLOY.md`. **L** — 0002 **não aplicada** no D1 remoto.
-- [ ] **P** Deploy autorizado, Access configurado e `OWNER_EMAILS`/`ENCRYPTION_KEY` definidos (ver DEPLOY.md).
+- [x] Migrações 0001/0002 e `docs/DEPLOY.md`. **L**; 0002 aplicada ao D1 remoto em 2026-11-14 após confirmar que as tabelas da aplicação estavam vazias e validar colunas/índices.
+- [x] **P — configuração/deploy** API e frontend implantados no Cloudflare em 2026-11-14; Access configurado para o frontend e `OWNER_EMAILS`/`ENCRYPTION_KEY` definidos como secrets. Ver implantação abaixo.
 - [ ] **P** Validar Shopee com credenciais reais (contrato de `productOfferV2`, formato de `commissionRate`/`priceDiscountRate`, hosts reais de `offerLink`/imagem — ajustar allowlist em `src/urls.mjs` se necessário).
 - [ ] **P** Piloto com um canal Telegram autorizado.
 - [ ] Mercado Livre: link afiliado sem API oficial validada — permanece `unsupported`.
 - [ ] WhatsApp: não implementado (apenas via caminho oficial, quando elegível).
 - [ ] IA/RAG (Fase 5), LGPD (exportação/exclusão), threat model formal, testes de carga, métricas de cliques/comissão.
+
+
+## Implantação P0 — 2026-11-14
+- [x] Corrigido o ID do D1 de produção no `cloudflare/wrangler.jsonc` (`central-afiliados-prod`).
+- [x] Criada aplicação Access para `ofertafiliado.deverestystudio.workers.dev`, com OTP e política Allow restrita a `deverestystudio@gmail.com`.
+- [x] Configurados no Worker da API os secrets `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`, `OWNER_EMAILS` e `ENCRYPTION_KEY`; nenhum valor de secret foi versionado no Git.
+- [x] Aplicada a migração `0002_p0_platform.sql` ao D1 remoto. Antes, as tabelas da aplicação tinham zero registros; depois, colunas e tabela `invitations` foram confirmadas via SQL.
+- [x] API implantada (versão `01e752c7-138c-47fd-862c-c2eaf0278f86`) e frontend (versão `2c2e4c86-0bf7-4d98-91bc-e4e4b21c20b2`), ambas recebendo 100% do tráfego.
+- [x] Desabilitado o subdomínio público `workers.dev` da API; o frontend segue atrás do Cloudflare Access e acessa a API por service binding.
+- [ ] A requisição HTTP externa e o fluxo de login interativo não foram validados neste ambiente; o acesso externo a `workers.dev` foi bloqueado pela ferramenta de execução.
+- [ ] Homologação Shopee com credenciais reais e piloto Telegram autorizado continuam pendentes. A implantação P0 não representa validação dessas integrações.
