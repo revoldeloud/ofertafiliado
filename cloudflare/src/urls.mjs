@@ -1,0 +1,14 @@
+/** Validação de URLs: HTTPS, sem credenciais, sem porta, host na allowlist (mitiga SSRF e links forjados). */
+const ALLOW = {
+  shopee_link: ['shopee.com.br', 'shope.ee'],
+  shopee_image: ['susercontent.com', 'shopee.com.br'],
+};
+export function isAllowedUrl(value, kind) {
+  if (typeof value !== 'string' || value.length > 2048) return false;
+  let u;
+  try { u = new URL(value); } catch { return false; }
+  if (u.protocol !== 'https:' || u.username || u.password || u.port) return false;
+  const host = u.hostname.toLowerCase();
+  return (ALLOW[kind] || []).some((s) => host === s || host.endsWith('.' + s));
+}
+export const linkKindFor = (marketplace) => (marketplace === 'shopee' ? 'shopee_link' : null);

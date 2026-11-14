@@ -83,3 +83,24 @@ Credenciais aprovadas de marketplaces, bot Telegram com acesso, validação de r
 - [ ] Testar ponta a ponta em ambiente isolado, e então integração com a interface; links de afiliado, conectores, scheduler e canais dependem de implementação e validação com credenciais autorizadas.
 
 - [x] A gravação verifica o papel também no próprio comando SQL; teste local simula revogação concorrente. Ainda exige validação no D1 real.
+
+## Entrega P0 — 2026-11-14
+Legenda de evidência: **L** implementado localmente · **S** testado em sandbox (SQLite, workerd + D1 local, jsdom, servidores simulados) · **P** validado em produção (nenhum item ainda).
+
+- [x] Identidade federada: JWT do Cloudflare Access (RS256, iss/aud/exp/nbf, JWKS com rotação), provisionamento por `OWNER_EMAILS`/convite, bypass só em development+localhost. **S** (`tests/access.test.mjs`, `identity.test.mjs`). Pendente **P**: configurar o Access real.
+- [x] RBAC por organização com papel revalidado no SQL; isolamento de tenants em todas as rotas. **S** (`campaigns`, `publications`, `api` tests; corrida de revogação simulada).
+- [x] CSRF (cabeçalho + Origin + Sec-Fetch-Site + JSON). **S** (`api.test.mjs`, `e2e-full.mjs`).
+- [x] Cofre de segredos AES-256-GCM com AAD e rotação; credenciais nunca retornam. **S**.
+- [x] Conector Shopee (assinatura, normalização, allowlist de links/imagens, erros) e Telegram (verificação de permissões, envio, classificação). **S com mocks** — **não validado com credenciais reais**.
+- [x] Campanhas com filtros, destino, ativação, pausa/retomada, auto-aprovação opt-in do proprietário. **S**.
+- [x] Fila: criação, deduplicação, aprovação, cancelamento, retry, agendamento, mensagem congelada, limites por destino, kill switch, claim atômico, recuperação de jobs presos, entrega no máximo uma vez. **S** (inclui corrida de 6 aprovações simultâneas no D1 local: 1 envio).
+- [x] Agendador (cron */5): descoberta por campanha + despacho. **S**.
+- [x] Frontend React/TS modular (login via Access, ofertas, campanhas, publicações, canais, marketplaces, configurações, auditoria). **S** (typecheck, build, 8 simulações jsdom).
+- [x] Worker do frontend com proxy `/v1/*` por service binding e CSP. **S** (`e2e-full.mjs`).
+- [x] Migrações 0001/0002 e `docs/DEPLOY.md`. **L** — 0002 **não aplicada** no D1 remoto.
+- [ ] **P** Deploy autorizado, Access configurado e `OWNER_EMAILS`/`ENCRYPTION_KEY` definidos (ver DEPLOY.md).
+- [ ] **P** Validar Shopee com credenciais reais (contrato de `productOfferV2`, formato de `commissionRate`/`priceDiscountRate`, hosts reais de `offerLink`/imagem — ajustar allowlist em `src/urls.mjs` se necessário).
+- [ ] **P** Piloto com um canal Telegram autorizado.
+- [ ] Mercado Livre: link afiliado sem API oficial validada — permanece `unsupported`.
+- [ ] WhatsApp: não implementado (apenas via caminho oficial, quando elegível).
+- [ ] IA/RAG (Fase 5), LGPD (exportação/exclusão), threat model formal, testes de carga, métricas de cliques/comissão.

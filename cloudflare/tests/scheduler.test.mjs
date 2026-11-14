@@ -1,0 +1,53 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { runScheduler, runDiscovery } from '../src/scheduler.mjs';
+import { setPublishing } from '../src/org.mjs';
+import { makeCtx, setup, count, node } from './helpers.mjs';
+
+const jobs = (c) => c.db.raw.prepare('SELECT status,offer_id FROM publication_jobs ORDER BY rowid').all().map((r) => ({ ...r }));
+test('descoberta: busca real, ranqueia e enfileira 1 oferta pendente de aprovação (padrão manual)', async () => {
+  const c = makeCtx(), s = await setup(c, { offers: 3, activate: true });
+  assert.deepEqual(await runDiscovery(c.env, c.deps), ['queued']);
+  const j = jobs(c); assert.equal(j.length, 1); assert.equal(j[0].status, 'pending_approval');
+  assert.equal(c.db.raw.prepare('SELECT external_id e FROM offers WHERE id=?').get(j[0].offer_id).e, '1'); // maior desconto
+  assert.equal(c.world.telegram.sent.length, 0);
+  assert.deepEqual(await runDiscovery(c.env, c.deps), []); // ainda não venceu o intervalo
+  c.advance(61 * 60_000);
+  assert.deepEqual(await runDiscovery(c.env, c.deps), ['queued']);
+  assert.notEqual(jobs(c)[1].offer_id, j[0].offer_id); // deduplicação: próxima oferta
+  void s;
+});
+test('auto-aprovação (opt-in do dono): scheduler envia sem intervenção, respeitando limites', async () => {
+  const c = makeCtx(), s = await setup(c, { offers: 2, activate: true, campaign: { auto_approve: true } });
+  const r = await runScheduler(c.env, c.deps);
+  assert.deepEqual(r, { discovery: ['queued'], dispatched: ['sent'] });
+  assert.equal(c.world.telegram.sent.length, 1); void s;
+});
+test('kill switch e campanha pausada interrompem a descoberta', async () => {
+  const c = makeCtx(), s = await setup(c, { activate: true });
+  await setPublishing(c.db, c.alice, 'a', false);
+  assert.deepEqual(await runDiscovery(c.env, c.deps), []); assert.equal(count(c.db, 'publication_jobs'), 0);
+  await setPublishing(c.db, c.alice, 'a', true);
+  c.db.raw.exec("UPDATE campaigns SET status='paused'");
+  assert.deepEqual(await runDiscovery(c.env, c.deps), []); void s;
+});
+test('falha do provedor: audita, não enfileira e não martela a API (last_run_at já avançou)', async () => {
+  const c = makeCtx(), s = await setup(c, { activate: true });
+  c.world.shopee.status = 500;
+  assert.deepEqual(await runDiscovery(c.env, c.deps), ['failed']);
+  assert.equal(count(c.db, 'audit_events', "action LIKE 'campaign.discovery_failed%'"), 1);
+  assert.deepEqual(await runDiscovery(c.env, c.deps), []); assert.equal(count(c.db, 'publication_jobs'), 0); void s;
+});
+test('filtros da campanha (preço, exclusões) e links não verificados são respeitados', async () => {
+  const c = makeCtx(), s = await setup(c, { offers: 1, activate: true, campaign: { min_price: 100, exclude_keywords: 'usado' } });
+  c.world.shopee.nodes = [node(1, { priceMin: '50' }), node(2, { priceMin: '150', productName: 'Panela usado' }), node(3, { priceMin: '150', offerLink: 'https://evil.com/x' }), node(4, { priceMin: '150' })];
+  assert.deepEqual(await runDiscovery(c.env, c.deps), ['queued']);
+  assert.equal(c.db.raw.prepare('SELECT o.external_id e FROM publication_jobs j JOIN offers o ON o.id=j.offer_id').get().e, '4'); void s;
+});
+test('sem candidatos e backlog cheio não geram jobs', async () => {
+  const c = makeCtx(), s = await setup(c, { offers: 1, activate: true });
+  c.world.shopee.nodes = []; assert.deepEqual(await runDiscovery(c.env, c.deps), ['no_candidates']);
+  c.db.raw.exec("UPDATE campaigns SET last_run_at=NULL"); c.world.shopee.nodes = [node(1)];
+  for (let i = 0; i < 10; i++) c.db.raw.prepare("INSERT INTO publication_jobs(id,organization_id,campaign_id,destination_id,offer_id,status,idempotency_key) VALUES(?,?,?,?,?,'pending_approval',?)").run(`p${i}`, 'a', s.campaign.id, s.destination.id, s.offers[0].id, `k${i}`);
+  assert.deepEqual(await runDiscovery(c.env, c.deps), ['backlog_full']);
+});

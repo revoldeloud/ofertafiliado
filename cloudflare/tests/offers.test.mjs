@@ -1,0 +1,44 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { searchOffers, filterOffers, rankOffers, listOffers } from '../src/offers.mjs';
+import { saveConnection } from '../src/connections.mjs';
+import { makeCtx, count, reject, node, SHOPEE } from './helpers.mjs';
+
+const ready = async (c) => { await saveConnection(c.env, c.deps, c.alice, 'a', 'shopee', { app_id: SHOPEE.appId, secret: SHOPEE.secret }); };
+test('busca real persiste ofertas com origem/horário e faz upsert sem duplicar', async () => {
+  const c = makeCtx(); await ready(c);
+  c.world.shopee.nodes = [node(1), node(2, { priceDiscountRate: 40 })];
+  const r = await searchOffers(c.env, c.deps, c.alice, 'a', { marketplace: 'shopee', niche: 'casa', keywords: 'panela' });
+  assert.equal(r.items.length, 2); assert.equal(r.items[0].external_id, '2'); // maior desconto primeiro
+  assert.ok(r.items.every((o) => o.id && o.fetched_at === '2026-11-13 12:00:00' && o.source === 'api'));
+  c.advance(3600_000); c.world.shopee.nodes = [node(1, { priceMin: '19.90' })];
+  await searchOffers(c.env, c.deps, c.alice, 'a', { marketplace: 'shopee', keywords: 'panela' });
+  assert.equal(count(c.db, 'offers'), 2);
+  assert.equal(c.db.raw.prepare("SELECT price_amount p, fetched_at f FROM offers WHERE external_id='1'").get().p, 19.9);
+  assert.equal((await listOffers(c.db, c.viewer, 'a')).length, 2);
+});
+test('ofertas ficam isoladas por organização', async () => {
+  const c = makeCtx(); await ready(c); c.world.shopee.nodes = [node(1)];
+  await searchOffers(c.env, c.deps, c.alice, 'a', { marketplace: 'shopee', keywords: 'panela' });
+  assert.deepEqual(await listOffers(c.db, c.bob, 'b'), []);
+  await reject(listOffers(c.db, c.bob, 'a'), 'NOT_FOUND');
+});
+test('Mercado Livre retorna 501 explícito; entradas inválidas e papel viewer são recusados', async () => {
+  const c = makeCtx(); await ready(c);
+  await reject(searchOffers(c.env, c.deps, c.alice, 'a', { marketplace: 'mercado_livre', keywords: 'tv' }), 'UNSUPPORTED');
+  for (const bad of [{}, { marketplace: 'shopee' }, { marketplace: 'shopee', keywords: 'ab', limit: 99 }, { marketplace: 'shopee', keywords: 'ab', page: 0 }]) await reject(searchOffers(c.env, c.deps, c.alice, 'a', bad), 'INVALID_QUERY');
+  await reject(searchOffers(c.env, c.deps, c.viewer, 'a', { marketplace: 'shopee', keywords: 'tv' }), 'FORBIDDEN');
+});
+test('sem conexão: NOT_CONFIGURED; credencial recusada marca a conexão com erro', async () => {
+  const c = makeCtx();
+  await reject(searchOffers(c.env, c.deps, c.alice, 'a', { marketplace: 'shopee', keywords: 'tv' }), 'NOT_CONFIGURED');
+  await ready(c); c.world.shopee.status = 401;
+  await reject(searchOffers(c.env, c.deps, c.alice, 'a', { marketplace: 'shopee', keywords: 'tv' }), 'PROVIDER_UNAUTHORIZED');
+  assert.equal(c.db.raw.prepare("SELECT status s FROM connections WHERE provider='shopee'").get().s, 'error');
+});
+test('filtros determinísticos: preço, exclusões sem acento/caixa; ranking estável', () => {
+  const items = [{ title: 'Panela Antiaderente', price_amount: 50, external_id: 'a' }, { title: 'Panela USADA', price_amount: 20, external_id: 'b' }, { title: 'Panela Inox', price_amount: 500, external_id: 'c' }];
+  assert.deepEqual(filterOffers(items, { min_price: 30, max_price: 100 }).map((i) => i.external_id), ['a']);
+  assert.deepEqual(filterOffers(items, { exclude_keywords: 'usáda, refil' }).map((i) => i.external_id), ['a', 'c']);
+  assert.deepEqual(rankOffers([{ external_id: 'x', price_amount: 9, discount_rate: 10 }, { external_id: 'y', price_amount: 8, discount_rate: 10, rating: 5 }, { external_id: 'z', price_amount: 1 }]).map((i) => i.external_id), ['y', 'x', 'z']);
+});

@@ -44,5 +44,17 @@ Frontend Next.js + Tailwind; API FastAPI; PostgreSQL; Redis + worker; agendament
 
 Consulte [`docs/COMPETITIVE_FEATURE_SPEC.md`](docs/COMPETITIVE_FEATURE_SPEC.md) para o benchmark e requisitos priorizados (P1–P3).
 
-## Prévia da interface (13/11/2026)
-A interface é uma prévia visual: não há login, dados de conta ou integração operacional. Para compilar: `cd frontend && npm ci && npm run build`. O arquivo `worker.js` é gerado a partir da interface compilada. A API Cloudflare é um experimento separado; seu código-fonte e migrações precisam ser recuperados e versionados antes de novas alterações. Não use o protótipo FastAPI ou a API experimental com dados de produção sem revisão de segurança.
+## Estado atual (14/11/2026)
+
+Plataforma funcional (P0) em **Cloudflare Worker + D1 + React**: identidade pelo Cloudflare Access, organizações e papéis (proprietário/operador/leitor), conexões Shopee e Telegram com credenciais cifradas (AES-256-GCM), busca real de ofertas Shopee, campanhas com filtros e automação, fila com aprovação manual (padrão), envio ao Telegram com idempotência, limites por destino, pausa global e auditoria.
+
+Como rodar e verificar tudo localmente (sem deploy):
+
+```bash
+npm run install:all
+npm run verify      # sintaxe, 100+ testes, E2E em workerd/D1 local, build do frontend, simulação jsdom, auditoria npm
+```
+
+Implantação: `docs/DEPLOY.md`. Decisões: `docs/DECISIONS.md`. Status por tarefa: `task.md`.
+
+**Limites conhecidos (não esconder):** as integrações Shopee e Telegram foram testadas com servidores simulados; a validação com credenciais reais é o primeiro passo após o deploy. Mercado Livre (links de afiliado) e WhatsApp não estão implementados; IA e RAG ficam para a próxima fase. O protótipo FastAPI em `api/` é legado, sem autenticação e **não deve ser exposto**.

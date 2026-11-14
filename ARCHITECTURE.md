@@ -1,6 +1,6 @@
 # ARCHITECTURE.md — Arquitetura alvo (v0.1)
 
-> Estado: **proposta**, não descrição de recursos já implantados. O MVP atual é FastAPI + arquivo JSON local.
+> Estado: seção "Estado atual" ao final descreve o que existe; o restante é arquitetura-alvo.
 
 ## Objetivos e restrições
 Plataforma SaaS multi-tenant, mobile-first, com busca por nicho/palavras-chave, curadoria de ofertas, links de afiliado verificados, IA opcional e publicações autorizadas. Separar o núcleo de negócios dos provedores externos; evitar dependência de um único modelo ou marketplace.
@@ -58,5 +58,5 @@ OIDC/OAuth para usuários; RBAC por organização; criptografia e rotação de t
 ## Endpoints-alvo (não implementados)
 `/v1/auth/*`, `/v1/connections/*`, `/v1/search-rules/*`, `/v1/offers/*`, `/v1/campaigns/*`, `/v1/destinations/*`, `/v1/publications/*`, `/v1/ai/providers/*`, `/v1/audit-events`. Publicação exige permissões, confirmação de destino e aprovação conforme política.
 
-## Estado do protótipo
-`api/main.py` oferece `/health`, `/products/search` (Shopee condicionado a credenciais), `/campaigns` (JSON local) e `/publish/telegram` (manual). Não tem autenticação, scheduler, banco, Mercado Livre, WhatsApp ou IA. **Não expor publicamente nesta forma.**
+## Estado atual
+Implementado: `cloudflare/` (API) e `frontend/` (SPA + Worker de assets/proxy). Fluxo: navegador → Access → Worker do frontend → service binding → API → D1; cron a cada 5 min executa descoberta e envio. Adaptadores: `src/adapters/shopee.mjs`, `src/adapters/telegram.mjs`. O alvo FastAPI/PostgreSQL permanece como alternativa futura; `api/` é protótipo legado e não faz parte da operação.

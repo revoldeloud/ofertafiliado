@@ -1,0 +1,42 @@
+// E2E integrado: Worker do frontend (assets + proxy) → service binding → Worker da API → D1 local.
+import { spawn, execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+
+const cf = new URL('..', import.meta.url).pathname, fe = path.join(cf, '../frontend'), wr = path.join(cf, 'node_modules/.bin/wrangler');
+const persist = fs.mkdtempSync(path.join(os.tmpdir(), 'oferta-full-')), devVars = path.join(cf, '.dev.vars');
+fs.writeFileSync(devVars, ['ENVIRONMENT=development', 'DEV_AUTH_EMAIL=owner@example.test', 'OWNER_EMAILS=owner@example.test', `ENCRYPTION_KEY=${Buffer.alloc(32, 3).toString('base64')}`].join('\n'));
+let dev; const stop = () => { try { dev && dev.kill('SIGKILL'); } catch {} try { fs.rmSync(devVars); } catch {} try { execFileSync('pkill', ['-f', 'workerd']); } catch {} };
+process.on('exit', stop);
+const PORT = 8790, base = `http://localhost:${PORT}`;
+const call = (m, p, body, h = {}) => fetch(base + p, { method: m, headers: { 'x-requested-with': 'ofertafiliado', 'content-type': 'application/json', ...h }, body: body === undefined ? undefined : JSON.stringify(body) });
+try {
+  execFileSync(wr, ['d1', 'migrations', 'apply', 'DB', '--local', '--persist-to', persist], { cwd: cf, stdio: 'pipe', env: { ...process.env, CI: '1' } });
+  dev = spawn(wr, ['dev', '-c', path.join(fe, 'wrangler.jsonc'), '-c', path.join(cf, 'wrangler.jsonc'), '--port', String(PORT), '--persist-to', persist], { cwd: fe, stdio: 'pipe' });
+  let log = ''; dev.stdout.on('data', (d) => (log += d)); dev.stderr.on('data', (d) => (log += d));
+  for (let i = 0; i < 80 && !log.includes('Ready on'); i++) await new Promise((r) => setTimeout(r, 500));
+  assert.ok(log.includes('Ready on'), 'dev não iniciou:\n' + log.slice(-1200));
+
+  const home = await fetch(base + '/');
+  assert.equal(home.status, 200); assert.match(await home.text(), /<div id="root">/);
+  assert.match(home.headers.get('content-security-policy'), /script-src 'self'/); assert.equal(home.headers.get('x-frame-options'), 'DENY');
+  const js = await fetch(base + '/app.js'); assert.equal(js.status, 200); assert.ok((await js.text()).length > 100_000);
+  assert.equal((await fetch(base + '/health')).status, 200);
+
+  const me = await call('GET', '/v1/me'); assert.equal(me.status, 200);
+  assert.equal(me.headers.get('x-content-type-options'), 'nosniff'); assert.match(me.headers.get('content-security-policy'), /default-src 'self'/);
+  const org = (await me.json()).memberships[0].organization_id;
+  const bad = await call('POST', `/v1/orgs/${org}/campaigns`, { name: 'Casa', niche: 'casa', marketplace: 'shopee', keywords: '' }, { 'x-requested-with': '' });
+  assert.equal(bad.status, 403);
+  const evil = await call('POST', `/v1/orgs/${org}/campaigns`, { name: 'Casa', niche: 'casa', marketplace: 'shopee', keywords: '' }, { origin: 'https://evil.example' });
+  assert.equal(evil.status, 403);
+  const ok = await call('POST', `/v1/orgs/${org}/campaigns`, { name: 'Casa', niche: 'casa', marketplace: 'shopee', keywords: 'panela' }, { origin: base });
+  assert.equal(ok.status, 201);
+  const list = await (await call('GET', `/v1/orgs/${org}/campaigns`)).json(); assert.equal(list.items.length, 1);
+  assert.equal((await call('GET', '/v1/orgs/outra/campaigns')).status, 404);
+  assert.equal((await fetch(base + '/v1/me', { method: 'OPTIONS' })).status >= 400, true);
+  console.log('E2E INTEGRADO OK — frontend + service binding + API + D1');
+} catch (e) { console.error('E2E INTEGRADO FALHOU:', e.message); process.exitCode = 1; }
+finally { stop(); process.exit(process.exitCode || 0); }

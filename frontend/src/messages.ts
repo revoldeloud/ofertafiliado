@@ -1,0 +1,20 @@
+const M: Record<string, string> = {
+  UNAUTHORIZED: 'Sessão inválida. Entre novamente.', NOT_PROVISIONED: 'Seu e-mail ainda não tem acesso. Peça um convite ao proprietário.',
+  FORBIDDEN: 'Seu papel não permite esta ação.', NOT_FOUND: 'Item não encontrado.', CSRF_BLOCKED: 'Requisição bloqueada por segurança. Recarregue a página.',
+  INVALID_CAMPAIGN: 'Dados da campanha inválidos (revise nome, intervalo ≥ 15 min e faixa de preço).', INVALID_DESTINATION: 'Destino inválido. Use @canal ou o ID numérico do chat.',
+  INVALID_CREDENTIALS: 'Credenciais em formato inválido.', INVALID_QUERY: 'Consulta inválida. Informe ao menos 2 caracteres.', INVALID_STATE: 'A ação não é possível no estado atual.',
+  NOT_CONFIGURED: 'Conecte o serviço antes de continuar.', PROVIDER_UNAUTHORIZED: 'O provedor recusou as credenciais.', PROVIDER_FAILURE: 'O provedor está indisponível ou respondeu com erro.',
+  RATE_LIMITED: 'Limite de requisições do provedor atingido. Tente mais tarde.', UNSUPPORTED: 'Recurso não suportado oficialmente nesta versão.',
+  DESTINATION_NO_PERMISSION: 'O bot precisa ser administrador com permissão de postar.', DESTINATION_TYPE_UNSUPPORTED: 'Use um canal ou grupo (não conversas privadas).',
+  DESTINATION_EXISTS: 'Este destino já está cadastrado.', DESTINATION_NOT_VERIFIED: 'Destino ainda não verificado.', DESTINATION_DISABLED: 'O destino está desativado.', DESTINATION_NOT_READY: 'A campanha precisa de um destino verificado e habilitado.',
+  CONNECTION_NOT_READY: 'Verifique a conexão Shopee antes de ativar.', UNSUPPORTED_MARKETPLACE: 'Somente Shopee pode ser ativada nesta versão.',
+  CAMPAIGN_PAUSED: 'A campanha está pausada.', DUPLICATE: 'Esta oferta já foi enfileirada ou enviada para este destino recentemente.', LINK_NOT_VERIFIED: 'Link de afiliado não verificado pela fonte; não pode ser publicado.',
+  OFFER_STALE: 'Oferta desatualizada (mais de 24 h). Busque novamente.', CONFIRMATION_REQUIRED: 'A entrega anterior é incerta. Confirme o risco de duplicidade para reprocessar.',
+  INVALID_SCHEDULE: 'Data de agendamento inválida.', INVITATION_EXISTS: 'Já existe um convite em aberto para este e-mail.', INVALID_INVITATION: 'Convite inválido.',
+  ENCRYPTION_NOT_CONFIGURED: 'Servidor sem chave de criptografia configurada.', AUTH_UNAVAILABLE: 'Serviço de autenticação indisponível.', AUTH_NOT_CONFIGURED: 'Autenticação não configurada no servidor.',
+  UNKNOWN_DELIVERY: 'Entrega incerta (a mensagem pode ou não ter sido enviada).', DESTINATION_REJECTED: 'O Telegram recusou o destino (bot removido ou sem permissão).', REQUEST_REJECTED: 'O Telegram recusou a requisição.',
+};
+export const errorText = (code: string) => M[code] ?? `Erro (${code}).`;
+export const statusText: Record<string, string> = { draft: 'Rascunho', active: 'Ativa', paused: 'Pausada', pending_approval: 'Aguardando aprovação', approved: 'Aprovada', running: 'Enviando', sent: 'Enviada', failed: 'Falhou', cancelled: 'Cancelada', verified: 'Verificada', configured: 'Configurada (não verificada)', error: 'Com erro', not_configured: 'Não configurada' };
+export const fmtDate = (s: string | null) => (s ? new Date(s.replace(' ', 'T') + 'Z').toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' }) : '—');
+export const fmtBRL = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });

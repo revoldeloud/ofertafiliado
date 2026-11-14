@@ -14,8 +14,17 @@ Exposição de tokens, publicação não autorizada, vazamento entre organizaç�
 - Política de retenção, exportação/exclusão, base legal LGPD e resposta a incidentes.
 - Testes de isolamento multi-tenant, injeção, autenticação, autorização e idempotência.
 
-## Aviso sobre o MVP atual
-`api/main.py` ainda expõe endpoints de campanha e publicação sem login. Executar somente localmente, em ambiente controlado e não público. Não colocar em produção até corrigir.
+## Controles implementados (testados em sandbox)
+- Identidade: JWT do Cloudflare Access verificado (RS256, `iss`, `aud`, `exp`/`nbf`, JWKS com cache e rotação). Sem JWT válido: 401. Provisionamento só para `OWNER_EMAILS` ou convidados.
+- Autorização: papel revalidado no próprio SQL de cada gravação (resiste a revogação concorrente); 404 para quem não é membro (sem vazar existência); consultas sempre filtradas por organização.
+- CSRF: mutações exigem `X-Requested-With`, `Origin` de mesma origem e `Sec-Fetch-Site` same-origin/none, além de `application/json`.
+- Segredos: AES-256-GCM com AAD (org+provedor), rotação por `ENCRYPTION_KEY_PREVIOUS`, nunca retornados pela API, ausentes de logs e auditoria (testado).
+- Publicação: destino verificado e habilitado, aprovação manual por padrão, deduplicação, limites por destino, kill switch por organização, entrega no máximo uma vez (claim atômico; falha de rede/5xx vira `UNKNOWN_DELIVERY` e exige confirmação para reenviar).
+- URLs: HTTPS e allowlist de hosts para links de afiliado e imagens.
+- Pendentes: MFA/política de sessão (delegados ao Access), LGPD (exportação/exclusão), threat model formal, testes de carga, validação com credenciais reais.
+
+## Protótipo legado
+`api/main.py` (FastAPI) não tem autenticação. Não executar fora de ambiente local controlado.
 
 ## IA
 Tratar prompts e documentos como entrada não confiável; mascarar PII; limitar tokens e orçamento; bloquear ferramentas de publicação sem autorização explícita; validar saída com schema e dados de marketplace.

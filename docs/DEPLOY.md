@@ -1,0 +1,41 @@
+# DEPLOY.md — Colocar em produção (executar manualmente)
+
+Nada aqui é executado automaticamente. Revise antes de cada comando.
+
+## 1. Pré-requisitos
+Node ≥ 22.13, conta Cloudflare com o D1 `central-afiliados-prod`, `npx wrangler login`.
+
+## 2. Backup e migração do D1
+```bash
+cd cloudflare && npm ci
+npx wrangler d1 export central-afiliados-prod --remote --output backup-$(date +%F).sql
+# O banco remoto já contém o esquema 0001 (criado manualmente): aplicar somente o 0002.
+npx wrangler d1 execute central-afiliados-prod --remote --file migrations/0002_p0_platform.sql
+# Banco novo e vazio: npx wrangler d1 migrations apply central-afiliados-prod --remote
+```
+Edite `wrangler.jsonc` e troque `SUBSTITUA_PELO_ID_DO_D1` pelo ID real do banco.
+
+## 3. Segredos da API
+```bash
+openssl rand -base64 32 | npx wrangler secret put ENCRYPTION_KEY      # guarde uma cópia segura; sem ela as credenciais não decifram
+echo "voce@exemplo.com" | npx wrangler secret put OWNER_EMAILS        # e-mails (separados por vírgula) que viram proprietários no 1º acesso
+echo "https://SEUTIME.cloudflareaccess.com" | npx wrangler secret put ACCESS_TEAM_DOMAIN
+echo "AUD_DA_APLICACAO_ACCESS" | npx wrangler secret put ACCESS_AUD
+```
+Rotação da chave: defina a nova em `ENCRYPTION_KEY` e a antiga em `ENCRYPTION_KEY_PREVIOUS`; cada credencial é recifrada no primeiro uso. Remova a antiga depois de uma verificação de cada conexão.
+
+## 3b. Cloudflare Access
+Zero Trust → Access → Applications → Self-hosted, no hostname do frontend (ex.: o `workers.dev` do Worker `ofertafiliado` ou domínio próprio), com política "Allow" para os e-mails autorizados. Copie o **Application Audience (AUD) tag** e o domínio da equipe para os segredos acima. Sem o Access na frente, a API responde 401 a tudo (falha segura).
+
+## 4. Deploy (API primeiro, depois o frontend)
+```bash
+cd cloudflare && npx wrangler deploy          # substitui o Worker legado: rotas /v1/auth/* deixam de existir; workers.dev da API é desativado
+cd ../frontend && npm ci && npm run build && npx wrangler deploy
+```
+O frontend acessa a API por service binding (`API` → `central-afiliados-api`); a API não fica exposta publicamente. O cron `*/5 * * * *` aciona descoberta e envios.
+
+## 5. Primeiro uso
+1. Entrar (Access) com o e-mail de `OWNER_EMAILS`. 2. Marketplaces → credenciais Shopee → verificar. 3. Canais → token do bot → adicionar o canal (bot administrador) → habilitar → "Enviar teste". 4. Campanhas → criar → ativar. 5. Aprovar a primeira publicação na aba Publicações.
+
+## 6. Reversão
+Desative o cron e pause tudo em Configurações → "Pausar tudo agora". Reimplante a versão anterior com `npx wrangler rollback`. O 0002 é aditivo (não remove colunas); restaure o backup apenas se necessário.
