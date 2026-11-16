@@ -26,7 +26,7 @@ const mock = http.createServer((req, res) => {
     if (req.url === '/graphql') {
       const auth = req.headers.authorization || '';
       if (!/^SHA256 Credential=app12345, Timestamp=\d+, Signature=[a-f0-9]{64}$/.test(auth)) return out(401, {});
-      const nodes = [1, 2, 3].map((i) => ({ itemId: String(i), productName: `Produto E2E ${i}`, productLink: `https://shopee.com.br/p/${i}`, offerLink: `https://s.shopee.com.br/e2e${i}`, imageUrl: `https://down-br.img.susercontent.com/f${i}`, priceMin: '39.90', priceMax: '39.90', priceDiscountRate: 10 * i, ratingStar: '4.9', commissionRate: '0.1' }));
+      const nodes = [1, 2, 3].map((i) => ({ itemId: String(i), productName: `Panela E2E ${i}`, productLink: `https://shopee.com.br/p/${i}`, offerLink: `https://s.shopee.com.br/e2e${i}`, imageUrl: `https://down-br.img.susercontent.com/f${i}`, priceMin: '39.90', priceMax: '39.90', priceDiscountRate: 10 * i, ratingStar: '4.9', commissionRate: '0.1' }));
       return out(200, { data: { productOfferV2: { nodes, pageInfo: { hasNextPage: false } } } });
     }
     out(404, {});
