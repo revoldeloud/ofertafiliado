@@ -3,6 +3,7 @@ import { requireRole } from './guards.mjs';
 import { auditNow } from './audit.mjs';
 import { getCredentials, markConnectionError } from './connections.mjs';
 import { searchShopee } from './adapters/shopee.mjs';
+import { isOfferRelevant } from './relevance.mjs';
 
 const fold = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 /** Filtros determinísticos por regra da campanha (preço e exclusões). */
@@ -49,11 +50,12 @@ export async function persistOffers(db, org, items) {
   return rows.results.map((r) => ({ ...r, price_max: priceMax.get(r.external_id) ?? null }));
 }
 /** Busca real via adaptador oficial; ofertas persistidas com origem e horário da coleta. */
-export async function runShopeeSearch(env, deps, org, { keyword, limit = 20, page = 1 }) {
+export async function runShopeeSearch(env, deps, org, { keyword, limit = 20, page = 1, relevanceQuery = null, sortType = null }) {
   const creds = await getCredentials(env, org, 'shopee');
   try {
-    const found = await searchShopee({ env, deps, appId: creds.app_id, secret: creds.secret, keyword, page, limit });
-    return { items: await persistOffers(env.DB, org, found.items), skipped: found.skipped, hasNextPage: found.hasNextPage };
+    const found = await searchShopee({ env, deps, appId: creds.app_id, secret: creds.secret, keyword, page, limit, sortType });
+    const relevant = relevanceQuery ? found.items.filter((o) => isOfferRelevant(o.title, relevanceQuery)) : found.items;
+    return { items: await persistOffers(env.DB, org, relevant), skipped: found.skipped + found.items.length - relevant.length, hasNextPage: found.hasNextPage };
   } catch (e) {
     if (e && e.code === 'PROVIDER_UNAUTHORIZED') await env.DB.batch([markConnectionError(env.DB, org, 'shopee', 'PROVIDER_UNAUTHORIZED')]);
     throw e;
@@ -66,12 +68,40 @@ export async function searchOffers(env, deps, identity, org, input) {
   if (i.marketplace !== 'shopee') fail('INVALID_QUERY', 400);
   const mode = i.mode === undefined ? 'search' : i.mode;
   if (!['search', 'catalog'].includes(mode)) fail('INVALID_QUERY', 400);
-  const keyword = [i.niche, i.keywords].filter((s) => typeof s === 'string').join(' ').trim();
-  const limit = i.limit === undefined ? 20 : i.limit, page = i.page === undefined ? 1 : i.page;
-  if ((mode === 'search' ? keyword.length < 2 || keyword.length > 150 : keyword.length !== 0) || !Number.isInteger(limit) || limit < 1 || limit > 30 || !Number.isInteger(page) || page < 1 || page > 50) fail('INVALID_QUERY', 400);
-  const found = await runShopeeSearch(env, deps, org, { keyword: mode === 'catalog' ? null : keyword, limit, page });
+  const niche = typeof i.niche === 'string' ? i.niche.trim() : '';
+  const keywords = typeof i.keywords === 'string' ? i.keywords.trim() : '';
+  // Termos específicos prevalecem sobre a categoria ampla. Concatenar ambos
+  // confundia o produto pesquisado e não garantia relevância dos resultados.
+  const keyword = keywords || niche;
+  const limit = i.limit === undefined ? 20 : i.limit;
+  const page = i.page === undefined ? 1 : i.page;
+  if ((mode === 'search' ? keyword.length < 2 || keyword.length > 150 : niche.length > 0 || keywords.length > 0)
+    || !Number.isInteger(limit) || limit < 1 || limit > 30
+    || !Number.isInteger(page) || page < 1 || page > 50) fail('INVALID_QUERY', 400);
+  let found, items, hasNextPage;
+  if (mode === 'catalog') {
+    found = await runShopeeSearch(env, deps, org, { keyword: null, limit, page });
+    items = rankOffers(found.items);
+    hasNextPage = found.hasNextPage;
+  } else {
+    // Duas páginas de interface são atendidas pela mesma página Shopee.
+    // Assim o botão Próxima não exige a frágil page=2 na primeira navegação.
+    // Busca sempre preserva os termos; NUNCA há fallback silencioso ao catálogo.
+    const providerLimit = limit * 2;
+    const providerPage = Math.floor((page - 1) / 2) + 1;
+    const offset = ((page - 1) % 2) * limit;
+    found = await runShopeeSearch(env, deps, org, {
+      keyword, limit: providerLimit, page: providerPage, relevanceQuery: keyword, sortType: 1,
+    });
+    // Mantém a relevância da ordem retornada pela API: o maior desconto não
+    // deve colocar um produto sem relação à frente de produtos pertinentes.
+    items = found.items.slice(offset, offset + limit);
+    hasNextPage = found.items.length > offset + limit
+      || (offset + limit >= providerLimit && found.hasNextPage && found.items.length >= providerLimit);
+  }
   await env.DB.batch([auditNow(env.DB, org, identity.userId, 'offers.searched', 'marketplace', 'shopee')]);
-  return { ...found, mode, items: rankOffers(found.items) };
+  return { ...found, mode, items, hasNextPage };
+
 }
 export async function listOffers(db, identity, org) {
   await requireRole(db, identity, org);
