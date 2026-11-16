@@ -60,7 +60,21 @@ test('Shopee: erro real 10000 é explícito e não vira catálogo ou lista vazia
     return Response.json({ errors: [{ message: 'error [10000]: System Error', path: ['productOfferV2'], extensions: { code: 10000 } }] });
   } }, appId: 'test-app', secret: 'test-secret', keyword: 'panela' });
   await assert.rejects(go(), (e) => e.code === 'SHOPEE_SYSTEM_ERROR' && e.extra.provider_code === '10000');
-  assert.equal(calls, 1);
+  assert.equal(calls, 2);
+});
+
+test('Shopee: erro 10000 transitório recupera a busca original uma vez', async () => {
+  const { env, deps } = mk();
+  let calls = 0;
+  const result = await searchShopee({ env, deps: { ...deps, fetch: async (_url, init) => {
+    calls++;
+    assert.match(JSON.parse(init.body).query, /keyword: "panela"/);
+    return calls === 1
+      ? Response.json({ errors: [{ extensions: { code: 10000 } }] })
+      : Response.json({ data: { productOfferV2: { nodes: [node(1)], pageInfo: { hasNextPage: false } } } });
+  } }, appId: 'test-app', secret: 'test-secret', keyword: 'panela' });
+  assert.equal(calls, 2);
+  assert.equal(result.items.length, 1);
 });
 
 test('Shopee: rejeita resposta incompatível e trata HTTP antes de JSON', async () => {

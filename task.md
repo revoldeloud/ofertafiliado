@@ -1,5 +1,11 @@
 # task.md — Plano de execução rastreável
 
+## Incidente Shopee 10000 — 2026-11-16
+
+- [x] Captura do site publicado mostra 502 e mensagem `SHOPEE_SYSTEM_ERROR` para a busca `eletronicos computador`; o erro é retornado pela API Shopee, conforme testes reais anteriores. A automação do navegador falhou na navegação (`timeoutMs`), portanto não houve inspeção interativa autenticada.
+- [x] Repetir somente a consulta GraphQL que recebeu `10000`, uma vez, após 250 ms e com nova assinatura. Persistindo o erro, manter 502 explícito. Teste confirma recuperação e limite de duas chamadas.
+- [ ] Confirmar comportamento da busca no site autenticado após publicar a correção; a disponibilidade da Shopee pode continuar intermitente.
+
 ## Correção da tela publicada — 2026-11-15
 
 - [x] Confirmar por leitura que o site ainda usa Workers de 14/11; conexão Shopee com `PROVIDER_FAILURE`. HTTP 400 sem corpo JSON na evidência: causa específica não confirmada.

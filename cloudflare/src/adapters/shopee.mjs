@@ -37,22 +37,28 @@ export async function searchShopee({ env, deps, appId, secret, keyword, page = 1
   const filter = keyword === null ? '' : `keyword: ${JSON.stringify(kw)}, `;
   const query = `query { productOfferV2(${filter}page: ${page}, limit: ${limit}) { nodes { itemId productName productLink offerLink imageUrl priceMin priceMax priceDiscountRate ratingStar commissionRate } pageInfo { hasNextPage } } }`;
   const body = JSON.stringify({ query });
-  const stamp = String(Math.floor(deps.now().getTime() / 1000));
-  const signature = await sha256hex(`${appId}${stamp}${body}${secret}`);
-  let res, data;
-  try {
-    res = await deps.fetch(providerBase(env, 'SHOPEE'), {
-      method: 'POST', body, redirect: 'manual', signal: AbortSignal.timeout(20000),
-      headers: { 'content-type': 'application/json', authorization: `SHA256 Credential=${appId}, Timestamp=${stamp}, Signature=${signature}` },
-    });
-  } catch { fail('PROVIDER_FAILURE', 502); }
-  if (res.status === 429) fail('RATE_LIMITED', 429);
-  if (res.status === 401 || res.status === 403) fail('PROVIDER_UNAUTHORIZED', 424);
-  if (!res.ok) fail('PROVIDER_FAILURE', 502);
-  try { data = await res.json(); } catch { fail('PROVIDER_FAILURE', 502); }
-  if (Array.isArray(data?.errors) && data.errors.length) {
+  let data;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const stamp = String(Math.floor(deps.now().getTime() / 1000));
+    const signature = await sha256hex(`${appId}${stamp}${body}${secret}`);
+    let res;
+    try {
+      res = await deps.fetch(providerBase(env, 'SHOPEE'), {
+        method: 'POST', body, redirect: 'manual', signal: AbortSignal.timeout(20000),
+        headers: { 'content-type': 'application/json', authorization: `SHA256 Credential=${appId}, Timestamp=${stamp}, Signature=${signature}` },
+      });
+    } catch { fail('PROVIDER_FAILURE', 502); }
+    if (res.status === 429) fail('RATE_LIMITED', 429);
+    if (res.status === 401 || res.status === 403) fail('PROVIDER_UNAUTHORIZED', 424);
+    if (!res.ok) fail('PROVIDER_FAILURE', 502);
+    try { data = await res.json(); } catch { fail('PROVIDER_FAILURE', 502); }
+    if (!Array.isArray(data?.errors) || !data.errors.length) break;
     const rawCode = String(data.errors[0]?.extensions?.code ?? data.errors[0]?.extensions?.error_code ?? '');
     const code = /^\d{1,10}$/.test(rawCode) ? rawCode : '';
+    if (code === '10000' && attempt === 0) {
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      continue;
+    }
     if (code === '10000') fail('SHOPEE_SYSTEM_ERROR', 502, { provider_code: code });
     if (code === '10020') fail('PROVIDER_UNAUTHORIZED', 424, { provider_code: code });
     fail('PROVIDER_FAILURE', 502, { provider_code: code || undefined });

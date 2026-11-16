@@ -62,3 +62,7 @@ O texto aprovado é gravado no job (`message_text`) a partir do registro verific
 
 ## ADR — 2026-11-14 — Aprovação automática é opt-in do proprietário
 `auto_approve` por campanha, somente proprietário; o padrão continua aprovação manual (ADR-003).
+# ADR — Recuperação limitada do erro Shopee 10000 (2026-11-16)
+
+A API oficial respondeu intermitentemente com GraphQL `10000` em buscas por palavra-chave, inclusive durante homologação real anterior. Repetir a mesma consulta uma vez, após 250 ms, com nova assinatura. Se o erro persistir, devolver `SHOPEE_SYSTEM_ERROR` (502) sem substituir a consulta por catálogo. Não repetir 429, 401/403, falhas de rede ou outros erros. O limite evita uma sequência de requisições ao provedor e preserva a origem dos resultados.
+
