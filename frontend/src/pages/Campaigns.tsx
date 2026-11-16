@@ -85,7 +85,7 @@ function Form({ ctx, editing, dests, close, saved }: { ctx: Ctx; editing: Campai
         <div className="mt-3 whitespace-pre-line text-xs leading-6 text-slate-200">
           <p>🔥 <strong>OFERTA IMPERDÍVEL!</strong></p>
           <p className="mt-2">💾 <strong>SSD SATA 3 DarkPlayer Pro Gamer 1TB</strong></p>
-          <p className="mt-2">❌ <strong>De:</strong> <s>R$ 399,90</s></p>
+          <p className="mt-2">❌ <strong>De (monitorado):</strong> <s>R$ 399,90</s></p>
           <p>🔥 <strong>Por: R$ 249,90</strong></p>
           <p>🎟️ <strong>Cupom:</strong> PROMO10</p>
           <p className="mt-2">🔗 <strong>Link do produto:</strong></p>
