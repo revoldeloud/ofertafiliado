@@ -21,6 +21,16 @@ function Enqueue({ offer, ctx, close, done }: { offer: Offer; ctx: Ctx; close: (
     </div>
   </Modal>;
 }
+function shareOffer(offer: Offer) {
+  const text = offer.affiliate_url
+    ? offer.title + ' — ' + fmtBRL(offer.price_amount) + '\\n' + offer.affiliate_url + '\\n#publicidade'
+    : offer.title + ' — ' + fmtBRL(offer.price_amount) + '\\n#publicidade';
+  if (navigator.share) {
+    void navigator.share({ title: offer.title, text }).catch(() => {});
+    return;
+  }
+  window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener,noreferrer');
+}
 export default function Offers({ ctx }: { ctx: Ctx }) {
   const saved = useResource<{ items: Offer[] }>(`${ctx.base}/offers`, ctx.version);
   const [form, setForm] = useState({ niche: '', keywords: '' });
@@ -49,7 +59,7 @@ export default function Offers({ ctx }: { ctx: Ctx }) {
     <Card className="mt-5">{list.length === 0 ? <Empty icon="◇" title="Nenhuma oferta ainda" text="Conecte a Shopee em Marketplaces e faça uma busca." /> :
       <ul className="divide-y divide-line/60">{list.map((o) => <li key={o.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center">
         <div className="min-w-0 flex-1"><div className="truncate text-sm font-medium">{o.title}</div><div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-500"><span className="text-slate-200">{fmtBRL(o.price_amount)}</span>{o.discount_rate ? <span>desconto informado: {o.discount_rate}%</span> : null}{o.rating ? <span>nota {o.rating}</span> : null}{o.commission_rate != null && <span>comissão (valor da fonte): {o.commission_rate}</span>}<span>coletado {fmtDate(o.fetched_at)}</span><Badge status={o.affiliate_link_status === 'source_provided' ? 'verified' : 'error'} text={o.affiliate_link_status === 'source_provided' ? 'link fornecido pela fonte' : 'link não verificado'} /></div></div>
-        <Btn disabled={!ctx.canWrite || o.affiliate_link_status !== 'source_provided'} onClick={() => setTarget(o)}>Enfileirar</Btn></li>)}</ul>}</Card>
+        <div className="flex gap-2"><Btn disabled={o.affiliate_link_status !== 'source_provided'} onClick={() => shareOffer(o)}>Compartilhar</Btn><Btn disabled={!ctx.canWrite || o.affiliate_link_status !== 'source_provided'} onClick={() => setTarget(o)}>Enfileirar</Btn></div></li>)}</ul>}</Card>
     {target && <Enqueue offer={target} ctx={ctx} close={() => setTarget(null)} done={() => { setTarget(null); setMsg('Publicação enfileirada. Aprove-a na aba Publicações.'); }} />}
   </>;
 }
