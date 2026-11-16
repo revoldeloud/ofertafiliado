@@ -50,11 +50,15 @@ export async function searchShopee({ env, deps, appId, secret, keyword, page = 1
     } catch { fail('PROVIDER_FAILURE', 502); }
     if (res.status === 429) fail('RATE_LIMITED', 429);
     if (res.status === 401 || res.status === 403) fail('PROVIDER_UNAUTHORIZED', 424);
-    if (!res.ok) fail('PROVIDER_FAILURE', 502);
+    // A Shopee pode responder com erros GraphQL em HTTP 400 ou HTTP 200.
+    // Nunca propague a mensagem original: ela pode conter dados da requisição.
     try { data = await res.json(); } catch { fail('PROVIDER_FAILURE', 502); }
+    if (!res.ok && (!Array.isArray(data?.errors) || !data.errors.length)) fail('PROVIDER_FAILURE', 502);
     if (!Array.isArray(data?.errors) || !data.errors.length) break;
-    const rawCode = String(data.errors[0]?.extensions?.code ?? data.errors[0]?.extensions?.error_code ?? '');
-    const code = /^\d{1,10}$/.test(rawCode) ? rawCode : '';
+    const first = data.errors[0];
+    const rawCode = String(first?.extensions?.code ?? first?.extensions?.error_code ?? '');
+    const messageCode = /(?:error\\s*\\[|\\[)(\\d{1,10})\\]/i.exec(String(first?.message ?? ''))?.[1] ?? '';
+    const code = /^\\d{1,10}$/.test(rawCode) ? rawCode : messageCode;
     if (code === '10000' && attempt === 0) {
       await new Promise((resolve) => setTimeout(resolve, 250));
       continue;
