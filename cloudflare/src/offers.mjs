@@ -47,7 +47,9 @@ export async function persistOffers(db, org, items) {
   const ids = [...new Set(items.map((o) => o.external_id))];
   const rows = await db.prepare(`SELECT ${COLS} FROM offers WHERE organization_id=? AND marketplace='shopee' AND external_id IN (${ids.map(() => '?').join(',')})`).bind(org, ...ids).all();
   const priceMax = new Map(items.map((o) => [o.external_id, o.price_max]));
-  return rows.results.map((r) => ({ ...r, price_max: priceMax.get(r.external_id) ?? null }));
+  const byId = new Map(rows.results.map((r) => [r.external_id, r]));
+  return items.map((o) => byId.get(o.external_id)).filter(Boolean)
+    .map((r) => ({ ...r, price_max: priceMax.get(r.external_id) ?? null }));
 }
 /** Busca real via adaptador oficial; ofertas persistidas com origem e horário da coleta. */
 export async function runShopeeSearch(env, deps, org, { keyword, limit = 20, page = 1, relevanceQuery = null, sortType = null }) {
