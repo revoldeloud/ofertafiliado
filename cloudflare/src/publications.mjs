@@ -4,6 +4,7 @@ import { auditIfChanged } from './audit.mjs';
 import { ts, parseTs, addMs, DAY, HOUR, MINUTE } from './time.mjs';
 import { isAllowedUrl, linkKindFor } from './urls.mjs';
 import { renderMessage } from './template.mjs';
+import { priceHistoryColumns } from './offers.mjs';
 
 export const DEDUPE_WINDOW_MS = 7 * DAY;
 export const MAX_OFFER_AGE_MS = 24 * HOUR;
@@ -26,7 +27,7 @@ export async function queueJob(env, deps, { org, campaignId, destinationId, offe
   if (!dest) fail('NOT_FOUND', 404);
   if (!dest.verified_at) fail('DESTINATION_NOT_VERIFIED', 409);
   if (!dest.enabled) fail('DESTINATION_DISABLED', 409);
-  const offer = await db.prepare('SELECT * FROM offers WHERE id=? AND organization_id=?').bind(offerId, org).first();
+  const offer = await db.prepare(`SELECT offers.*, ${priceHistoryColumns} FROM offers WHERE offers.id=? AND offers.organization_id=?`).bind(offerId, org).first();
   if (!offer) fail('NOT_FOUND', 404);
   const kind = linkKindFor(offer.marketplace);
   if (offer.affiliate_link_status !== 'source_provided' || !kind || !isAllowedUrl(offer.affiliate_url, kind)) fail('LINK_NOT_VERIFIED', 422);
