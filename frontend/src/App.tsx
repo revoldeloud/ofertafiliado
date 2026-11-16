@@ -14,8 +14,8 @@ import { Info } from './pages/Info';
 
 const nav: { id: Section; title: string; icon: string; group: string }[] = [
   { id: 'overview', title: 'Visão geral', icon: '◫', group: 'Operação' }, { id: 'offers', title: 'Ofertas', icon: '◇', group: 'Operação' },
-  { id: 'campaigns', title: 'Campanhas', icon: '▤', group: 'Operação' }, { id: 'publications', title: 'Publicações', icon: '↗', group: 'Operação' },
-  { id: 'automations', title: 'Automações', icon: '⟳', group: 'Operação' },
+  { id: 'campaigns', title: 'Automações', icon: '⟳', group: 'Operação' }, { id: 'publications', title: 'Publicações', icon: '↗', group: 'Operação' },
+  
   { id: 'channels', title: 'Canais', icon: '◉', group: 'Conexões' }, { id: 'marketplaces', title: 'Marketplaces', icon: '▦', group: 'Conexões' },
   { id: 'ai', title: 'Inteligência artificial', icon: '✳', group: 'Configurações' }, { id: 'settings', title: 'Configurações', icon: '⚙', group: 'Configurações' },
 ];
