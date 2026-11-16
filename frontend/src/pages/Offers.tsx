@@ -22,9 +22,8 @@ function Enqueue({ offer, ctx, close, done }: { offer: Offer; ctx: Ctx; close: (
   </Modal>;
 }
 function shareOffer(offer: Offer) {
-  const text = offer.affiliate_url
-    ? offer.title + ' — ' + fmtBRL(offer.price_amount) + '\\n' + offer.affiliate_url + '\\n#publicidade'
-    : offer.title + ' — ' + fmtBRL(offer.price_amount) + '\\n#publicidade';
+  const old = offer.previous_price_amount != null && offer.previous_price_amount > offer.price_amount ? '❌ De (monitorado): ~' + fmtBRL(offer.previous_price_amount) + '~\\n' : '';
+  const text = '🔥 OFERTA IMPERDÍVEL!\\n' + offer.title + '\\n' + old + '🔥 Por: ' + fmtBRL(offer.price_amount) + '\\n' + (offer.affiliate_url ? '🔗 Link do produto: ' + offer.affiliate_url + '\\n' : '') + '#publicidade';
   if (navigator.share) {
     void navigator.share({ title: offer.title, text }).catch(() => {});
     return;
@@ -66,7 +65,7 @@ export default function Offers({ ctx }: { ctx: Ctx }) {
     {found !== null && <div className="mt-4 flex items-center gap-3"><span className="text-xs text-slate-400">Página {resultPage}</span><Btn disabled={resultPage <= 1 || act.busy} busy={act.busy} onClick={() => search(resultPage - 1)}>Anterior</Btn><Btn disabled={!hasNext || resultPage >= 50 || act.busy} busy={act.busy} onClick={() => search(resultPage + 1)}>Próxima</Btn></div>}
     <Card className="mt-5">{list.length === 0 ? <Empty icon="◇" title="Nenhuma oferta ainda" text="Conecte a Shopee em Marketplaces e faça uma busca." /> :
       <ul className="divide-y divide-line/60">{list.map((o) => <li key={o.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center">
-        <div className="min-w-0 flex-1"><div className="truncate text-sm font-medium">{o.title}</div><div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-500"><span className="text-slate-200">{fmtBRL(o.price_amount)}</span>{o.discount_rate ? <span>desconto informado: {o.discount_rate}%</span> : null}{o.rating ? <span>nota {o.rating}</span> : null}{o.commission_rate != null && <span>comissão (valor da fonte): {o.commission_rate}</span>}<span>coletado {fmtDate(o.fetched_at)}</span><Badge status={o.affiliate_link_status === 'source_provided' ? 'verified' : 'error'} text={o.affiliate_link_status === 'source_provided' ? 'link fornecido pela fonte' : 'link não verificado'} /></div></div>
+        <div className="min-w-0 flex-1"><div className="truncate text-sm font-medium">{o.title}</div><div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-500"><span className="text-slate-200">{fmtBRL(o.price_amount)}</span>{o.previous_price_amount != null && o.previous_price_amount > o.price_amount && <span className="text-slate-400">Preço anterior monitorado: <s>{fmtBRL(o.previous_price_amount)}</s>{o.previous_price_observed_at ? ` · ${fmtDate(o.previous_price_observed_at)}` : ''} · pode variar por SKU</span>}{o.discount_rate ? <span>desconto informado: {o.discount_rate}%</span> : null}{o.rating ? <span>nota {o.rating}</span> : null}{o.commission_rate != null && <span>comissão (valor da fonte): {o.commission_rate}</span>}<span>coletado {fmtDate(o.fetched_at)}</span><Badge status={o.affiliate_link_status === 'source_provided' ? 'verified' : 'error'} text={o.affiliate_link_status === 'source_provided' ? 'link fornecido pela fonte' : 'link não verificado'} /></div></div>
         <div className="flex gap-2"><Btn disabled={o.affiliate_link_status !== 'source_provided'} onClick={() => shareOffer(o)}>Compartilhar</Btn><Btn disabled={!ctx.canWrite || o.affiliate_link_status !== 'source_provided'} onClick={() => setTarget(o)}>Enfileirar</Btn></div></li>)}</ul>}</Card>
     {target && <Enqueue offer={target} ctx={ctx} close={() => setTarget(null)} done={() => { setTarget(null); setMsg('Publicação enfileirada. Aprove-a na aba Publicações.'); }} />}
   </>;
