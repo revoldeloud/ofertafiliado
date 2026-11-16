@@ -40,7 +40,7 @@ export function makeWorld() {
   };
 }
 export const node = (id, extra = {}) => ({
-  itemId: String(id), productName: `Produto ${id}`, productLink: `https://shopee.com.br/product/1/${id}`, offerLink: `https://s.shopee.com.br/link${id}`,
+  itemId: String(id), productName: `Panela SSD Produto ${id}`, productLink: `https://shopee.com.br/product/1/${id}`, offerLink: `https://s.shopee.com.br/link${id}`,
   imageUrl: `https://down-br.img.susercontent.com/file/${id}`, priceMin: '29.90', priceMax: '29.90', priceDiscountRate: 20, ratingStar: '4.8', commissionRate: '0.1', ...extra,
 });
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
