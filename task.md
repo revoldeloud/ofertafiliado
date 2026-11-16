@@ -1,3 +1,14 @@
+## Preços automáticos confiáveis — 2026-11-16
+
+- [x] Consultar documentação de acesso oficial Shopee Afiliados: produtos/ofertas disponíveis; página brasileira exige JavaScript para abrir o contrato no navegador; a lista documentada de campos `productOfferV2` inclui `priceMin`, `priceMax` e `priceDiscountRate`, mas não confirmou preço original exato nem cupom.
+- [x] Nunca tratar `priceMax` como valor riscado: representa maior preço entre variações, não o preço de tabela anterior.
+- [x] Implementar observações históricas por organização/produto, gravando `priceMin` apenas quando mudar (D1, migração idempotente 0003, consulta limitada aos últimos 7 dias), sem revelar histórico de outra organização.
+- [x] Exibir preço anterior riscado apenas após comparação com valor maior realmente consultado anteriormente, identificado como **monitorado** (menor preço do produto; variações/SKU podem alterar o valor).
+- [x] Integrar aos jobs Telegram e à tela de ofertas; descontar apenas percentual vindo da Shopee e nunca inferir preço anterior pelo desconto. Fixar conteúdo no momento de enfileirar e usar quebras de linha corretas.
+- [x] Adicionar regressões de duas consultas, queda/aumento, idempotência, isolamento e mensagem formatada com observação histórica.
+- [ ] Confirmar a comparação com uma oferta real ao longo de duas consultas em produção; a primeira observação não conhece o preço anterior.
+- [ ] Confirmar disponibilidade de um campo oficial de preço original exato/cupom na API brasileira autenticada caso o contrato da Shopee evolua. Não preencher artificialmente.
+
 ## Simplificação da automação e prévia de publicação — 2026-11-16
 
 - [x] Substituir formulário técnico inicial por fluxo mobile-first: nicho, destino Telegram, escolha explícita de aprovação automática e prévia do texto padrão. Nome e filtros opcionais em seção avançada.
