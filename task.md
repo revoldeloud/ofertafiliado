@@ -1,3 +1,16 @@
+## Correção de busca irrelevante e erro ao avançar página — 2026-11-16
+
+- [x] Revisar a query real `productOfferV2` e os parâmetros disponíveis em referências técnicas públicas; o painel oficial brasileiro da Shopee requer JavaScript/login para acessar a documentação completa. Não afirmar que o código 10000 foi explicado pelo provedor.
+- [x] Buscar por palavras-chave específicas quando informadas (sem concatenar automaticamente com nicho genérico); solicitar `sortType: 1` para relevância na consulta de busca.
+- [x] Filtro determinístico por palavras do título e sinônimos básicos por nicho; deixar de persistir/exibir itens óbvios fora da pesquisa e aplicar o filtro também ao agendador de publicação automática.
+- [x] Preservar ordem relevante após persistência D1 e classificar pelo desconto somente quando a relevância for equivalente.
+- [x] Servir as páginas 1 e 2 da pesquisa a partir da mesma página 1 da API Shopee, com lote de até 60 itens; catálogo sem filtro continua paginado diretamente pelo provedor.
+- [x] Corrigir UI para não misturar ofertas salvas antigas em pesquisas recém-iniciadas nem em falhas; preservar última página válida quando só a paginação falha.
+- [x] Testes backend para query keyword/sortType, páginas locais, rejeição de etiquetas NFC/chaves/régua e erro GraphQL 10000 sem fallback oculto; testes frontend para falhas na nova busca e na próxima página.
+- [x] CI: `npm run verify` e publicação API/frontend bem-sucedidos no workflow `43933645548`, commit `cb12226d` (testes usam simulações, não garantem uptime do provedor).
+- [ ] Validar com conta autenticada em produção as buscas `Eletronicos / Peça de computador` e o botão Próxima; API Shopee pode continuar devolvendo 10000 intermitente, inclusive para a primeira página.
+- [ ] Verificar no contrato oficial brasileiro autenticado a semântica exata de `sortType: 1` e os limites de paginação, ajustando se houver diferenças regionais.
+
 ## Preços automáticos confiáveis — 2026-11-16
 
 - [x] Consultar documentação de acesso oficial Shopee Afiliados: produtos/ofertas disponíveis; página brasileira exige JavaScript para abrir o contrato no navegador; a lista documentada de campos `productOfferV2` inclui `priceMin`, `priceMax` e `priceDiscountRate`, mas não confirmou preço original exato nem cupom.
