@@ -18,7 +18,7 @@ function Form({ ctx, editing, dests, close, saved }: { ctx: Ctx; editing: Campai
   const set = (k: keyof Draft) => (e: { target: { value: string } }) => setD((prev) => ({ ...prev, [k]: e.target.value }));
   const selected = dests.find((x) => x.id === d.destination_id);
   const destinationReady = Boolean(selected && selected.channel === 'telegram' && selected.enabled === 1 && selected.verified_at);
-  const canActivate = destinationReady && editing?.status !== 'paused';
+  const canActivate = destinationReady && d.marketplace === 'shopee' && editing?.status !== 'paused';
   const willAutoPublish = ctx.isOwner && d.auto_approve;
   const submit = () => act.run(async () => {
     const name = d.name.trim() || 'Ofertas de ' + d.niche.trim();
@@ -95,7 +95,7 @@ function Form({ ctx, editing, dests, close, saved }: { ctx: Ctx; editing: Campai
       </div>
 
       <div>
-        <button type="button" aria-expanded={advanced} aria-controls="campaign-advanced" className="flex w-full items-center justify-between rounded-xl border border-line px-4 py-3 text-left text-xs font-semibold text-slate-300 hover:border-lime/30" onClick={() => setAdvanced(!advanced)}>
+        <button type="button" aria-label="Opções avançadas" aria-expanded={advanced} aria-controls="campaign-advanced" className="flex w-full items-center justify-between rounded-xl border border-line px-4 py-3 text-left text-xs font-semibold text-slate-300 hover:border-lime/30" onClick={() => setAdvanced(!advanced)}>
           Opções avançadas <span aria-hidden="true">{advanced ? '−' : '+'}</span>
         </button>
         {advanced && <div id="campaign-advanced" className="mt-3 space-y-3 rounded-xl border border-line bg-[#0b111a] p-3">
