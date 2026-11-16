@@ -1,3 +1,13 @@
+## ADR — 2026-11-16 — Relevância e paginação da busca Shopee
+
+**Incidente:** a tela apresentava etiquetas NFC, ferramentas e outros produtos fora do nicho ao pesquisar peças de computador, e a consulta seguinte falhava com GraphQL `10000`. O backend anterior concatenava nicho e palavras-chave numa única `keyword`, recebia produtos sem validação de título e os ranqueava prioritariamente pelo desconto. O frontend também exibia ofertas previamente salvas quando não havia nova busca concluída.
+
+**Decisão:** em busca textual, palavras-chave específicas prevalecem sobre o nicho; solicitar `sortType:1` (ordenar por relevância, conforme referências de integrações públicas), validar os títulos por termos relevantes e sinônimos determinísticos e rejeitar itens claramente fora do assunto antes de persisti-los/enfileirá-los. Manter ranking por desconto apenas dentro de níveis equivalentes de relevância. Não gerar nem simular itens e não substituir a palavra-chave por catálogo.
+
+**Paginação:** atender dois blocos da interface com uma página do provedor consultada com o dobro do limite (até 60 itens). A primeira navegação do botão Próxima não precisa invocar `page:2` na API, mas falhas 10000 em outras páginas ou consultas continuam possíveis. Exibir erro explícito e preservar os últimos resultados bem-sucedidos; ao começar outra busca não reapresentar ofertas antigas.
+
+**Validação:** workflow CI/CD 43933645548 executou `npm run verify` e publicou ambos Workers com sucesso. Testes usam mocks, e validação real do contrato regional da Shopee no painel autenticado continua pendente. Página brasileira `https://affiliate.shopee.com.br/open_api/home` exige login/JavaScript; explorador público `https://open-api.affiliate.shopee.vn/explorer/v2` confirma a operação `productOfferV2` mas não substitui autenticação/testes no Brasil.
+
 ## ADR — 2026-11-16 — Comparação de preços Shopee sem dados inventados
 
 A documentação pública da Open API de Afiliados indica `priceMin` (menor preço de variações), `priceMax` (maior preço de variações) e `priceDiscountRate` (taxa de desconto) no `productOfferV2`, mas não comprova um campo de preço de tabela original exato. A página brasileira `https://affiliate.shopee.com.br/open_api/home` requer JavaScript/autenticação e não expõe esse contrato por leitura pública.
