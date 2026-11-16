@@ -8,7 +8,8 @@
 - [x] Favicon SVG local, link no HTML e redirecionamento compatível de `/favicon.ico`; E2E aprovado.
 - [x] `npm run verify`: 101 testes backend, 13 frontend, dois E2E, build/typecheck, sintaxe e auditoria de produção aprovados.
 - [x] Empacotar ambos os Workers por `wrangler deploy --dry-run`, sem upload. Plano revisável em `docs/RELEASE_2026-11-15.md`.
-- [ ] Publicar após aprovação explícita e conferir fluxo autenticado no site. Correções locais ainda não estão no site.
+- [x] Publicar API e frontend após aprovação explícita; versões ativas registradas em `docs/evidence/release-manifest-2026-11-15.json`. D1/secrets preservados; nenhuma migração ou mensagem enviada.
+- [ ] Confirmar fluxo autenticado e QA visual: requisições fora da sessão receberam 302 do Cloudflare Access; browser autenticado indisponível nesta sessão.
 
 ## Continuação com Shopee real — 2026-11-15
 
@@ -19,10 +20,10 @@
 - [x] Remover membros aceitos pela API/interface, sem remover proprietários; transação com auditoria e revogação de convites pendentes. Testes de isolamento, bloqueio do ex-membro e rollback.
 - [x] Compartilhar intervalo/quota entre mensagens de teste e fila; reserva atômica auditada, incluindo concorrência teste/job. Falhas de teste consomem quota conservadoramente.
 - [x] Criar smoke test real opt-in (`cloudflare/scripts/shopee-live.mjs`), separado da suíte simulada, sem publicação/deploy.
-- [ ] QA visual real: tentativa bloqueada por falha da ferramenta de navegador (`timeoutMs`); jsdom não substitui essa validação.
+- [ ] QA visual real: tentativa bloqueada por falha da ferramenta de navegador (`timeoutMs`); requisição direta recebeu 302 do Cloudflare Access; jsdom não substitui essa validação.
 - [ ] Homologação Access/Telegram, operação da implantação, LGPD, CI/lint, carga, backup/restauração e roadmap continuam pendentes.
 
-As seções seguintes preservam o histórico da revisão inicial. Referência atual de checks: `npm run verify` (100 testes backend, 11 simulações de interface e dois E2E locais). O teste real Shopee é separado e não faz parte da suíte padrão.
+As seções seguintes preservam o histórico da revisão inicial. Referência atual de checks: `npm run verify` (101 testes backend, 13 simulações de interface e dois E2E locais). O teste real Shopee é separado e não faz parte da suíte padrão.
 
 ## Revisão atual — 2026-11-15
 

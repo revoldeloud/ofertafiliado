@@ -1,6 +1,6 @@
 {
   "date": "2026-11-15",
-  "status": "dry_run_only_not_deployed",
+  "status": "deployed_100_percent_traffic",
   "workers": [
     "central-afiliados-api",
     "ofertafiliado"
@@ -37,5 +37,15 @@
       "bytes": 226665,
       "sha256": "8905c37537189a7b6768fa15995c68203c9a2ae011b11df53ae301de364b0e1c"
     }
-  ]
+  ],
+  "deployed_at_utc": "2026-11-16",
+  "versions": {
+    "central-afiliados-api": "76fda476-f3d4-4a2e-99ad-9fbbf60f78fd",
+    "ofertafiliado": "db65c3c8-30ce-4256-9448-32a73b1d15d6"
+  },
+  "rollback_versions": {
+    "central-afiliados-api": "01e752c7-138c-47fd-862c-c2eaf0278f86",
+    "ofertafiliado": "2c2e4c86-0bf7-4d98-91bc-e4e4b21c20b2"
+  },
+  "credential_or_secret_changes": false
 }
