@@ -245,3 +245,45 @@ test('automação simples: salva uma vez com nome gerado, mantém campos técnic
   assert.equal(post.body.destination_id, null);
   assert.equal(ui.calls.some((c) => c.path.endsWith('/activate')), false);
 });
+
+
+test('resultados antigos não aparecem em nova busca que recebe erro da Shopee', async () => {
+  let searches = 0;
+  const item = { id: 'ssd1', title: 'SSD SATA 1TB', price_amount: 119.9, fetched_at: '2026-11-16 15:00:00', affiliate_link_status: 'source_provided', affiliate_url: 'https://s.shopee.com.br/test' };
+  const ui = await boot((m,p,b) => {
+    if (p === '/v1/me') return [200, me()];
+    if (p.endsWith('/offers/search')) return ++searches === 1
+      ? [200, { items: [item], hasNextPage: false }]
+      : [502, { code: 'SHOPEE_SYSTEM_ERROR' }];
+    return [404, {}];
+  });
+  await ui.click('Ofertas');
+  ui.type(await ui.waitFor(() => ui.byLabel('Palavras-chave'), 'campo de busca'), 'SSD');
+  await ui.click('Buscar ofertas');
+  await ui.waitFor(() => ui.text().includes('SSD SATA 1TB'), 'primeiro resultado');
+  ui.type(ui.byLabel('Palavras-chave'), 'memória');
+  await ui.waitFor(() => !ui.text().includes('SSD SATA 1TB'), 'resultado anterior oculto');
+  await ui.click('Buscar ofertas');
+  await ui.waitFor(() => ui.text().includes('A Shopee retornou erro interno'), 'erro traduzido');
+  assert.ok(!ui.text().includes('SSD SATA 1TB'), 'um resultado antigo nunca é apresentado como novo');
+});
+
+test('erro na próxima página mantém resultados da última página válida', async () => {
+  let searches = 0;
+  const item = { id: 'ssd1', title: 'SSD SATA 1TB', price_amount: 119.9, fetched_at: '2026-11-16 15:00:00', affiliate_link_status: 'source_provided', affiliate_url: 'https://s.shopee.com.br/test' };
+  const ui = await boot((m,p,b) => {
+    if (p === '/v1/me') return [200, me()];
+    if (p.endsWith('/offers/search')) return ++searches === 1
+      ? [200, { items: [item], hasNextPage: true }]
+      : [502, { code: 'SHOPEE_SYSTEM_ERROR' }];
+    return [404, {}];
+  });
+  await ui.click('Ofertas');
+  ui.type(await ui.waitFor(() => ui.byLabel('Palavras-chave'), 'busca'), 'SSD');
+  await ui.click('Buscar ofertas');
+  await ui.waitFor(() => ui.text().includes('SSD SATA 1TB'), 'produto');
+  await ui.click('Próxima');
+  await ui.waitFor(() => ui.text().includes('A Shopee retornou erro interno'), 'erro na página seguinte');
+  assert.ok(ui.text().includes('SSD SATA 1TB'), 'produto mantém-se visível');
+  assert.ok(ui.text().includes('Página 1'), 'não avançar indicador sem resultados');
+});
