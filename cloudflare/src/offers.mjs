@@ -19,14 +19,31 @@ export function filterOffers(items, rules = {}) {
 export const rankOffers = (items) => [...items].sort((a, b) =>
   (b.discount_rate ?? 0) - (a.discount_rate ?? 0) || (b.rating ?? 0) - (a.rating ?? 0) || a.price_amount - b.price_amount || a.external_id.localeCompare(b.external_id));
 
-const COLS = 'id,marketplace,external_id,title,price_amount,currency,product_url,affiliate_url,affiliate_link_status,image_url,discount_rate,commission_rate,rating,fetched_at,source';
-/** Upsert por (org, marketplace, external_id) e retorno dos registros persistidos com seus ids. */
+// Apenas preços que o sistema observou em consultas anteriores, nunca priceMax
+// (que representa variações) nem uma estimativa invertida do percentual de desconto.
+const comparison = "p.offer_id=offers.id AND p.price_amount>offers.price_amount AND p.observed_at<offers.fetched_at AND p.observed_at>=datetime(offers.fetched_at,'-7 days')";
+export const priceHistoryColumns = [
+  "(SELECT p.price_amount FROM offer_price_observations p WHERE " + comparison + " ORDER BY p.observed_at DESC LIMIT 1) AS previous_price_amount",
+  "(SELECT p.observed_at FROM offer_price_observations p WHERE " + comparison + " ORDER BY p.observed_at DESC LIMIT 1) AS previous_price_observed_at",
+].join(',');
+const COLS = 'offers.id,offers.marketplace,offers.external_id,offers.title,offers.price_amount,offers.currency,offers.product_url,offers.affiliate_url,offers.affiliate_link_status,offers.image_url,offers.discount_rate,offers.commission_rate,offers.rating,offers.fetched_at,offers.source,' + priceHistoryColumns;
+
+/** Salva o valor observado, de forma transacional, quando muda entre consultas.
+ * A observação é por produto e organização, não por SKU: a mensagem informa esta limitação. */
 export async function persistOffers(db, org, items) {
   if (!items.length) return [];
-  await db.batch(items.map((o) => db.prepare(`INSERT INTO offers(id,organization_id,marketplace,external_id,title,price_amount,currency,product_url,affiliate_url,affiliate_link_status,fetched_at,image_url,discount_rate,commission_rate,rating,source) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'api')
-    ON CONFLICT(organization_id,marketplace,external_id) DO UPDATE SET title=excluded.title,price_amount=excluded.price_amount,currency=excluded.currency,product_url=excluded.product_url,affiliate_url=excluded.affiliate_url,affiliate_link_status=excluded.affiliate_link_status,fetched_at=excluded.fetched_at,image_url=excluded.image_url,discount_rate=excluded.discount_rate,commission_rate=excluded.commission_rate,rating=excluded.rating`)
-    .bind(crypto.randomUUID(), org, o.marketplace, o.external_id, o.title, o.price_amount, o.currency, o.product_url, o.affiliate_url, o.affiliate_link_status, o.fetched_at, o.image_url, o.discount_rate, o.commission_rate, o.rating)));
-  const ids = items.map((o) => o.external_id);
+  const statements = items.map((o) => db.prepare(`INSERT INTO offers(id,organization_id,marketplace,external_id,title,price_amount,currency,product_url,affiliate_url,affiliate_link_status,fetched_at,image_url,discount_rate,commission_rate,rating,source) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'api')
+    ON CONFLICT(organization_id,marketplace,external_id) DO UPDATE SET title=excluded.title,price_amount=excluded.price_amount,currency=excluded.currency,product_url=excluded.product_url,affiliate_url=excluded.affiliate_url,affiliate_link_status=excluded.affiliate_link_status,fetched_at=excluded.fetched_at,image_url=excluded.image_url,discount_rate=excluded.discount_rate,commission_rate=excluded.commission_rate,rating=excluded.rating
+    WHERE excluded.fetched_at >= offers.fetched_at`)
+    .bind(crypto.randomUUID(), org, o.marketplace, o.external_id, o.title, o.price_amount, o.currency, o.product_url, o.affiliate_url, o.affiliate_link_status, o.fetched_at, o.image_url, o.discount_rate, o.commission_rate, o.rating));
+  for (const o of items) statements.push(db.prepare(`INSERT OR IGNORE INTO offer_price_observations(offer_id,organization_id,observed_at,price_amount)
+    SELECT offers.id,offers.organization_id,offers.fetched_at,offers.price_amount FROM offers
+    WHERE offers.organization_id=? AND offers.marketplace=? AND offers.external_id=? AND offers.fetched_at=? AND offers.price_amount=?
+      AND NOT EXISTS (SELECT 1 FROM offer_price_observations p WHERE p.offer_id=offers.id
+        AND p.price_amount=offers.price_amount AND p.observed_at=(SELECT MAX(q.observed_at) FROM offer_price_observations q WHERE q.offer_id=offers.id))`)
+    .bind(org, o.marketplace, o.external_id, o.fetched_at, o.price_amount));
+  await db.batch(statements);
+  const ids = [...new Set(items.map((o) => o.external_id))];
   const rows = await db.prepare(`SELECT ${COLS} FROM offers WHERE organization_id=? AND marketplace='shopee' AND external_id IN (${ids.map(() => '?').join(',')})`).bind(org, ...ids).all();
   const priceMax = new Map(items.map((o) => [o.external_id, o.price_max]));
   return rows.results.map((r) => ({ ...r, price_max: priceMax.get(r.external_id) ?? null }));
