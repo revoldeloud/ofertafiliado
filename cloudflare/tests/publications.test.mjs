@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createJob, approveJob, cancelJob, listJobs, retryJob } from '../src/publications.mjs';
 import { pauseCampaign } from '../src/campaigns.mjs';
-import { makeCtx, setup, count, reject } from './helpers.mjs';
+import { makeCtx, setup, count, reject, node } from './helpers.mjs';
 
 const payload = (s, i = 0) => ({ campaign_id: s.campaign.id, destination_id: s.destination.id, offer_id: s.offers[i].id });
 
@@ -106,4 +106,27 @@ test('retry só para jobs com falha; entrega incerta exige confirmação', async
   assert.equal((await retryJob(c.db, c.alice, 'a', j.id, { confirm_duplicate_risk: true })).status, 'approved');
   c.db.raw.exec("UPDATE publication_jobs SET status='failed',last_error='OFFER_STALE'");
   await reject(retryJob(c.db, c.alice, 'a', j.id, {}), 'OFFER_STALE');
+});
+
+
+test('publicação congela o preço observado antes da queda, com risco e data verificável', async () => {
+  const c = makeCtx(), s = await setup(c);
+  c.advance(60 * 60_000);
+  c.world.shopee.nodes = [node(1, { priceMin: '19.90', priceMax: '99.90', priceDiscountRate: 10 })];
+  const { searchOffers } = await import('../src/offers.mjs');
+  const newData = await searchOffers(c.env, c.deps, c.alice, 'a', { marketplace: 'shopee', keywords: 'panela' });
+  assert.equal(newData.items[0].previous_price_amount, 29.9);
+  const job = await createJob(c.env, c.deps, c.alice, 'a', payload(s));
+  assert.match(job.message_text, /De \(monitorado\):<\/b> <s>R\$ 29,90<\/s>/);
+  assert.match(job.message_text, /Por:<\/b> <b>R\$ 19,90<\/b>/);
+  assert.match(job.message_text, /Preço anterior observado em 13\/11\/2026 09:00/);
+  assert.ok(job.message_text.includes('\n'), 'Telegram recebe quebras de linha reais');
+  assert.ok(!job.message_text.includes('\\n'), 'não envia sequências literais de barras e letras n');
+});
+
+test('produto sem preço anterior verificado só publica o preço atual, nunca o maior SKU', async () => {
+  const c = makeCtx(), s = await setup(c);
+  const job = await createJob(c.env, c.deps, c.alice, 'a', payload(s));
+  assert.doesNotMatch(job.message_text, /De \(monitorado\)|<s>/);
+  assert.match(job.message_text, /R\$ 29,90/);
 });
