@@ -109,7 +109,7 @@ function Form({ ctx, editing, dests, close, saved }: { ctx: Ctx; editing: Campai
       </div>
 
       {canActivate && <p className="text-xs leading-5 text-slate-400">Ao salvar, a automação será ativada. {willAutoPublish ? 'Ofertas elegíveis poderão ser enviadas automaticamente.' : 'As publicações vão para a fila de aprovação.'}</p>}
-      <div className="flex flex-wrap justify-end gap-2"><Btn onClick={close}>Cancelar</Btn><Btn type="submit" kind="primary" disabled={act.busy || d.niche.trim().length < 2} busy={act.busy}>{canActivate ? (editing?.status === 'active' ? 'Salvar alterações' : 'Salvar e ativar') : 'Salvar rascunho'}</Btn></div>
+      <div className="flex flex-wrap justify-end gap-2"><Btn onClick={close}>Cancelar</Btn><Btn type="submit" kind="primary" disabled={act.busy || d.niche.trim().length < 2} busy={act.busy}>{editing?.status === 'paused' ? 'Salvar alterações' : canActivate ? (editing?.status === 'active' ? 'Salvar alterações' : 'Salvar e ativar') : 'Salvar rascunho'}</Btn></div>
     </form>
   </Modal>;
 }
@@ -118,18 +118,18 @@ export default function Campaigns({ ctx }: { ctx: Ctx }) {
   const list = useResource<{ items: Campaign[] }>(`${ctx.base}/campaigns`, ctx.version);
   const dests = useResource<{ items: Destination[] }>(`${ctx.base}/destinations`, ctx.version);
   const [form, setForm] = useState<{ editing: Campaign | null } | null>(null);
-  const [feedback, setFeedback] = useState('');
+  const [feedback, setFeedback] = useState<{ message: string; kind: 'ok' | 'warn' } | null>(null);
   const act = useAction();
   const items = list.data?.items ?? [], dn = (id: string | null) => dests.data?.items.find((d) => d.id === id);
   const op = (c: Campaign, a: 'activate' | 'pause' | 'resume') => act.run(async () => { await api('POST', `${ctx.base}/campaigns/${c.id}/${a}`); list.reload(); });
   return <>
-    <Heading eyebrow="OPERAÇÃO / CAMPANHAS" title="Automações de ofertas" text="Configure uma vez: escolha o nicho, conecte o grupo e deixe a Shopee buscar ofertas. O modelo de mensagem já fica pronto." action={ctx.canWrite && <Btn kind="primary" onClick={() => setForm({ editing: null })}>＋ Nova automação</Btn>} />
+    <Heading eyebrow="OPERAÇÃO / AUTOMAÇÕES" title="Automações de ofertas" text="Configure uma vez: escolha o nicho, conecte o grupo e deixe a Shopee buscar ofertas. O modelo de mensagem já fica pronto." action={ctx.canWrite && <Btn kind="primary" onClick={() => setForm({ editing: null })}>＋ Nova automação</Btn>} />
     {act.error && <div className="mt-4"><Notice kind="error">{act.error}</Notice></div>}
-    {feedback && <div className="mt-4"><Notice kind="ok">{feedback}</Notice></div>}
+    {feedback && <div className="mt-4"><Notice kind={feedback.kind}>{feedback.message}</Notice></div>}
     <Card className="mt-6">{list.loading ? <div role="status" className="text-sm text-slate-400">Carregando…</div> : items.length === 0 ? <Empty icon="▤" title="Nenhuma automação ainda" text="Crie sua primeira automação e reutilize a configuração nas próximas publicações." /> :
       <div className="overflow-x-auto"><table className="w-full min-w-[720px] text-left text-xs"><thead><tr className="border-b border-line text-[10px] uppercase tracking-wide text-slate-500"><th className="py-3">Campanha</th><th>Nicho</th><th>Destino</th><th>Status</th><th>Última busca</th><th /></tr></thead><tbody>{items.map((c) => <tr key={c.id} className="border-b border-line/50 last:border-0">
         <td className="py-3.5 font-medium text-slate-200">{c.name}<div className="text-[10px] font-normal text-slate-500">{c.marketplace === 'shopee' ? 'Shopee' : 'Mercado Livre'} · a cada {c.interval_minutes} min{c.auto_approve ? ' · auto' : ''}</div></td><td className="text-slate-400">{c.niche}</td><td className="text-slate-400">{dn(c.destination_id)?.title ?? '—'}</td><td><Badge status={c.status} /></td><td className="text-slate-500">{fmtDate(c.last_run_at)}</td>
         <td className="space-x-1 whitespace-nowrap py-2 text-right">{ctx.canWrite && <>{c.status === 'draft' && <Btn kind="primary" onClick={() => op(c, 'activate')}>Ativar</Btn>}{c.status !== 'paused' && <Btn onClick={() => op(c, 'pause')}>Pausar</Btn>}{c.status === 'paused' && <Btn onClick={() => op(c, 'resume')}>Retomar</Btn>}<Btn onClick={() => setForm({ editing: c })}>Editar</Btn></>}</td></tr>)}</tbody></table></div>}</Card>
-    {form && <Form ctx={ctx} editing={form.editing} dests={dests.data?.items ?? []} close={() => setForm(null)} saved={(message) => { setForm(null); setFeedback(message); list.reload(); }} />}
+    {form && <Form ctx={ctx} editing={form.editing} dests={dests.data?.items ?? []} close={() => setForm(null)} saved={(message) => { setForm(null); setFeedback({ message, kind: message.includes("não foi possível") ? "warn" : "ok" }); list.reload(); }} />}
   </>;
 }
