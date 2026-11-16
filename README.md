@@ -56,3 +56,10 @@ Mercado Livre e WhatsApp não estão integrados. IA/BYOK/Ollama, RAG, cliques e 
 - [Segurança](docs/SECURITY.md)
 - [Decisões](docs/DECISIONS.md)
 - [Auditoria de 15/11/2026](docs/AUDIT.md)
+
+## Preços automáticos monitorados
+
+Cada busca Shopee registra o `priceMin` efetivamente observado pela API. Se o menor preço do mesmo produto cair em relação a uma consulta anterior feita nos últimos sete dias, a oferta mostra "De (monitorado)" riscado e o "Por" atual. A mensagem explica que variações/SKUs podem alterar o menor preço. Na primeira consulta, o sistema ainda não possui um preço anterior comprovado e publica apenas o atual e o percentual de desconto retornado pela Shopee. `priceMax` **não** é o preço antigo e cupons não são inventados.
+
+O banco D1 guarda apenas mudanças de preço por produto/organização na tabela `offer_price_observations`, criada pelo script idempotente `0003_offer_price_observations.sql` antes do deploy. Não há scraping nem cálculo de "preço antigo" a partir de desconto percentual; preços de tabela exatos dependem de documentação e campos oficiais que o endpoint atual não confirma. Validar com duas consultas reais ao mesmo produto antes de considerar o acompanhamento homologado.
+
