@@ -7,11 +7,17 @@ export function brasilia(date) {
   return `${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)}/${d.getUTCFullYear()} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
 }
 /** Texto da publicação, somente com dados do registro verificado da fonte (preço com data da consulta). */
+const escapeHtml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 export function renderMessage(offer) {
-  const title = clean(offer.title, 180);
-  const from = offer.price_max != null && offer.price_max > offer.price_amount ? 'a partir de ' : '';
-  const lines = [`🛍 ${title}`, `💰 ${from}${brl(offer.price_amount)} (consultado em ${brasilia(parseTs(offer.fetched_at))}, horário de Brasília)`];
-  if (offer.discount_rate > 0) lines.push(`🏷 desconto informado pela loja: ${Math.round(offer.discount_rate)}%`);
-  lines.push(`🔗 ${offer.affiliate_url}`, '#publicidade — preço e disponibilidade podem mudar.');
-  return lines.join('\n');
+  const title = escapeHtml(clean(offer.title, 180));
+  const price = Number(offer.price_amount);
+  const original = Number(offer.original_price_amount ?? offer.original_price);
+  const hasOriginal = Number.isFinite(original) && original > price && Number.isFinite(price) && original > 0;
+  const coupon = clean(offer.coupon_code ?? offer.coupon, 80);
+  const lines = ['🔥 <b>OFERTA IMPERDÍVEL!</b>', '', '🛍 <b>' + title + '</b>', ''];
+  if (hasOriginal) lines.push('❌ <b>De:</b> <s>' + brl(original) + '</s>');
+  lines.push('🔥 <b>Por:</b> <b>' + brl(price) + '</b>');
+  if (coupon) lines.push('🎟 <b>Cupom:</b> <code>' + escapeHtml(coupon) + '</code>');
+  lines.push('', '🔗 <b>Link do produto:</b>', escapeHtml(offer.affiliate_url), '', '#publicidade — preço e disponibilidade podem mudar.');
+  return lines.join('\\n');
 }
