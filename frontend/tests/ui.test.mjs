@@ -145,30 +145,34 @@ test('criar campanha: valida via API, envia corpo tipado e atualiza a lista; ati
     return [404, {}];
   });
   await ui.click('Campanhas');
-  await ui.waitFor(() => ui.text().includes('Nenhuma campanha por enquanto'), 'vazio');
-  await ui.click('＋ Nova campanha');
+  await ui.waitFor(() => ui.text().includes('Nenhuma automação ainda'), 'vazio');
+  await ui.click('＋ Nova automação');
   const dlg = await ui.waitFor(() => ui.q('[role=dialog]'), 'modal');
-  ui.type(ui.byLabel('Nome'), 'Cozinha'); ui.type(ui.byLabel('Nicho'), 'casa'); ui.type(ui.byLabel('Palavras-chave'), 'panela');
-  ui.type(ui.byLabel('Preço mín.'), '30'); ui.type(ui.byLabel('Destino'), 'd1');
-  assert.ok(dlg.textContent.includes('Aprovar e publicar automaticamente')); // dono vê a opção
-  await ui.click('Salvar');
+  assert.ok(dlg.textContent.includes('Prévia do modelo de publicação') && dlg.querySelector('s')?.textContent.includes('R$ 399,90'));
+  assert.equal(ui.byLabel('Palavras-chave'), undefined); // escondido até abrir as opções avançadas
+  ui.type(ui.byLabel('Nicho de produtos'), 'casa');
+  await ui.click('Opções avançadas');
+  ui.type(ui.byLabel('Nome da automação'), 'Cozinha'); ui.type(ui.byLabel('Palavras-chave'), 'panela');
+  ui.type(ui.byLabel('Preço mín.'), '30'); ui.type(ui.byLabel('Grupo ou canal Telegram'), 'd1');
+  assert.ok(dlg.textContent.includes('Publicar automaticamente, sem aprovar cada oferta')); // opt-in do proprietário
+  await ui.click('Salvar e ativar');
   await ui.waitFor(() => ui.text().includes('Cozinha') && !ui.q('[role=dialog]'), 'lista');
   const post = ui.calls.find((c) => c.method === 'POST' && c.path.endsWith('/campaigns'));
   assert.deepEqual({ ...post.body }, { name: 'Cozinha', marketplace: 'shopee', niche: 'casa', keywords: 'panela', exclude_keywords: '', min_price: 30, max_price: null, interval_minutes: 60, destination_id: 'd1', auto_approve: false });
-  await ui.click('Ativar');
   await ui.waitFor(() => ui.text().includes('Ativa'), 'ativa');
+  assert.ok(ui.calls.some((c) => c.path.endsWith('/c1/activate')), 'a automação é ativada sem segunda configuração');
 });
 test('erro da API é exibido em português, sem vazar códigos crus', async () => {
   const ui = await boot((m, p) => (p === '/v1/me' ? [200, me()] : p.endsWith('/campaigns') && m === 'GET' ? [200, { items: [] }] : p.endsWith('/destinations') ? [200, { items: [] }] : p.endsWith('/campaigns') ? [400, { code: 'INVALID_CAMPAIGN' }] : [404, {}]));
-  await ui.click('Campanhas'); await ui.click('＋ Nova campanha');
-  ui.type(await ui.waitFor(() => ui.byLabel('Nome'), 'form'), 'Ab'); ui.type(ui.byLabel('Nicho'), 'cc');
-  await ui.click('Salvar');
+  await ui.click('Campanhas'); await ui.click('＋ Nova automação');
+  ui.type(await ui.waitFor(() => ui.byLabel('Nicho de produtos'), 'form'), 'cc');
+  await ui.click('Salvar rascunho');
   await ui.waitFor(() => ui.text().includes('Dados da campanha inválidos'), 'erro traduzido');
 });
 test('leitor (viewer) não vê ações de escrita nem credenciais', async () => {
   const ui = await boot((m, p) => (p === '/v1/me' ? [200, me('viewer')] : p.endsWith('/campaigns') ? [200, { items: [{ id: 'c1', name: 'Camp', marketplace: 'shopee', niche: 'n', keywords: '', status: 'draft', interval_minutes: 60, destination_id: null, auto_approve: 0, last_run_at: null, exclude_keywords: '' }] }] : p.endsWith('/destinations') ? [200, { items: [] }] : p.endsWith('/connections') ? [200, { items: [] }] : [404, {}]));
   await ui.click('Campanhas'); await ui.waitFor(() => ui.text().includes('Camp'), 'lista');
-  for (const l of ['＋ Nova campanha', 'Ativar', 'Pausar', 'Editar']) assert.equal(ui.btn(l), undefined, l);
+  for (const l of ['＋ Nova automação', 'Ativar', 'Pausar', 'Editar']) assert.equal(ui.btn(l), undefined, l);
   await ui.click('Marketplaces'); await ui.waitFor(() => ui.text().includes('Somente o proprietário gerencia credenciais'), 'viewer sem credenciais');
   assert.equal(ui.q('input[type=password]'), null);
 });
@@ -214,4 +218,30 @@ test('menu móvel abre e fecha; navegação marca a página atual', async () => 
   await ui.click('Abrir menu'); assert.ok(!ui.q('aside').className.includes('-translate-x-full') || ui.q('aside').className.includes('translate-x-0'));
   await ui.click('Fechar menu'); assert.ok(ui.q('aside').className.includes('-translate-x-full'));
   assert.equal(ui.q('[aria-current=page]').textContent.includes('Visão geral'), true);
+});
+
+test('automação simples: salva uma vez com nome gerado, mantém campos técnicos recolhidos e nunca ativa sem destino', async () => {
+  const ui = await boot((m, p, b) => {
+    if (p === '/v1/me') return [200, me()];
+    if (p.endsWith('/destinations')) return [200, { items: [] }];
+    if (p.endsWith('/campaigns') && m === 'GET') return [200, { items: [] }];
+    if (p.endsWith('/campaigns') && m === 'POST') return [201, { ...b, id: 'auto1', status: 'draft' }];
+    return [404, {}];
+  });
+  await ui.click('Campanhas');
+  await ui.click('＋ Nova automação');
+  const dlg = await ui.waitFor(() => ui.q('[role=dialog]'), 'formulário simplificado');
+  assert.equal(ui.byLabel('Palavras-chave'), undefined, 'filtros avançados iniciam fechados');
+  assert.ok(dlg.textContent.includes('preços e cupom fictícios'), 'a prévia é identificada como exemplo');
+  assert.ok(dlg.querySelector('s')?.textContent.includes('R$ 399,90'), 'o preço original aparece riscado na prévia');
+  assert.ok(dlg.textContent.includes('conectar um grupo em Canais'));
+  ui.type(ui.byLabel('Nicho de produtos'), 'Informática');
+  await ui.click('Salvar rascunho');
+  await ui.waitFor(() => !ui.q('[role=dialog]'), 'rascunho salvo');
+  const post = ui.calls.find((c) => c.method === 'POST' && c.path.endsWith('/campaigns'));
+  assert.equal(post.body.name, 'Ofertas de Informática');
+  assert.equal(post.body.niche, 'Informática');
+  assert.equal(post.body.auto_approve, false);
+  assert.equal(post.body.destination_id, null);
+  assert.equal(ui.calls.some((c) => c.path.endsWith('/activate')), false);
 });
