@@ -3,7 +3,7 @@ import { requireRole } from './guards.mjs';
 import { auditNow } from './audit.mjs';
 import { getCredentials, markConnectionError } from './connections.mjs';
 import { searchShopee } from './adapters/shopee.mjs';
-import { isOfferRelevant } from './relevance.mjs';
+import { isOfferRelevant, offerRelevance } from './relevance.mjs';
 
 const fold = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 /** Filtros determinísticos por regra da campanha (preço e exclusões). */
@@ -97,9 +97,12 @@ export async function searchOffers(env, deps, identity, org, input) {
     });
     // Mantém a relevância da ordem retornada pela API: o maior desconto não
     // deve colocar um produto sem relação à frente de produtos pertinentes.
-    items = found.items.slice(offset, offset + limit);
-    hasNextPage = found.items.length > offset + limit
-      || (offset + limit >= providerLimit && found.hasNextPage && found.items.length >= providerLimit);
+    const ranked = found.items.map((offer, index) => ({ offer, index, score: offerRelevance(offer.title, keyword) }))
+      .sort((a, b) => b.score - a.score || (b.offer.discount_rate ?? 0) - (a.offer.discount_rate ?? 0) || a.index - b.index)
+      .map((entry) => entry.offer);
+    items = ranked.slice(offset, offset + limit);
+    hasNextPage = ranked.length > offset + limit
+      || (offset + limit >= providerLimit && found.hasNextPage && ranked.length >= providerLimit);
   }
   await env.DB.batch([auditNow(env.DB, org, identity.userId, 'offers.searched', 'marketplace', 'shopee')]);
   return { ...found, mode, items, hasNextPage };
