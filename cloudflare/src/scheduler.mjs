@@ -35,7 +35,8 @@ export async function discoverForCampaign(env, deps, campaign) {
   const pending = await db.prepare("SELECT count(*) AS n FROM publication_jobs WHERE campaign_id=? AND status='pending_approval'").bind(campaign.id).first();
   if (pending.n >= MAX_PENDING_PER_CAMPAIGN) return 'backlog_full';
   try {
-    const found = await runShopeeSearch(env, deps, campaign.organization_id, { keyword: `${campaign.niche} ${campaign.keywords}`.trim(), limit: 30 });
+    const keyword = campaign.keywords?.trim() || campaign.niche;
+    const found = await runShopeeSearch(env, deps, campaign.organization_id, { keyword, relevanceQuery: keyword, sortType: 1, limit: 30 });
     const fresh = rankOffers(filterOffers(found.items, campaign)).filter((o) => o.affiliate_link_status === 'source_provided');
     for (const offer of fresh) {
       if (await isDuplicate(db, campaign.organization_id, campaign.destination_id, offer.id, now)) continue;
