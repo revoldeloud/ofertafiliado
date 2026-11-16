@@ -1,3 +1,11 @@
+## ADR — 2026-11-16 — Automação configurada uma vez com interface progressiva
+
+**Problema:** o formulário de campanha expunha nome, marketplace, termos, exclusões, preços e intervalo antes de explicar o envio, confundindo-o com o modelo de mensagem.
+
+**Decisão:** concentrar o fluxo inicial em nicho, destino Telegram verificado e consentimento expresso de publicação sem aprovação. Derivar nome da automação do nicho se estiver vazio; preservar os demais campos no painel avançado. O backend mantém o contrato e as checagens de acesso, deduplicação, rate limit, opt-in e pausas. Campanhas são persistidas e reutilizadas; com grupo pronto, a interface tenta ativar após gravar, e avisa se ficou somente como rascunho. A navegação Automações aponta para o agendador real em vez de uma tela de planejamento.
+
+**Integridade:** prévia de texto usa valores fictícios identificados como exemplo e não alimenta os jobs. A renderização da publicação permanece separada da UI; campos de preço anterior/cupom só entram em mensagens reais quando forem verificados e persistidos por integrações oficiais. WhatsApp e Mercado Livre permanecem indisponíveis.
+
 # DECISIONS.md — Registro de decisões arquiteturais
 
 ## ADR — 2026-11-15 — Credenciais coladas e atualização revisável
