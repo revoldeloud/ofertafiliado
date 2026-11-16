@@ -29,6 +29,10 @@ test('busca real persiste ofertas com origem/horário e faz upsert sem duplicar'
   assert.equal(count(c.db, 'offers'), 2);
   assert.equal(c.db.raw.prepare("SELECT price_amount p, fetched_at f FROM offers WHERE external_id='1'").get().p, 19.9);
   assert.equal((await listOffers(c.db, c.viewer, 'a')).length, 2);
+  const lower = (await listOffers(c.db, c.viewer, 'a')).find((x) => x.external_id === '1');
+  assert.equal(lower.previous_price_amount, 29.9);
+  assert.equal(lower.previous_price_observed_at, '2026-11-13 12:00:00');
+  assert.equal(count(c.db, 'offer_price_observations'), 3);
 });
 test('ofertas ficam isoladas por organização', async () => {
   const c = makeCtx(); await ready(c); c.world.shopee.nodes = [node(1)];
@@ -54,4 +58,38 @@ test('filtros determinísticos: preço, exclusões sem acento/caixa; ranking est
   assert.deepEqual(filterOffers(items, { min_price: 30, max_price: 100 }).map((i) => i.external_id), ['a']);
   assert.deepEqual(filterOffers(items, { exclude_keywords: 'usáda, refil' }).map((i) => i.external_id), ['a', 'c']);
   assert.deepEqual(rankOffers([{ external_id: 'x', price_amount: 9, discount_rate: 10 }, { external_id: 'y', price_amount: 8, discount_rate: 10, rating: 5 }, { external_id: 'z', price_amount: 1 }]).map((i) => i.external_id), ['y', 'x', 'z']);
+});
+
+
+test('histórico só usa preço mínimo realmente observado; preço máximo e percentual não viram preço antigo', async () => {
+  const c = makeCtx(); await ready(c);
+  c.world.shopee.nodes = [node(1, { priceMin: '149.90', priceMax: '999.90', priceDiscountRate: 50 })];
+  let first = await searchOffers(c.env, c.deps, c.alice, 'a', { marketplace: 'shopee', keywords: 'ssd' });
+  assert.equal(first.items[0].previous_price_amount, null);
+  assert.equal(count(c.db, 'offer_price_observations'), 1);
+
+  c.advance(60 * 60_000);
+  c.world.shopee.nodes = [node(1, { priceMin: '119.90', priceMax: '799.90', priceDiscountRate: 20 })];
+  const second = await searchOffers(c.env, c.deps, c.alice, 'a', { marketplace: 'shopee', keywords: 'ssd' });
+  assert.equal(second.items[0].price_amount, 119.9);
+  assert.equal(second.items[0].previous_price_amount, 149.9);
+
+  c.advance(60 * 60_000);
+  await searchOffers(c.env, c.deps, c.alice, 'a', { marketplace: 'shopee', keywords: 'ssd' });
+  assert.equal(count(c.db, 'offer_price_observations'), 2, 'buscas sem mudança de preço não criam observações duplicadas');
+  const repeat = (await listOffers(c.db, c.viewer, 'a'))[0];
+  assert.equal(repeat.previous_price_amount, 149.9, 'a queda verificada continua visível após repetição');
+
+  c.advance(60 * 60_000);
+  c.world.shopee.nodes = [node(1, { priceMin: '189.90' })];
+  const rise = await searchOffers(c.env, c.deps, c.alice, 'a', { marketplace: 'shopee', keywords: 'ssd' });
+  assert.equal(rise.items[0].previous_price_amount, null, 'aumento não mostra um De falsamente superior');
+});
+
+test('histórico de preços mantém isolamento por organização', async () => {
+  const c = makeCtx(); await ready(c);
+  c.world.shopee.nodes = [node(1, { priceMin: '80.00' })];
+  await searchOffers(c.env, c.deps, c.alice, 'a', { marketplace: 'shopee', keywords: 'ssd' });
+  assert.equal(count(c.db, 'offer_price_observations'), 1);
+  assert.deepEqual(await listOffers(c.db, c.bob, 'b'), []);
 });
