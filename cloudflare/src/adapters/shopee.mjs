@@ -33,7 +33,7 @@ export function normalizeNode(node, fetchedAt) {
 export async function searchShopee({ env, deps, appId, secret, keyword, page = 1, limit = 20, sortType = null }) {
   const kw = clean(keyword, 150);
   if (keyword !== null && kw.length < 2) fail('INVALID_QUERY', 400);
-  if (!Number.isInteger(page) || page < 1 || page > 50 || !Number.isInteger(limit) || limit < 1 || limit > 30) fail('INVALID_QUERY', 400);
+  if (!Number.isInteger(page) || page < 1 || page > 50 || !Number.isInteger(limit) || limit < 1 || limit > 100) fail('INVALID_QUERY', 400);
   if (sortType !== null && sortType !== 1) fail('INVALID_QUERY', 400);
   const filter = keyword === null ? '' : `keyword: ${JSON.stringify(kw)}, `;
   const ordering = sortType === 1 ? 'sortType: 1, ' : '';
