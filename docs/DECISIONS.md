@@ -1,3 +1,11 @@
+## ADR — 2026-11-16 — Comparação de preços Shopee sem dados inventados
+
+A documentação pública da Open API de Afiliados indica `priceMin` (menor preço de variações), `priceMax` (maior preço de variações) e `priceDiscountRate` (taxa de desconto) no `productOfferV2`, mas não comprova um campo de preço de tabela original exato. A página brasileira `https://affiliate.shopee.com.br/open_api/home` requer JavaScript/autenticação e não expõe esse contrato por leitura pública.
+
+**Decisão:** não inverter o percentual para publicar um preço antigo preciso e nunca equiparar `priceMax` a preço original. Criar `offer_price_observations` para registrar mudanças efetivamente observadas em `priceMin` ao longo das consultas, isoladas por organização/produto. Usar exclusivamente um preço maior observado nos sete dias anteriores para o campo "De (monitorado)", com data e ressalva de que o menor preço pode variar por SKU. Na primeira consulta não há preço anterior comprovado; publicar apenas preço atual e percentual de desconto quando retornados pela Shopee. Dados de cupom só quando houver origem oficial validada.
+
+**Operação:** migração idempotente `0003_offer_price_observations.sql` aplicada antes do deploy do Worker de API. E2E, testes de contrato e de comportamento de preços devem passar antes da publicação. Mensagem HTML para Telegram mantém caracteres escapados e quebras de linha reais; jobs congelam os valores no enfileiramento. Histórico antigo não é reconstruído retroativamente.
+
 ## ADR — 2026-11-16 — Automação configurada uma vez com interface progressiva
 
 **Problema:** o formulário de campanha expunha nome, marketplace, termos, exclusões, preços e intervalo antes de explicar o envio, confundindo-o com o modelo de mensagem.
