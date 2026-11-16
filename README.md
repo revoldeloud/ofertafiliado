@@ -1,60 +1,58 @@
-# Central de Afiliados — início do projeto
+# OfertaFiliado
 
-MVP backend FastAPI, sem dados fictícios. Implementado: busca autenticada de ofertas Shopee por nicho e palavra-chave, armazenamento local de configurações de campanha, publicação manual em Telegram via bot, documentação interativa `/docs`.
+Plataforma de descoberta Shopee, curadoria e publicação em destinos Telegram autorizados. A implementação ativa usa **Cloudflare Workers + D1 + React/TypeScript**. `api/` e `cloudflare/recovered/` são protótipos legados, fora da operação atual.
 
-## Rodar
+## Estado em 15/11/2026
 
-```bash
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env
-# Preencha as credenciais no .env
-uvicorn api.main:app --reload
-```
+Implementado e testado localmente: identidade Cloudflare Access, organizações e papéis, revogação de membros, credenciais cifradas, busca e catálogo Shopee com paginação, campanhas, aprovação manual por padrão, fila, agendador, deduplicação, limites compartilhados entre fila e mensagens de teste, pausa global e auditoria. A suíte padrão usa provedores simulados.
 
-Abra http://localhost:8000/docs para testar.
+Em 15/11/2026, testes autorizados com a Shopee real confirmaram conexão, duas páginas de catálogo, normalização, cifra e isolamento pela API local. A pesquisa por palavra-chave foi **intermitente**: retornou resultados em uma execução e erro `10000` em outra, inclusive na última verificação. A aplicação distingue esse erro e não substitui buscas silenciosamente. [Evidências de ambas as execuções, sem credenciais](docs/evidence/shopee-live-2026-11-15.json).
 
-## Limites desta primeira versão
+As correções permanecem locais. Login Access real, operação em produção e piloto Telegram ainda precisam de homologação. Não considerar o projeto 100% pronto para produção. Consulte [a auditoria e as pendências](docs/AUDIT.md).
 
-- A API Shopee exige aprovação e credenciais válidas; verifique disponibilidade e campos no contrato de sua conta.
-- Mercado Livre ainda não possui integração de afiliados automatizada neste MVP. Não inventar links de afiliado.
-- Telegram publica somente após chamada explícita ao endpoint e com permissões do bot.
-- Campanhas são salvas, mas **não executadas automaticamente**. Agendador, autenticação multiusuário, banco de dados, filas, logs e deduplicação são etapas seguintes.
-- WhatsApp não está implementado; validar suporte oficial para o destino antes de desenvolver.
-- `campaigns.json` é armazenamento local de protótipo, não adequado a produção.
+## Instalar e verificar
 
-## Próxima arquitetura
+Requisito: Node.js 22.13 ou superior, com `node:sqlite`, e npm. Execute na raiz, em PowerShell, Linux ou macOS:
 
-Frontend Next.js + Tailwind; API FastAPI; PostgreSQL; Redis + worker; agendamento e deduplicação; vault de credenciais; OAuth quando disponível; observabilidade e controles anti-spam. Adaptadores de marketplace e canais de distribuição independentes.
-
-## Documentação de engenharia
-
-- [`AGENTS.md`](AGENTS.md): regras de implementação para agentes e contribuidores.
-- [`ARCHITECTURE.md`](ARCHITECTURE.md): componentes, entidades e contratos.
-- [`docs/RAG.md`](docs/RAG.md): desenho de recuperação documental com IA.
-- [`docs/PRODUCT.md`](docs/PRODUCT.md): escopo, personas e fases.
-- [`docs/SECURITY.md`](docs/SECURITY.md): riscos e controles obrigatórios.
-- [`docs/DECISIONS.md`](docs/DECISIONS.md): decisões arquiteturais.
-- [`task.md`](task.md): tarefas e bloqueios.
-
-**Atenção:** o backend atual não possui autenticação; execute apenas localmente até concluir a fase de segurança.
-
-## Especificação competitiva
-
-Consulte [`docs/COMPETITIVE_FEATURE_SPEC.md`](docs/COMPETITIVE_FEATURE_SPEC.md) para o benchmark e requisitos priorizados (P1–P3).
-
-## Estado atual (14/11/2026)
-
-Plataforma funcional (P0) em **Cloudflare Worker + D1 + React**: identidade pelo Cloudflare Access, organizações e papéis (proprietário/operador/leitor), conexões Shopee e Telegram com credenciais cifradas (AES-256-GCM), busca real de ofertas Shopee, campanhas com filtros e automação, fila com aprovação manual (padrão), envio ao Telegram com idempotência, limites por destino, pausa global e auditoria.
-
-Como rodar e verificar tudo localmente (sem deploy):
-
-```bash
+```sh
 npm run install:all
-npm run verify      # sintaxe, 100+ testes, E2E em workerd/D1 local, build do frontend, simulação jsdom, auditoria npm
+npm run verify
 ```
 
-Implantação: `docs/DEPLOY.md`. Decisões: `docs/DECISIONS.md`. Status por tarefa: `task.md`.
+`verify` executa sintaxe, testes do backend e segurança, typecheck TypeScript, build do frontend, simulações da interface, dois E2E com workerd/D1 local e auditoria npm das dependências de produção. Não faz deploy nem envia mensagens reais. O primeiro uso do Wrangler pode precisar de rede para preparar o runtime.
 
-**Limites conhecidos (não esconder):** as integrações Shopee e Telegram foram testadas com servidores simulados; a validação com credenciais reais é o primeiro passo após o deploy. Mercado Livre (links de afiliado) e WhatsApp não estão implementados; IA e RAG ficam para a próxima fase. O protótipo FastAPI em `api/` é legado, sem autenticação e **não deve ser exposto**.
+Verificações específicas:
+
+```sh
+npm test
+npm --prefix cloudflare run check
+npm --prefix cloudflare run test:e2e
+npm --prefix cloudflare run test:e2e:full
+```
+
+O E2E integrado requer o build do frontend. Seus valores de autenticação e criptografia são exclusivamente de teste. O teste preserva e restaura um eventual `cloudflare/.dev.vars` existente no encerramento normal.
+
+O smoke test real é separado: `node cloudflare/scripts/shopee-live.mjs --confirm-live`. Recebe JSON `{ "app_id": "...", "secret": "..." }` por stdin de um processo seguro, mantém credenciais e banco apenas em memória e emite relatório sem segredos. Não coloque valores reais no código, nos argumentos de comando ou em arquivos. Ele faz consultas reais e nunca envia mensagens. Validar a conexão não garante disponibilidade contínua da pesquisa.
+
+## Operação
+
+O navegador acessa o frontend protegido pelo Access. Requisições `/v1/*` chegam à API por service binding; a API verifica o JWT e o papel na organização. O cron descobre ofertas e despacha a fila. Credenciais de provedores são informadas na interface autenticada e cifradas no servidor; não coloque tokens no Git.
+
+Ao trocar o token Telegram, reverifique e habilite novamente os destinos. A pausa global bloqueia também mensagens de teste; requisições já emitidas ao provedor não podem ser desfeitas. Entrega incerta exige confirmação humana antes de reenviar.
+
+[Implantação](docs/DEPLOY.md) exige aprovação explícita. Nunca exponha o protótipo FastAPI sem autenticação.
+
+## Escopo futuro
+
+Mercado Livre e WhatsApp não estão integrados. IA/BYOK/Ollama, RAG, cliques e relatórios de comissões permanecem planejados. Exportação/exclusão de dados, testes de carga, recuperação de backup e revisão operacional também permanecem pendentes.
+
+## Documentação
+
+- [Contrato de desenvolvimento](AGENTS.md)
+- [Produto](docs/PRODUCT.md)
+- [Arquitetura](ARCHITECTURE.md)
+- [RAG](docs/RAG.md)
+- [Tarefas e histórico](task.md)
+- [Segurança](docs/SECURITY.md)
+- [Decisões](docs/DECISIONS.md)
+- [Auditoria de 15/11/2026](docs/AUDIT.md)

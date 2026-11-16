@@ -48,7 +48,7 @@ export async function listAudit(db, identity, org) {
 }
 export async function listMembers(db, identity, org) {
   await requireRole(db, identity, org, 'owner');
-  const members = (await db.prepare('SELECT u.email,m.role FROM memberships m JOIN users u ON u.id=m.user_id WHERE m.organization_id=? ORDER BY u.email').bind(org).all()).results;
+  const members = (await db.prepare('SELECT u.id AS user_id,u.email,m.role FROM memberships m JOIN users u ON u.id=m.user_id WHERE m.organization_id=? ORDER BY u.email').bind(org).all()).results;
   const invitations = (await db.prepare('SELECT id,email,role,expires_at,created_at FROM invitations WHERE organization_id=? AND accepted_at IS NULL ORDER BY created_at DESC').bind(org).all()).results;
   return { members, invitations };
 }
@@ -73,5 +73,21 @@ export async function revokeInvitation(db, identity, org, id) {
     auditIfChanged(db, org, identity.userId, 'invitation.revoked', 'invitation', id),
   ]);
   if (!r[0].meta.changes) fail('NOT_FOUND', 404);
+  return { revoked: true };
+}
+
+/** Revoga membros aceitos; proprietários exigem transferência de titularidade separada. */
+export async function revokeMember(db, identity, org, userId) {
+  await requireRole(db, identity, org, 'owner');
+  if (typeof userId !== 'string' || !userId || userId.length > 64) fail('NOT_FOUND', 404);
+  const member = await db.prepare('SELECT role FROM memberships WHERE organization_id=? AND user_id=?').bind(org, userId).first();
+  if (!member) fail('NOT_FOUND', 404);
+  if (member.role === 'owner' || userId === identity.userId) fail('OWNER_PROTECTED', 409);
+  const r = await db.batch([
+    db.prepare(`DELETE FROM memberships WHERE organization_id=? AND user_id=? AND role IN ('operator','viewer') AND ${OWNER}`).bind(org, userId, identity.userId, org),
+    auditIfChanged(db, org, identity.userId, 'membership.revoked', 'user', userId),
+    db.prepare('DELETE FROM invitations WHERE organization_id=? AND email=(SELECT email FROM users WHERE id=?) AND accepted_at IS NULL AND changes()>0').bind(org, userId),
+  ]);
+  if (!r[0].meta.changes) fail('CONFLICT', 409);
   return { revoked: true };
 }

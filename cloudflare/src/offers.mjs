@@ -47,12 +47,14 @@ export async function searchOffers(env, deps, identity, org, input) {
   const i = input || {};
   if (i.marketplace === 'mercado_livre') fail('UNSUPPORTED', 501, { reason: 'Mercado Livre: geração de link afiliado sem API oficial validada.' });
   if (i.marketplace !== 'shopee') fail('INVALID_QUERY', 400);
+  const mode = i.mode === undefined ? 'search' : i.mode;
+  if (!['search', 'catalog'].includes(mode)) fail('INVALID_QUERY', 400);
   const keyword = [i.niche, i.keywords].filter((s) => typeof s === 'string').join(' ').trim();
   const limit = i.limit === undefined ? 20 : i.limit, page = i.page === undefined ? 1 : i.page;
-  if (keyword.length < 2 || keyword.length > 150 || !Number.isInteger(limit) || limit < 1 || limit > 30 || !Number.isInteger(page) || page < 1 || page > 50) fail('INVALID_QUERY', 400);
-  const found = await runShopeeSearch(env, deps, org, { keyword, limit, page });
+  if ((mode === 'search' ? keyword.length < 2 || keyword.length > 150 : keyword.length !== 0) || !Number.isInteger(limit) || limit < 1 || limit > 30 || !Number.isInteger(page) || page < 1 || page > 50) fail('INVALID_QUERY', 400);
+  const found = await runShopeeSearch(env, deps, org, { keyword: mode === 'catalog' ? null : keyword, limit, page });
   await env.DB.batch([auditNow(env.DB, org, identity.userId, 'offers.searched', 'marketplace', 'shopee')]);
-  return { ...found, items: rankOffers(found.items) };
+  return { ...found, mode, items: rankOffers(found.items) };
 }
 export async function listOffers(db, identity, org) {
   await requireRole(db, identity, org);

@@ -1,5 +1,6 @@
 node_modules/
 .wrangler/
+.release/
 .dev.vars
 .env
 .venv/

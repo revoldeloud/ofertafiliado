@@ -1,6 +1,7 @@
 const APP_HTML = __APP_HTML__;
 const APP_JS = __APP_JS__;
 const APP_CSS = __APP_CSS__;
+const APP_ICON = __APP_ICON__;
 const common = {
   'x-content-type-options': 'nosniff',
   'referrer-policy': 'no-referrer',
@@ -9,7 +10,7 @@ const common = {
   'content-security-policy': "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
 };
 const json = (body, status) => Response.json(body, { status, headers: common });
-const ASSETS = { '/': [APP_HTML, 'text/html'], '/app.js': [APP_JS, 'application/javascript'], '/app.css': [APP_CSS, 'text/css'] };
+const ASSETS = { '/': [APP_HTML, 'text/html'], '/app.js': [APP_JS, 'application/javascript'], '/app.css': [APP_CSS, 'text/css'], '/favicon.svg': [APP_ICON, 'image/svg+xml'] };
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
 
 export default {
@@ -26,6 +27,7 @@ export default {
       return new Response(res.body, { status: res.status, headers });
     }
     if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405, headers: common });
+    if (url.pathname === '/favicon.ico') return new Response(null, { status: 308, headers: { ...common, location: '/favicon.svg' } });
     if (url.pathname === '/health') return json({ service: 'ofertafiliado', status: 'ok', stage: 'app' }, 200);
     const asset = ASSETS[url.pathname];
     if (!asset) return new Response('Not found', { status: 404, headers: common });

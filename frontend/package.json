@@ -4,7 +4,7 @@
   "description": "",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "build": "tsc --noEmit && esbuild src/main.tsx --bundle --minify --jsx=automatic --define:process.env.NODE_ENV='\"production\"' --outfile=dist/app.js && tailwindcss -i styles.css -o dist/app.css --minify && python3 build_worker.py",
+    "build": "node build.mjs",
     "test": "node --test tests/*.test.mjs"
   },
   "keywords": [],

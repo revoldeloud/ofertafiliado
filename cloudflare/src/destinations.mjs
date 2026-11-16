@@ -1,9 +1,9 @@
 import { fail, isUniqueViolation, DomainError } from './errors.mjs';
-import { requireRole, OWNER } from './guards.mjs';
+import { requireRole, OWNER, WRITER } from './guards.mjs';
 import { auditIfChanged, auditNow } from './audit.mjs';
 import { getCredentials } from './connections.mjs';
 import { verifyDestination, sendMessage, TelegramError } from './adapters/telegram.mjs';
-import { ts } from './time.mjs';
+import { ts, addMs, DAY } from './time.mjs';
 
 const fields = 'id,channel,external_id,title,verified_at,enabled,min_interval_minutes,daily_limit,last_error,created_at';
 const getOne = (db, org, id) => db.prepare(`SELECT ${fields} FROM destinations WHERE organization_id=? AND id=?`).bind(org, id).first();
@@ -38,10 +38,10 @@ export async function reverifyDestination(env, deps, identity, org, id) {
   const { bot_token } = await getCredentials(env, org, 'telegram');
   try {
     await verifyDestination(env, deps, bot_token, d.external_id);
-    await env.DB.batch([env.DB.prepare('UPDATE destinations SET verified_at=?,last_error=NULL WHERE organization_id=? AND id=?').bind(ts(deps.now()), org, id), auditIfChanged(env.DB, org, identity.userId, 'destination.reverified', 'destination', id)]);
+    await env.DB.batch([env.DB.prepare(`UPDATE destinations SET verified_at=?,last_error=NULL WHERE organization_id=? AND id=? AND ${OWNER}`).bind(ts(deps.now()), org, id, identity.userId, org), auditIfChanged(env.DB, org, identity.userId, 'destination.reverified', 'destination', id)]);
   } catch (e) {
     const code = String((e && e.code) || 'PROVIDER_FAILURE').slice(0, 60);
-    await env.DB.batch([env.DB.prepare('UPDATE destinations SET enabled=0,verified_at=NULL,last_error=? WHERE organization_id=? AND id=?').bind(code, org, id), auditIfChanged(env.DB, org, identity.userId, 'destination.verification_failed', 'destination', id)]);
+    await env.DB.batch([env.DB.prepare(`UPDATE destinations SET enabled=0,verified_at=NULL,last_error=? WHERE organization_id=? AND id=? AND ${OWNER}`).bind(code, org, id, identity.userId, org), auditIfChanged(env.DB, org, identity.userId, 'destination.verification_failed', 'destination', id)]);
   }
   return getOne(env.DB, org, id);
 }
@@ -65,9 +65,27 @@ export async function testDestination(env, deps, identity, org, id) {
   const d = await getOne(env.DB, org, id);
   if (!d) fail('NOT_FOUND', 404);
   if (!d.verified_at) fail('DESTINATION_NOT_VERIFIED', 409);
+  const settings = await env.DB.prepare('SELECT publishing_enabled FROM organizations WHERE id=?').bind(org).first();
+  if (!settings?.publishing_enabled) fail('PUBLISHING_PAUSED', 409);
   const { bot_token } = await getCredentials(env, org, 'telegram');
+  const now = ts(deps.now()), since = ts(addMs(deps.now(), -DAY));
+  // Reserva auditada atomicamente: testes e jobs disputam o mesmo intervalo/quota.
+  const claim = await env.DB.prepare(`INSERT INTO audit_events(id,organization_id,actor_id,action,resource_type,resource_id,created_at)
+    SELECT ?,?,?, 'destination.test_claimed','destination',d.id,? FROM destinations d
+    JOIN organizations o ON o.id=d.organization_id AND o.publishing_enabled=1
+    WHERE d.id=? AND d.organization_id=? AND d.verified_at IS NOT NULL AND ${WRITER}
+    AND EXISTS (SELECT 1 FROM connections k WHERE k.organization_id=d.organization_id AND k.provider='telegram' AND k.status='verified')
+    AND NOT EXISTS (SELECT 1 FROM publication_jobs p WHERE p.destination_id=d.id AND (p.status='running' OR (p.status='sent' AND p.sent_at>datetime(?,'-'||d.min_interval_minutes||' minutes'))))
+    AND NOT EXISTS (SELECT 1 FROM audit_events a WHERE a.organization_id=d.organization_id AND a.resource_type='destination' AND a.resource_id=d.id AND a.action IN ('destination.test_claimed','destination.test_sent') AND a.created_at>datetime(?,'-'||d.min_interval_minutes||' minutes'))
+    AND ((SELECT count(*) FROM publication_jobs p WHERE p.destination_id=d.id AND p.status='sent' AND p.sent_at>?)
+      + (SELECT count(*) FROM audit_events a WHERE a.organization_id=d.organization_id AND a.resource_type='destination' AND a.resource_id=d.id AND a.action='destination.test_claimed' AND a.created_at>?)) < d.daily_limit`)
+    .bind(crypto.randomUUID(), org, identity.userId, now, id, org, identity.userId, org, now, now, since, since).run();
+  if (!claim.meta.changes) {
+    await requireRole(env.DB, identity, org, 'write');
+    fail('DESTINATION_TEST_BLOCKED', 429);
+  }
   try { await sendMessage(env, deps, bot_token, d.external_id, '✅ Teste de conexão do OfertaFiliado. Nenhuma ação necessária.'); }
   catch (e) { await env.DB.batch([auditNow(env.DB, org, identity.userId, 'destination.test_failed', 'destination', id)]); throw asDomain(e); }
-  await env.DB.batch([auditNow(env.DB, org, identity.userId, 'destination.test_sent', 'destination', id)]);
+  await env.DB.prepare("INSERT INTO audit_events(id,organization_id,actor_id,action,resource_type,resource_id,created_at) VALUES(?,?,?,'destination.test_sent','destination',?,?)").bind(crypto.randomUUID(), org, identity.userId, id, ts(deps.now())).run();
   return { sent: true };
 }

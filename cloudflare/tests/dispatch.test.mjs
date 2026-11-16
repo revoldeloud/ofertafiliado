@@ -15,6 +15,28 @@ async function queued(c, s, i = 0, approve = true) {
 const row = (c, id) => c.db.raw.prepare('SELECT * FROM publication_jobs WHERE id=?').get(id);
 const attempts = (c) => c.db.raw.prepare('SELECT status,error_code FROM publication_attempts ORDER BY rowid').all().map((r) => `${r.status}${r.error_code ? ':' + r.error_code : ''}`);
 
+test('testes de destino e fila compartilham intervalo e quota', async () => {
+  const c = makeCtx(), s = await setup(c), j = await queued(c, s);
+  const { testDestination, updateDestination } = await import('../src/destinations.mjs');
+  await updateDestination(c.db, c.alice, 'a', s.destination.id, { daily_limit: 1 });
+  await testDestination(c.env, c.deps, c.alice, 'a', s.destination.id);
+  assert.equal(await dispatchJob(c.env, c.deps, j.id), 'deferred');
+  c.advance(3600_000);
+  assert.equal(await dispatchJob(c.env, c.deps, j.id), 'deferred');
+  assert.equal(c.world.telegram.sent.length, 1);
+});
+
+test('envio de job bloqueia teste; corrida teste/job não produz dois envios', async () => {
+  const { testDestination } = await import('../src/destinations.mjs');
+  const c = makeCtx(), s = await setup(c), j = await queued(c, s);
+  assert.equal(await dispatchJob(c.env, c.deps, j.id), 'sent');
+  await assert.rejects(testDestination(c.env, c.deps, c.alice, 'a', s.destination.id), (e) => e.code === 'DESTINATION_TEST_BLOCKED');
+  assert.equal(c.world.telegram.sent.length, 1);
+  const c2 = makeCtx(), s2 = await setup(c2), j2 = await queued(c2, s2);
+  await Promise.allSettled([testDestination(c2.env, c2.deps, c2.alice, 'a', s2.destination.id), dispatchJob(c2.env, c2.deps, j2.id)]);
+  assert.equal(c2.world.telegram.sent.length, 1);
+});
+
 test('envio com foto: mensagem aprovada é a enviada; registra tentativa, message_id e auditoria', async () => {
   const c = makeCtx(), s = await setup(c), j = await queued(c, s);
   assert.equal(await dispatchJob(c.env, c.deps, j.id), 'sent');

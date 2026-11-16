@@ -1,5 +1,29 @@
 # DECISIONS.md — Registro de decisões arquiteturais
 
+## ADR — 2026-11-15 — Credenciais coladas e atualização revisável
+
+A captura de produção demonstra a interface anterior, com confirmação de reverificação apesar de conexão com erro. A consulta de leitura confirmou `PROVIDER_FAILURE`; o corpo da resposta 400 não foi fornecido, portanto sua causa permanece não confirmada. Normalizar somente espaços externos de App ID/Secret/token, preservando a rejeição de entradas vazias e espaços internos. Nunca registrar valores em erros/logs. Adicionar favicon SVG servido localmente e redirecionar o caminho legado `.ico` para ele.
+
+Empacotar API e frontend por dry run e registrar versões atuais/escopo antes de pedir autorização de deploy. Nenhuma migração, mudança de credenciais ou publicação de mensagens faz parte dessa atualização. Ver `docs/RELEASE_2026-11-15.md`.
+
+## ADR — 2026-11-15 — Shopee real, catálogo explícito e acessos revogáveis
+
+**Evidência:** testes autorizados confirmaram `productOfferV2` com dados reais, imagens em `cf.shopee.com.br`, links em `s.shopee.com.br`, valores decimais como texto e paginação. A pesquisa foi intermitente: keyword funcionou em uma execução, mas retornou `10000: System Error` em outra, inclusive no último teste. A causa externa não foi determinada.
+
+**Decisão:** verificar credenciais por consulta mínima sem keyword; oferecer catálogo sem filtros como opção explícita, sem fallback silencioso das campanhas; distinguir erro de sistema Shopee de lista vazia e de autorização; rejeitar respostas incompatíveis e redirecionamentos. Homologação feita pela aplicação local com SQLite em memória, não pela implantação remota. Credenciais fornecidas pelo usuário transitam apenas por memória/stdin e HTTPS ao endpoint oficial. Evidência sanitizada em `docs/evidence/shopee-live-2026-11-15.json`.
+
+**Segurança:** remoção de membros aceitos é transacional, restrita ao proprietário, auditada e não permite remover proprietários. Convites ainda pendentes do membro removido são revogados na mesma transação. Mensagens de teste reservam um evento de auditoria atomicamente; a fila e os testes verificam as reservas e compartilham intervalo/quota. Reserva com falha também consome quota, preferindo evitar excesso de envios. Nenhuma migração ou ação remota foi necessária.
+
+**Runtime:** o E2E workerd detectou que `redirect: 'error'` não é suportado pelo Workers. O conector usa `manual` e rejeita respostas 3xx sem reenviar autorização. Referência: [Request — Cloudflare Workers](https://developers.cloudflare.com/workers/runtime-apis/request/). A versão final foi novamente exercitada com a Shopee real e deve passar pelos E2E locais.
+
+## ADR — 2026-11-15 — Verificação portátil e endurecimento da publicação
+
+**Contexto:** a revisão encontrou testes quebrados em Windows, verificações dependentes de Bash/Python, duplicação concorrente entre campanhas e confirmações incorretas de credenciais na interface.
+
+**Decisão:** usar Node.js para build e verificação local; converter URLs de arquivo com `fileURLToPath`; invocar a CLI JavaScript do Wrangler; preservar configurações locais e encerrar somente processos iniciados pelo teste. Revalidar duplicidade no próprio INSERT, respeitar a pausa global nos testes de envio, invalidar destinos quando o token mudar e verificar o papel no SQL da reverificação. A rotação de criptografia usa compare-and-set para não sobrescrever alterações concorrentes. JSON é limitado em bytes durante a leitura; CSRF compara a origem completa. A interface só confirma conexão verificada quando a API retorna sucesso de verificação.
+
+**Consequência:** token Telegram salvo novamente exige reverificar e habilitar destinos. Requisições já enviadas não podem ser desfeitas. A entrega permanece local/sandbox; produção e funcionalidades de roadmap exigem evidências próprias. Nenhuma migração ou implantação remota foi feita nesta revisão. Pendências consolidadas em `docs/AUDIT.md`.
+
 ## ADR-001 — Arquitetura modular com adaptadores (proposta)
 **Contexto:** integrações têm capacidades e políticas diferentes. **Decisão:** separar marketplace, link de afiliado, canal e LLM em interfaces independentes. **Consequência:** mais código inicial, menos acoplamento.
 

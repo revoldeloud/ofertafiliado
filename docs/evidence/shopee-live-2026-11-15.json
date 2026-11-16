@@ -1,0 +1,103 @@
+﻿{
+    "scope":  "AplicaÃ§Ã£o local com Shopee real, conta autorizada; sem deploy ou publicaÃ§Ã£o",
+    "last_tested_at":  "2026-11-15T23:54:21.031Z",
+    "result":  "catalog_validated_keyword_search_intermittent",
+    "initial_diagnostics":  {
+                                "keyword_errors_before_success":  [
+                                                                      {
+                                                                          "status":  200,
+                                                                          "errors":  [
+                                                                                         {
+                                                                                             "code":  10000,
+                                                                                             "message":  "error [10000]: System Error"
+                                                                                         }
+                                                                                     ]
+                                                                      },
+                                                                      {
+                                                                          "status":  200,
+                                                                          "errors":  [
+                                                                                         {
+                                                                                             "code":  10000,
+                                                                                             "message":  "error [10000]: System Error"
+                                                                                         }
+                                                                                     ]
+                                                                      },
+                                                                      {
+                                                                          "status":  200,
+                                                                          "errors":  [
+                                                                                         {
+                                                                                             "code":  10000,
+                                                                                             "message":  "error [10000]: System Error"
+                                                                                         }
+                                                                                     ]
+                                                                      }
+                                                                  ],
+                                "note":  "Consultas keyword falharam inicialmente com cÃ³digo 10000 e voltaram a responder no smoke test, sem causa confirmada."
+                            },
+    "runs":  [
+                 {
+                     "tested_at":  "2026-11-15T23:49:27.687Z",
+                     "scope":  "AplicaÃ§Ã£o local com Shopee real; sem deploy ou publicaÃ§Ã£o",
+                     "endpoint":  "https://open-api.affiliate.shopee.com.br/graphql",
+                     "requests":  [
+                                      {
+                                          "http_status":  200,
+                                          "latency_ms":  836
+                                      },
+                                      {
+                                          "http_status":  200,
+                                          "latency_ms":  568
+                                      },
+                                      {
+                                          "http_status":  200,
+                                          "latency_ms":  416
+                                      },
+                                      {
+                                          "http_status":  200,
+                                          "latency_ms":  4211
+                                      }
+                                  ],
+                     "catalog_pages_validated":  2,
+                     "catalog_items_validated":  4,
+                     "keyword_search":  {
+                                            "status":  200,
+                                            "code":  null,
+                                            "provider_code":  null,
+                                            "items":  2
+                                        },
+                     "result":  "catalog_and_keyword_search_validated"
+                 },
+                 {
+                     "tested_at":  "2026-11-15T23:54:21.031Z",
+                     "scope":  "AplicaÃ§Ã£o local com Shopee real; sem deploy ou publicaÃ§Ã£o",
+                     "endpoint":  "https://open-api.affiliate.shopee.com.br/graphql",
+                     "requests":  [
+                                      {
+                                          "http_status":  200,
+                                          "latency_ms":  916
+                                      },
+                                      {
+                                          "http_status":  200,
+                                          "latency_ms":  484
+                                      },
+                                      {
+                                          "http_status":  200,
+                                          "latency_ms":  499
+                                      },
+                                      {
+                                          "http_status":  200,
+                                          "latency_ms":  225
+                                      }
+                                  ],
+                     "catalog_pages_validated":  2,
+                     "catalog_items_validated":  4,
+                     "keyword_search":  {
+                                            "status":  502,
+                                            "code":  "SHOPEE_SYSTEM_ERROR",
+                                            "provider_code":  "10000",
+                                            "items":  null
+                                        },
+                     "result":  "catalog_validated_keyword_search_blocked_by_provider"
+                 }
+             ]
+}

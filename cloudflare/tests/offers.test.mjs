@@ -5,6 +5,19 @@ import { saveConnection } from '../src/connections.mjs';
 import { makeCtx, count, reject, node, SHOPEE } from './helpers.mjs';
 
 const ready = async (c) => { await saveConnection(c.env, c.deps, c.alice, 'a', 'shopee', { app_id: SHOPEE.appId, secret: SHOPEE.secret }); };
+
+test('catálogo é opt-in, paginado e não aceita filtros silenciosamente ignorados', async () => {
+  const c = makeCtx(); await ready(c); c.world.shopee.nodes = [node(1)];
+  assert.equal(JSON.parse(c.world.shopee.calls[0].body).query.includes('keyword:'), false);
+  const result = await searchOffers(c.env, c.deps, c.alice, 'a', { marketplace: 'shopee', mode: 'catalog', page: 2, limit: 3 });
+  assert.equal(result.items.length, 1);
+  assert.equal(result.mode, 'catalog');
+  const query = JSON.parse(c.world.shopee.calls.at(-1).body).query;
+  assert.ok(!query.includes('keyword:'));
+  assert.match(query, /page: 2, limit: 3/);
+  await reject(searchOffers(c.env, c.deps, c.alice, 'a', { marketplace: 'shopee', mode: 'catalog', keywords: 'panela' }), 'INVALID_QUERY');
+  await reject(searchOffers(c.env, c.deps, c.alice, 'a', { marketplace: 'shopee', mode: 'invalid', keywords: 'panela' }), 'INVALID_QUERY');
+});
 test('busca real persiste ofertas com origem/horário e faz upsert sem duplicar', async () => {
   const c = makeCtx(); await ready(c);
   c.world.shopee.nodes = [node(1), node(2, { priceDiscountRate: 40 })];

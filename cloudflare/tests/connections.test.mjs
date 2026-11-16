@@ -5,6 +5,39 @@ import { addDestination, updateDestination, testDestination, reverifyDestination
 import { makeCtx, count, reject, TOKEN, SHOPEE } from './helpers.mjs';
 
 const shopee = { app_id: SHOPEE.appId, secret: SHOPEE.secret }, tg = { bot_token: TOKEN };
+
+test('credenciais coladas normalizam apenas espaços externos', async () => {
+  const { env, deps, alice } = makeCtx();
+  assert.equal((await saveConnection(env, deps, alice, 'a', 'shopee', { app_id: ` \t${SHOPEE.appId}\n`, secret: `\r\n${SHOPEE.secret} ` })).status, 'verified');
+  assert.deepEqual(await getCredentials(env, 'a', 'shopee'), shopee);
+  assert.equal((await saveConnection(env, deps, alice, 'a', 'telegram', { bot_token: ` ${TOKEN}\n` })).status, 'verified');
+  assert.deepEqual(await getCredentials(env, 'a', 'telegram'), tg);
+  await reject(saveConnection(env, deps, alice, 'a', 'shopee', { app_id: SHOPEE.appId, secret: 'segredo com espacos' }), 'INVALID_CREDENTIALS');
+  await reject(saveConnection(env, deps, alice, 'a', 'shopee', { app_id: ' \n', secret: SHOPEE.secret }), 'INVALID_CREDENTIALS');
+});
+
+test('pausa global bloqueia também mensagens de teste do destino', async () => {
+  const { env, deps, alice, world } = makeCtx();
+  await saveConnection(env, deps, alice, 'a', 'telegram', tg);
+  const d = await addDestination(env, deps, alice, 'a', { channel: 'telegram', chat: '@canalofertas' });
+  env.DB.raw.exec("UPDATE organizations SET publishing_enabled=0 WHERE id='a'");
+  await reject(testDestination(env, deps, alice, 'a', d.id), 'PUBLISHING_PAUSED');
+  assert.equal(world.telegram.sent.length, 0);
+});
+
+test('teste de destino tem reserva atômica e quota diária', async () => {
+  const { env, deps, alice, world, advance } = makeCtx();
+  await saveConnection(env, deps, alice, 'a', 'telegram', tg);
+  const d = await addDestination(env, deps, alice, 'a', { channel: 'telegram', chat: '@canalofertas' });
+  await updateDestination(env.DB, alice, 'a', d.id, { daily_limit: 1 });
+  const results = await Promise.allSettled(Array.from({ length: 3 }, () => testDestination(env, deps, alice, 'a', d.id)));
+  assert.equal(results.filter((r) => r.status === 'fulfilled').length, 1);
+  assert.equal(world.telegram.sent.length, 1);
+  advance(3600_000);
+  await reject(testDestination(env, deps, alice, 'a', d.id), 'DESTINATION_TEST_BLOCKED');
+  advance(24 * 3600_000);
+  assert.deepEqual(await testDestination(env, deps, alice, 'a', d.id), { sent: true });
+});
 test('credenciais ficam cifradas em repouso e nunca voltam pela API', async () => {
   const { env, deps, alice, world } = makeCtx(); world.shopee.nodes = [];
   const r = await saveConnection(env, deps, alice, 'a', 'telegram', tg);
@@ -85,4 +118,34 @@ test('excluir conexão do Telegram desabilita destinos', async () => {
   await deleteConnection(env, alice, 'a', 'telegram');
   assert.equal(count(env.DB, 'destinations', 'enabled=1'), 0); assert.equal(count(env.DB, 'connections'), 0);
   await reject(deleteConnection(env, alice, 'a', 'telegram'), 'NOT_FOUND');
+});
+
+test('trocar token invalida autorização dos destinos até reverificação explícita', async () => {
+  const { env, deps, alice } = makeCtx();
+  await saveConnection(env, deps, alice, 'a', 'telegram', tg);
+  const d = await addDestination(env, deps, alice, 'a', { channel: 'telegram', chat: '@canalofertas' });
+  await updateDestination(env.DB, alice, 'a', d.id, { enabled: true });
+  await saveConnection(env, deps, alice, 'a', 'telegram', tg);
+  const after = (await listDestinations(env.DB, alice, 'a'))[0];
+  assert.equal(after.enabled, 0);
+  assert.equal(after.verified_at, null);
+  await reject(updateDestination(env.DB, alice, 'a', d.id, { enabled: true }), 'DESTINATION_NOT_VERIFIED');
+  await reverifyDestination(env, deps, alice, 'a', d.id);
+  assert.equal((await updateDestination(env.DB, alice, 'a', d.id, { enabled: true })).enabled, 1);
+});
+
+test('reverificação não grava após revogação concorrente do proprietário', async () => {
+  const { env, deps, alice, advance } = makeCtx();
+  await saveConnection(env, deps, alice, 'a', 'telegram', tg);
+  const d = await addDestination(env, deps, alice, 'a', { channel: 'telegram', chat: '@canalofertas' });
+  const before = count(env.DB, 'audit_events');
+  advance(60_000);
+  const batch = env.DB.batch;
+  env.DB.batch = async (statements) => {
+    env.DB.raw.exec("UPDATE memberships SET role='viewer' WHERE user_id='alice' AND organization_id='a'");
+    return batch(statements);
+  };
+  await reverifyDestination(env, deps, alice, 'a', d.id);
+  assert.equal(count(env.DB, 'audit_events'), before);
+  assert.equal(env.DB.raw.prepare('SELECT verified_at FROM destinations WHERE id=?').get(d.id).verified_at, d.verified_at);
 });

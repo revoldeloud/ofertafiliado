@@ -32,6 +32,96 @@ async function boot(handler) {
 const me = (role = 'owner') => ({ user: { id: 'u1', email: 'dono@example.test' }, memberships: [{ organization_id: 'o1', organization_name: 'Minha Org', role, publishing_enabled: 1 }] });
 const overview = { organization: { id: 'o1', name: 'Minha Org', publishing_enabled: 1 }, role: 'owner', campaigns: { draft: 1, active: 0, paused: 0 }, offers: 3, destinations: { total: 1, enabled: 1 }, jobs: { pending_approval: 2, sent: 5 }, sent_last_7d: 5, connections: [{ provider: 'shopee', status: 'verified' }] };
 
+test('Shopee remove espaços externos e não confirma reverificação que falhou', async () => {
+  let saved = false;
+  const ui = await boot((m, p) => {
+    if (p === '/v1/me') return [200, me()];
+    if (p.endsWith('/connections')) return [200, { items: saved ? [{ provider: 'shopee', status: 'verified' }] : [] }];
+    if (p.endsWith('/connections/shopee') && m === 'PUT') { saved = true; return [200, { status: 'verified' }]; }
+    if (p.endsWith('/connections/shopee/verify')) return [200, { status: 'error', last_error: 'SHOPEE_SYSTEM_ERROR' }];
+    return [404, {}];
+  });
+  await ui.click('Marketplaces');
+  const app = await ui.waitFor(() => ui.byLabel('App ID'), 'formulário Shopee');
+  ui.type(app, ' app12345 '); ui.type(ui.byLabel('Secret'), ' test-secret ');
+  await ui.click('Salvar e verificar');
+  await ui.waitFor(() => ui.text().includes('Credenciais salvas e verificadas'), 'salvo');
+  assert.deepEqual(ui.calls.find((c) => c.method === 'PUT').body, { app_id: 'app12345', secret: 'test-secret' });
+  await ui.click('Reverificar');
+  await ui.waitFor(() => ui.text().includes('A Shopee retornou erro interno'), 'erro de verificação');
+  assert.ok(!ui.text().includes('Verificação concluída'));
+  assert.ok(!ui.text().includes('Credenciais salvas e verificadas'));
+});
+
+test('Shopee exibe erro HTTP 400 sem confirmação de sucesso', async () => {
+  const ui = await boot((m, p) => {
+    if (p === '/v1/me') return [200, me()];
+    if (p.endsWith('/connections')) return [200, { items: [] }];
+    if (p.endsWith('/connections/shopee')) return [400, { code: 'INVALID_CREDENTIALS' }];
+    return [404, {}];
+  });
+  await ui.click('Marketplaces');
+  ui.type(await ui.waitFor(() => ui.byLabel('App ID'), 'App ID'), 'app12345');
+  ui.type(ui.byLabel('Secret'), 'test-secret');
+  await ui.click('Salvar e verificar');
+  await ui.waitFor(() => ui.text().includes('Credenciais em formato inválido'), 'erro de formato');
+  assert.ok(!ui.text().includes('Credenciais salvas e verificadas'));
+});
+
+test('catálogo é explícito, não envia filtros e permite próxima página', async () => {
+  const ui = await boot((m, p, b) => {
+    if (p === '/v1/me') return [200, me()];
+    if (p.endsWith('/offers')) return [200, { items: [] }];
+    if (p.endsWith('/offers/search')) return [200, { items: [], hasNextPage: b.page === 1 }];
+    return [404, {}];
+  });
+  await ui.click('Ofertas');
+  const mode = await ui.waitFor(() => ui.byLabel('Modo de consulta'), 'modo');
+  ui.type(mode, 'catalog');
+  await ui.waitFor(() => ui.byLabel('Nicho').disabled, 'filtros desabilitados');
+  await ui.click('Buscar ofertas');
+  await ui.waitFor(() => ui.btn('Próxima') && !ui.btn('Próxima').disabled, 'paginação');
+  await ui.click('Próxima');
+  await ui.waitFor(() => ui.text().includes('Página 2'), 'segunda página');
+  const searches = ui.calls.filter((c) => c.path.endsWith('/offers/search'));
+  assert.deepEqual(searches.map((c) => c.body.page), [1, 2]);
+  assert.ok(searches.every((c) => c.body.mode === 'catalog' && c.body.keywords === undefined && c.body.niche === undefined));
+});
+
+test('configurações removem membro aceito sem oferecer remoção do proprietário', async () => {
+  let members = [{ user_id: 'u1', email: 'dono@example.test', role: 'owner' }, { user_id: 'u2', email: 'operador@example.test', role: 'operator' }];
+  const ui = await boot((m, p) => {
+    if (p === '/v1/me') return [200, me()];
+    if (p.endsWith('/overview')) return [200, overview];
+    if (p.endsWith('/members') && m === 'GET') return [200, { members, invitations: [] }];
+    if (p.endsWith('/audit-events')) return [200, { items: [] }];
+    if (p.endsWith('/members/u2') && m === 'DELETE') { members = members.filter((m) => m.user_id !== 'u2'); return [200, { revoked: true }]; }
+    return [404, {}];
+  });
+  await ui.click('Configurações');
+  await ui.waitFor(() => ui.text().includes('operador@example.test'), 'membro');
+  assert.equal(ui.btn('Remover acesso de dono@example.test'), undefined);
+  await ui.click('Remover acesso de operador@example.test');
+  await ui.waitFor(() => !ui.text().includes('operador@example.test'), 'acesso removido');
+  assert.ok(ui.calls.some((c) => c.method === 'DELETE' && c.path.endsWith('/members/u2')));
+});
+
+test('credencial recusada não exibe confirmação de conexão verificada', async () => {
+  const ui = await boot((m, p) => {
+    if (p === '/v1/me') return [200, me()];
+    if (p.endsWith('/connections') || p.endsWith('/destinations')) return [200, { items: [] }];
+    if (p.endsWith('/connections/telegram')) return [200, { status: 'error', last_error: 'PROVIDER_UNAUTHORIZED' }];
+    return [404, {}];
+  });
+  await ui.click('Canais');
+  const input = await ui.waitFor(() => ui.byLabel('Token do bot'), 'campo');
+  ui.type(input, '999999999:' + 'Z'.repeat(35));
+  await ui.click('Salvar e verificar');
+  await ui.waitFor(() => ui.text().includes('O provedor recusou as credenciais'), 'erro');
+  assert.ok(!ui.text().includes('Token salvo e verificado'));
+  assert.equal(ui.byLabel('Token do bot').value, '');
+});
+
 test('carrega a visão geral com dados reais da API e envia o cabeçalho anti-CSRF', async () => {
   const ui = await boot((m, p) => (p === '/v1/me' ? [200, me()] : p.endsWith('/overview') ? [200, overview] : [404, {}]));
   await ui.waitFor(() => ui.text().includes('Sua operação, em um só lugar') && ui.text().includes('Minha Org'), 'overview');

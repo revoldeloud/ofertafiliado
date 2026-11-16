@@ -1,4 +1,7 @@
 const M: Record<string, string> = {
+  DESTINATION_TEST_BLOCKED: 'Teste bloqueado pelo intervalo, quota diária, envio em andamento ou conexão indisponível. Aguarde e verifique o destino.',
+  OWNER_PROTECTED: 'O acesso do proprietário não pode ser removido por esta ação.',
+  SHOPEE_SYSTEM_ERROR: 'A Shopee retornou erro interno (10000). Tente novamente mais tarde ou consulte o catálogo sem filtros. A busca solicitada não foi substituída.',
   UNAUTHORIZED: 'Sessão inválida. Entre novamente.', NOT_PROVISIONED: 'Seu e-mail ainda não tem acesso. Peça um convite ao proprietário.',
   FORBIDDEN: 'Seu papel não permite esta ação.', NOT_FOUND: 'Item não encontrado.', CSRF_BLOCKED: 'Requisição bloqueada por segurança. Recarregue a página.',
   INVALID_CAMPAIGN: 'Dados da campanha inválidos (revise nome, intervalo ≥ 15 min e faixa de preço).', INVALID_DESTINATION: 'Destino inválido. Use @canal ou o ID numérico do chat.',
@@ -7,7 +10,9 @@ const M: Record<string, string> = {
   RATE_LIMITED: 'Limite de requisições do provedor atingido. Tente mais tarde.', UNSUPPORTED: 'Recurso não suportado oficialmente nesta versão.',
   DESTINATION_NO_PERMISSION: 'O bot precisa ser administrador com permissão de postar.', DESTINATION_TYPE_UNSUPPORTED: 'Use um canal ou grupo (não conversas privadas).',
   DESTINATION_EXISTS: 'Este destino já está cadastrado.', DESTINATION_NOT_VERIFIED: 'Destino ainda não verificado.', DESTINATION_DISABLED: 'O destino está desativado.', DESTINATION_NOT_READY: 'A campanha precisa de um destino verificado e habilitado.',
+  CONNECTION_CHANGED: 'Token alterado. Reverifique e habilite este destino.', CONNECTION_DELETED: 'Conexão removida. Conecte o bot novamente.',
   CONNECTION_NOT_READY: 'Verifique a conexão Shopee antes de ativar.', UNSUPPORTED_MARKETPLACE: 'Somente Shopee pode ser ativada nesta versão.',
+  PUBLISHING_PAUSED: 'As publicações estão pausadas. O proprietário precisa retomar antes do teste.',
   CAMPAIGN_PAUSED: 'A campanha está pausada.', DUPLICATE: 'Esta oferta já foi enfileirada ou enviada para este destino recentemente.', LINK_NOT_VERIFIED: 'Link de afiliado não verificado pela fonte; não pode ser publicado.',
   OFFER_STALE: 'Oferta desatualizada (mais de 24 h). Busque novamente.', CONFIRMATION_REQUIRED: 'A entrega anterior é incerta. Confirme o risco de duplicidade para reprocessar.',
   INVALID_SCHEDULE: 'Data de agendamento inválida.', INVITATION_EXISTS: 'Já existe um convite em aberto para este e-mail.', INVALID_INVITATION: 'Convite inválido.',

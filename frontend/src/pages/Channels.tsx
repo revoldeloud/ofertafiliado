@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Connection, Ctx, Destination } from '../types';
-import { api } from '../api';
+import { api, ApiError } from '../api';
 import { useResource } from '../hooks';
 import { Heading, Card, Btn, Empty, Field, Notice, Badge, inputClass, useAction } from '../ui';
 import { errorText, fmtDate } from '../messages';
@@ -12,14 +12,14 @@ export default function Channels({ ctx }: { ctx: Ctx }) {
   const act = useAction();
   const tg = conns.data?.items.find((c) => c.provider === 'telegram');
   const reloadAll = () => { conns.reload(); dests.reload(); };
-  const run = (fn: () => Promise<unknown>, msg = '') => act.run(async () => { await fn(); setOk(msg); reloadAll(); });
+  const run = (fn: () => Promise<unknown>, msg = '') => act.run(async () => { setOk(''); const result = await fn() as { status?: string; last_error?: string } | undefined; reloadAll(); if (result?.status === 'error') throw new ApiError(result.last_error ?? 'PROVIDER_FAILURE', 422); setOk(msg); });
   const dest = (id: string, a: string, method = 'POST') => run(() => api(method, `${ctx.base}/destinations/${id}${a}`), '');
   return <>
     <Heading eyebrow="CONEXÕES / CANAIS" title="Canais de publicação" text="O bot só publica em canais e grupos onde é administrador. O token fica cifrado no servidor e nunca é exibido." />
     {act.error && <div className="mt-4"><Notice kind="error">{act.error}</Notice></div>}{ok && <div className="mt-4"><Notice kind="ok">{ok}</Notice></div>}
     <Card className="mt-6"><div className="flex items-center justify-between"><h2 className="font-semibold">Telegram Bot</h2><Badge status={tg?.status ?? 'not_configured'} /></div>
       {tg?.last_error && <p className="mt-2 text-[11px] text-red-300">{errorText(tg.last_error)}</p>}{tg?.last_verified_at && <p className="mt-2 text-[11px] text-slate-500">Verificado em {fmtDate(tg.last_verified_at)}</p>}
-      {ctx.isOwner ? <form className="mt-4 flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); run(async () => { await api('PUT', `${ctx.base}/connections/telegram`, { bot_token: token }); setToken(''); }, 'Token salvo e verificado.'); }}>
+      {ctx.isOwner ? <form className="mt-4 flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); run(async () => { const result = await api('PUT', `${ctx.base}/connections/telegram`, { bot_token: token }); setToken(''); return result; }, 'Token salvo e verificado.'); }}>
         <div className="min-w-[240px] flex-1"><Field label="Token do bot (BotFather)"><input className={inputClass} type="password" autoComplete="off" value={token} onChange={(e) => setToken(e.target.value)} placeholder={tg ? '•••••••• (cole novo token para substituir)' : '123456789:AA…'} /></Field></div>
         <Btn type="submit" kind="primary" busy={act.busy} disabled={!token}>Salvar e verificar</Btn>{tg && <Btn kind="danger" onClick={() => { if (window.confirm('Remover o token e desabilitar os destinos do Telegram?')) run(() => api('DELETE', `${ctx.base}/connections/telegram`), 'Conexão removida.'); }}>Remover</Btn>}</form> : <p className="mt-3 text-xs text-slate-500">Somente o proprietário gerencia credenciais.</p>}</Card>
     <Card className="mt-4"><h2 className="font-semibold">Destinos</h2>

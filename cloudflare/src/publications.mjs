@@ -48,11 +48,15 @@ export async function queueJob(env, deps, { org, campaignId, destinationId, offe
       db.prepare(`INSERT INTO publication_jobs(id,organization_id,campaign_id,destination_id,offer_id,status,idempotency_key,scheduled_for,message_text,image_url,offer_fetched_at,approved_by,approved_at)
         SELECT ?,?,?,?,?,?,?,?,?,?,?,?,? WHERE ${guard}
         AND EXISTS (SELECT 1 FROM campaigns WHERE id=? AND organization_id=? AND status!='paused')
-        AND EXISTS (SELECT 1 FROM destinations WHERE id=? AND organization_id=? AND enabled=1 AND verified_at IS NOT NULL)`)
-        .bind(id, org, campaignId, destinationId, offerId, status, key, scheduledFor ? ts(scheduledFor) : null, renderMessage(offer), image, offer.fetched_at, approved ? (actorId ?? 'system') : null, approved ? ts(now) : null, ...guardBinds, campaignId, org, destinationId, org),
+        AND EXISTS (SELECT 1 FROM destinations WHERE id=? AND organization_id=? AND enabled=1 AND verified_at IS NOT NULL)
+        AND NOT EXISTS (SELECT 1 FROM publication_jobs WHERE organization_id=? AND destination_id=? AND offer_id=? AND status IN ${ACTIVE} AND created_at>?)`)
+        .bind(id, org, campaignId, destinationId, offerId, status, key, scheduledFor ? ts(scheduledFor) : null, renderMessage(offer), image, offer.fetched_at, approved ? (actorId ?? 'system') : null, approved ? ts(now) : null, ...guardBinds, campaignId, org, destinationId, org, org, destinationId, offerId, ts(addMs(now, -DEDUPE_WINDOW_MS))),
       auditIfChanged(db, org, actorId, approved ? 'publication.queued_approved' : 'publication.queued', 'publication_job', id),
     ]);
-    if (!r[0].meta.changes) fail('CONFLICT', 409);
+    if (!r[0].meta.changes) {
+      if (await isDuplicate(db, org, destinationId, offerId, now)) fail('DUPLICATE', 409);
+      fail('CONFLICT', 409);
+    }
   } catch (e) { if (isUniqueViolation(e)) fail('DUPLICATE', 409); throw e; }
   return getJob(db, org, id);
 }

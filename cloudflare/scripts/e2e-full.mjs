@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 // E2E integrado: Worker do frontend (assets + proxy) → service binding → Worker da API → D1 local.
 import { spawn, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -5,16 +6,17 @@ import os from 'node:os';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 
-const cf = new URL('..', import.meta.url).pathname, fe = path.join(cf, '../frontend'), wr = path.join(cf, 'node_modules/.bin/wrangler');
+const cf = fileURLToPath(new URL('..', import.meta.url)), fe = path.join(cf, '../frontend'), wr = path.join(cf, 'node_modules/wrangler/bin/wrangler.js');
 const persist = fs.mkdtempSync(path.join(os.tmpdir(), 'oferta-full-')), devVars = path.join(cf, '.dev.vars');
+const originalVars = fs.existsSync(devVars) ? fs.readFileSync(devVars) : null;
 fs.writeFileSync(devVars, ['ENVIRONMENT=development', 'DEV_AUTH_EMAIL=owner@example.test', 'OWNER_EMAILS=owner@example.test', `ENCRYPTION_KEY=${Buffer.alloc(32, 3).toString('base64')}`].join('\n'));
-let dev; const stop = () => { try { dev && dev.kill('SIGKILL'); } catch {} try { fs.rmSync(devVars); } catch {} try { execFileSync('pkill', ['-f', 'workerd']); } catch {} };
+let dev; const stop = () => { try { if (dev?.pid) { if (process.platform === 'win32') execFileSync('taskkill', ['/pid', String(dev.pid), '/T', '/F'], { stdio: 'ignore' }); else dev.kill('SIGTERM'); } } catch {} try { if (originalVars !== null) fs.writeFileSync(devVars, originalVars); else fs.rmSync(devVars); } catch {}  };
 process.on('exit', stop);
 const PORT = 8790, base = `http://localhost:${PORT}`;
 const call = (m, p, body, h = {}) => fetch(base + p, { method: m, headers: { 'x-requested-with': 'ofertafiliado', 'content-type': 'application/json', ...h }, body: body === undefined ? undefined : JSON.stringify(body) });
 try {
-  execFileSync(wr, ['d1', 'migrations', 'apply', 'DB', '--local', '--persist-to', persist], { cwd: cf, stdio: 'pipe', env: { ...process.env, CI: '1' } });
-  dev = spawn(wr, ['dev', '-c', path.join(fe, 'wrangler.jsonc'), '-c', path.join(cf, 'wrangler.jsonc'), '--port', String(PORT), '--persist-to', persist], { cwd: fe, stdio: 'pipe' });
+  execFileSync(process.execPath, [wr, 'd1', 'migrations', 'apply', 'DB', '--local', '--persist-to', persist], { cwd: cf, stdio: 'pipe', env: { ...process.env, CI: '1' } });
+  dev = spawn(process.execPath, [wr, 'dev', '-c', path.join(fe, 'wrangler.jsonc'), '-c', path.join(cf, 'wrangler.jsonc'), '--port', String(PORT), '--persist-to', persist], { cwd: fe, stdio: 'pipe' });
   let log = ''; dev.stdout.on('data', (d) => (log += d)); dev.stderr.on('data', (d) => (log += d));
   for (let i = 0; i < 80 && !log.includes('Ready on'); i++) await new Promise((r) => setTimeout(r, 500));
   assert.ok(log.includes('Ready on'), 'dev não iniciou:\n' + log.slice(-1200));
@@ -23,6 +25,10 @@ try {
   assert.equal(home.status, 200); assert.match(await home.text(), /<div id="root">/);
   assert.match(home.headers.get('content-security-policy'), /script-src 'self'/); assert.equal(home.headers.get('x-frame-options'), 'DENY');
   const js = await fetch(base + '/app.js'); assert.equal(js.status, 200); assert.ok((await js.text()).length > 100_000);
+  const icon = await fetch(base + '/favicon.svg');
+  assert.equal(icon.status, 200); assert.match(icon.headers.get('content-type'), /image\/svg\+xml/); assert.match(await icon.text(), /<svg/);
+  const legacyIcon = await fetch(base + '/favicon.ico', { redirect: 'manual' });
+  assert.equal(legacyIcon.status, 308); assert.equal(legacyIcon.headers.get('location'), '/favicon.svg');
   assert.equal((await fetch(base + '/health')).status, 200);
 
   const me = await call('GET', '/v1/me'); assert.equal(me.status, 200);

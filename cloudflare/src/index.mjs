@@ -56,6 +56,7 @@ route('POST', `${O}/publishing/pause`, (c) => org.setPublishing(c.env.DB, c.iden
 route('POST', `${O}/publishing/resume`, (c) => org.setPublishing(c.env.DB, c.identity, c.p.org, true));
 route('GET', `${O}/audit-events`, async (c) => ({ items: await org.listAudit(c.env.DB, c.identity, c.p.org) }));
 route('GET', `${O}/members`, (c) => org.listMembers(c.env.DB, c.identity, c.p.org));
+route('DELETE', `${O}/members/:id`, (c) => org.revokeMember(c.env.DB, c.identity, c.p.org, c.p.id));
 route('POST', `${O}/invitations`, async (c) => org.createInvitation(c.env.DB, c.identity, c.p.org, await readJson(c.request), c.deps.now()), 201);
 route('DELETE', `${O}/invitations/:id`, (c) => org.revokeInvitation(c.env.DB, c.identity, c.p.org, c.p.id));
 

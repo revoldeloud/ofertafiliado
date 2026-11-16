@@ -1,5 +1,13 @@
 # SECURITY.md — Segurança e conformidade
 
+## Revisão de 15/11/2026
+
+Controles adicionais locais/sandbox: deduplicação no INSERT entre campanhas, pausa global também no teste de destino, invalidação da autorização dos destinos após troca do token, papel revalidado no SQL de reverificação, rotação criptográfica com compare-and-set, limite de bytes durante leitura de JSON e comparação da origem completa no CSRF. Ver regressões em `cloudflare/tests/http.test.mjs`, `publications.test.mjs` e `connections.test.mjs`.
+
+Continuação: membros aceitos agora podem ser removidos pelo proprietário, com auditoria transacional e proteção da titularidade. Mensagens de teste usam reserva atômica e compartilham intervalo/quota com a fila. Credenciais Shopee foram testadas mediante autorização, apenas em memória; relatório sanitizado em `docs/evidence/shopee-live-2026-11-15.json`.
+
+Limites: requisições já emitidas ao provedor não podem ser desfeitas por pausa posterior; falhas de teste consomem quota conservadoramente. A homologação Shopee foi feita pela API local; Access real, Telegram real e implantação das correções continuam pendentes. Ver `docs/AUDIT.md`.
+
 ## Riscos prioritários
 Exposição de tokens, publicação não autorizada, vazamento entre organizações, SSRF via URLs de imagens/webhooks, abuso de automação, prompt injection, falsificação de preço e custos de LLM sem controle.
 

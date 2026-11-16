@@ -8,6 +8,6 @@ export type Connection = { id: string; provider: 'shopee' | 'telegram'; status: 
 export type Job = { id: string; campaign_id: string; destination_id: string; offer_id: string; status: string; scheduled_for: string | null; message_text: string; image_url: string | null; attempt_count: number; last_error: string | null; sent_at: string | null; next_attempt_at: string | null; created_at: string; offer_title: string; offer_price: number; campaign_name: string };
 export type Overview = { organization: { id: string; name: string; publishing_enabled: number }; role: Role; campaigns: Record<string, number>; offers: number; destinations: { total: number; enabled: number }; jobs: Record<string, number>; sent_last_7d: number; connections: { provider: string; status: string }[] };
 export type AuditEvent = { id: string; actor_id: string | null; action: string; resource_type: string; resource_id: string; created_at: string };
-export type Members = { members: { email: string; role: Role }[]; invitations: { id: string; email: string; role: Role; expires_at: string }[] };
+export type Members = { members: { user_id: string; email: string; role: Role }[]; invitations: { id: string; email: string; role: Role; expires_at: string }[] };
 export type Section = 'overview' | 'offers' | 'campaigns' | 'publications' | 'automations' | 'channels' | 'marketplaces' | 'ai' | 'settings';
 export type Ctx = { orgId: string; role: Role; base: string; canWrite: boolean; isOwner: boolean; go: (s: Section) => void; refresh: () => void; version: number };

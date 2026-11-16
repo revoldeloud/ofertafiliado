@@ -4,6 +4,6 @@
   "scripts": {
     "install:all": "npm --prefix cloudflare ci && npm --prefix frontend ci",
     "test": "npm --prefix cloudflare test && npm --prefix frontend run build && npm --prefix frontend test",
-    "verify": "bash scripts/verify.sh"
+    "verify": "node scripts/verify.mjs"
   }
 }

@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 // E2E: Worker real no workerd + D1 local (SQLite do miniflare) + servidores simulados de Telegram/Shopee.
 import { spawn, execFileSync } from 'node:child_process';
 import http from 'node:http';
@@ -6,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 
-const root = new URL('..', import.meta.url).pathname, wr = path.join(root, 'node_modules/.bin/wrangler');
+const root = fileURLToPath(new URL('..', import.meta.url)), wr = path.join(root, 'node_modules/wrangler/bin/wrangler.js');
 const persist = fs.mkdtempSync(path.join(os.tmpdir(), 'oferta-e2e-'));
 const MOCK = 8799, API = 8788, BOT = '123456789:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
 const world = { sent: [], calls: [], block: false };
@@ -32,10 +33,10 @@ const mock = http.createServer((req, res) => {
   });
 }).listen(MOCK);
 
-const sh = (args) => execFileSync(wr, args, { cwd: root, encoding: 'utf8', env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' } });
+const sh = (args) => execFileSync(process.execPath, [wr, ...args], { cwd: root, encoding: 'utf8', env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' } });
 const sql = (q) => JSON.parse(sh(['d1', 'execute', 'DB', '--local', '--persist-to', persist, '--command', q, '--json']))[0].results;
 let dev;
-const stop = () => { try { dev && dev.kill('SIGKILL'); } catch {} mock.close(); try { execFileSync('pkill', ['-f', 'workerd']); } catch {} };
+const stop = () => { try { if (dev?.pid) { if (process.platform === 'win32') execFileSync('taskkill', ['/pid', String(dev.pid), '/T', '/F'], { stdio: 'ignore' }); else dev.kill('SIGTERM'); } } catch {} mock.close();  };
 process.on('exit', stop);
 const call = async (method, p, body, h = {}) => {
   const r = await fetch(`http://localhost:${API}${p}`, { method, headers: { 'x-requested-with': 'ofertafiliado', 'content-type': 'application/json', ...h }, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -44,7 +45,7 @@ const call = async (method, p, body, h = {}) => {
 try {
   sh(['d1', 'migrations', 'apply', 'DB', '--local', '--persist-to', persist]);
   const vars = { ENVIRONMENT: 'development', DEV_AUTH_EMAIL: 'owner@example.test', OWNER_EMAILS: 'owner@example.test', ENCRYPTION_KEY: Buffer.alloc(32, 5).toString('base64'), TELEGRAM_API_BASE: `http://127.0.0.1:${MOCK}`, SHOPEE_API_BASE: `http://127.0.0.1:${MOCK}/graphql` };
-  dev = spawn(wr, ['dev', '--local', '--port', String(API), '--persist-to', persist, '--test-scheduled', ...Object.entries(vars).flatMap(([k, v]) => ['--var', `${k}:${v}`])], { cwd: root, stdio: 'pipe' });
+  dev = spawn(process.execPath, [wr, 'dev', '--local', '--port', String(API), '--persist-to', persist, '--test-scheduled', ...Object.entries(vars).flatMap(([k, v]) => ['--var', `${k}:${v}`])], { cwd: root, stdio: 'pipe' });
   let log = ''; dev.stdout.on('data', (d) => (log += d)); dev.stderr.on('data', (d) => (log += d));
   for (let i = 0; i < 60 && !log.includes('Ready on'); i++) await new Promise((r) => setTimeout(r, 500));
   assert.ok(log.includes('Ready on'), 'wrangler dev não iniciou:\n' + log.slice(-800));
@@ -72,6 +73,10 @@ try {
   const race = await Promise.all(Array.from({ length: 6 }, () => call('POST', `${o}/publications/${job.id}/approve`, { send_now: true })));
   assert.equal(race.filter((r) => r.status === 200).length, 1, JSON.stringify(race.map((r) => r.status)));
   assert.equal(world.sent.length, 1, 'envio duplicado!');
+  const limitedTest = await call('POST', `${o}/destinations/${dest.id}/test`);
+  assert.equal(limitedTest.status, 429);
+  assert.equal(limitedTest.body.code, 'DESTINATION_TEST_BLOCKED');
+  assert.equal(world.sent.length, 1, 'teste de destino contornou limite da fila');
   assert.equal(sql("SELECT status FROM publication_jobs")[0].status, 'sent');
   // changes() em batch no D1 real: cada ação auditada exatamente uma vez.
   const count = (a) => sql(`SELECT count(*) n FROM audit_events WHERE action='${a}'`)[0].n;
@@ -82,6 +87,7 @@ try {
   const job2 = (await call('POST', `${o}/publications`, { campaign_id: cam.id, destination_id: dest.id, offer_id: search.items[1].id })).body;
   await call('POST', `${o}/publications/${job2.id}/approve`);
   assert.equal((await call('POST', `${o}/publishing/pause`)).body.publishing_enabled, false);
+  assert.equal((await call('POST', `${o}/destinations/${dest.id}/test`)).body.code, 'PUBLISHING_PAUSED');
   const sched = await fetch(`http://localhost:${API}/__scheduled?cron=*%2F5+*+*+*+*`);
   assert.equal(sched.status, 200); await new Promise((r) => setTimeout(r, 800));
   assert.equal(world.sent.length, 1);

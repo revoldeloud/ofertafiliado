@@ -1,0 +1,41 @@
+{
+  "date": "2026-11-15",
+  "status": "dry_run_only_not_deployed",
+  "workers": [
+    "central-afiliados-api",
+    "ofertafiliado"
+  ],
+  "migrations": false,
+  "files": [
+    {
+      "path": ".release/api/index.js",
+      "bytes": 82548,
+      "sha256": "050236992500fe0211abb645d80ba413ec2e71be751eb858081608be5079cc0c"
+    },
+    {
+      "path": ".release/api/index.js.map",
+      "bytes": 142776,
+      "sha256": "dbab9a80a5839d1912a1d48d1b8cbbaf07442675d42bfdbddda633bd1a56c5ef"
+    },
+    {
+      "path": ".release/api/README.md",
+      "bytes": 122,
+      "sha256": "d545cf0de0a73612c28e8beb41b95a08b6b1b42a01cf5d88dc6c58ea9bdd25e9"
+    },
+    {
+      "path": ".release/frontend/README.md",
+      "bytes": 114,
+      "sha256": "44df077d497820f31bb06234840eac7b21ce6717ef390280c496b9a2a4ba6de1"
+    },
+    {
+      "path": ".release/frontend/worker.js",
+      "bytes": 210713,
+      "sha256": "dc11577581a433f1c95f9e426963b5bd8115eddb7edceb5c96409b69c0e327b2"
+    },
+    {
+      "path": ".release/frontend/worker.js.map",
+      "bytes": 226665,
+      "sha256": "8905c37537189a7b6768fa15995c68203c9a2ae011b11df53ae301de364b0e1c"
+    }
+  ]
+}

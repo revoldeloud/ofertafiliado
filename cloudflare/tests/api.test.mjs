@@ -78,6 +78,26 @@ test('convites e membros pela API; operador não vê membros', async () => {
   assert.equal((await api(c, 'nova@example.test')('GET', '/v1/me')).body.memberships[0].role, 'viewer');
   assert.equal((await alice('DELETE', `/v1/orgs/a/invitations/${inv.body.id}`)).status, 404); // já aceito
 });
+
+test('dono revoga membro aceito; proprietário protegido e ex-membro perde acesso', async () => {
+  const c = makeCtx(), alice = api(c), oscar = api(c, 'oscar@example.test');
+  assert.equal((await oscar('DELETE', '/v1/orgs/a/members/viewer')).status, 403);
+  assert.equal((await alice('DELETE', '/v1/orgs/b/members/bob')).status, 404);
+  assert.equal((await alice('DELETE', '/v1/orgs/a/members/alice')).body.code, 'OWNER_PROTECTED');
+  await alice('POST', '/v1/orgs/a/invitations', { email: 'oscar@example.test', role: 'operator' });
+  assert.equal((await alice('DELETE', '/v1/orgs/a/members/oscar')).status, 200);
+  assert.equal((await oscar('GET', '/v1/orgs/a/campaigns')).status, 404);
+  assert.equal((await oscar('POST', '/v1/orgs/a/publishing/pause')).status, 404);
+  assert.equal(c.db.raw.prepare("SELECT count(*) n FROM invitations WHERE email='oscar@example.test' AND accepted_at IS NULL").get().n, 0);
+  assert.equal(c.db.raw.prepare("SELECT count(*) n FROM audit_events WHERE action='membership.revoked'").get().n, 1);
+});
+
+test('revogação de membro é transacional se a auditoria falhar', async () => {
+  const c = makeCtx(), alice = api(c);
+  c.db.raw.exec('DROP TABLE audit_events');
+  assert.equal((await alice('DELETE', '/v1/orgs/a/members/oscar')).status, 500);
+  assert.equal(c.db.raw.prepare("SELECT role FROM memberships WHERE user_id='oscar' AND organization_id='a'").get().role, 'operator');
+});
 test('scheduled(): executa o agendador sem lançar exceções', async () => {
   const c = makeCtx(); const s = await setup(c, { activate: true, campaign: { auto_approve: true } });
   const waits = []; await createHandler(c.deps).scheduled({}, c.env, { waitUntil: (p) => waits.push(p) }); await Promise.all(waits);

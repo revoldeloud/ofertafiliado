@@ -5,6 +5,20 @@ import { pauseCampaign } from '../src/campaigns.mjs';
 import { makeCtx, setup, count, reject } from './helpers.mjs';
 
 const payload = (s, i = 0) => ({ campaign_id: s.campaign.id, destination_id: s.destination.id, offer_id: s.offers[i].id });
+
+test('deduplicação é atômica também entre campanhas diferentes', async () => {
+  const c = makeCtx(), s = await setup(c);
+  const { createCampaign } = await import('../src/campaigns.mjs');
+  const other = await createCampaign(c.db, c.alice, 'a', { name: 'Outra', niche: 'casa', marketplace: 'shopee', keywords: 'panela' });
+  const results = await Promise.allSettled([
+    createJob(c.env, c.deps, c.alice, 'a', payload(s)),
+    createJob(c.env, c.deps, c.alice, 'a', { ...payload(s), campaign_id: other.id }),
+  ]);
+  assert.equal(results.filter((r) => r.status === 'fulfilled').length, 1);
+  assert.equal(results.find((r) => r.status === 'rejected').reason.code, 'DUPLICATE');
+  assert.equal(count(c.db, 'publication_jobs'), 1);
+  assert.equal(count(c.db, 'audit_events', "action='publication.queued'"), 1);
+});
 test('cria job pendente com mensagem congelada: preço, data da consulta, link de afiliado e #publicidade', async () => {
   const c = makeCtx(), s = await setup(c);
   const job = await createJob(c.env, c.deps, c.alice, 'a', payload(s));

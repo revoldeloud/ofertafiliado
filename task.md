@@ -1,5 +1,49 @@
 # task.md — Plano de execução rastreável
 
+## Correção da tela publicada — 2026-11-15
+
+- [x] Confirmar por leitura que o site ainda usa Workers de 14/11; conexão Shopee com `PROVIDER_FAILURE`. HTTP 400 sem corpo JSON na evidência: causa específica não confirmada.
+- [x] Normalizar espaços externos em credenciais no servidor e no formulário Shopee, sem aceitar campos vazios/espaços internos. Regressões de salvamento e cifragem.
+- [x] Regressões de HTTP 400 e reverificação com erro sem falso sucesso na interface.
+- [x] Favicon SVG local, link no HTML e redirecionamento compatível de `/favicon.ico`; E2E aprovado.
+- [x] `npm run verify`: 101 testes backend, 13 frontend, dois E2E, build/typecheck, sintaxe e auditoria de produção aprovados.
+- [x] Empacotar ambos os Workers por `wrangler deploy --dry-run`, sem upload. Plano revisável em `docs/RELEASE_2026-11-15.md`.
+- [ ] Publicar após aprovação explícita e conferir fluxo autenticado no site. Correções locais ainda não estão no site.
+
+## Continuação com Shopee real — 2026-11-15
+
+- [x] Testes reais autorizados com a credencial fornecida, mantida apenas em memória/stdin. **Validado com provedor real pela API local:** conexão, duas páginas de catálogo, normalização, cifra no banco em memória e isolamento de organização. Evidência: `docs/evidence/shopee-live-2026-11-15.json`.
+- [x] Registrar instabilidade real da pesquisa: execução de 23:49 UTC retornou duas ofertas por palavra-chave; execução de 23:54 UTC retornou erro Shopee `10000`. Nenhuma causa foi presumida; não marcar pesquisa como estável nem operação em produção como homologada.
+- [x] Implementar catálogo sem filtros explícito com paginação na API/interface; preservar pesquisa e descoberta de campanha, sem fallback oculto.
+- [x] Verificar credenciais pelo catálogo; distinguir erro 10000, autorização e resposta incompatível. Tratar HTTP antes de JSON; redirecionamentos em modo manual compatível com Workers.
+- [x] Remover membros aceitos pela API/interface, sem remover proprietários; transação com auditoria e revogação de convites pendentes. Testes de isolamento, bloqueio do ex-membro e rollback.
+- [x] Compartilhar intervalo/quota entre mensagens de teste e fila; reserva atômica auditada, incluindo concorrência teste/job. Falhas de teste consomem quota conservadoramente.
+- [x] Criar smoke test real opt-in (`cloudflare/scripts/shopee-live.mjs`), separado da suíte simulada, sem publicação/deploy.
+- [ ] QA visual real: tentativa bloqueada por falha da ferramenta de navegador (`timeoutMs`); jsdom não substitui essa validação.
+- [ ] Homologação Access/Telegram, operação da implantação, LGPD, CI/lint, carga, backup/restauração e roadmap continuam pendentes.
+
+As seções seguintes preservam o histórico da revisão inicial. Referência atual de checks: `npm run verify` (100 testes backend, 11 simulações de interface e dois E2E locais). O teste real Shopee é separado e não faz parte da suíte padrão.
+
+## Revisão atual — 2026-11-15
+
+Esta seção e `docs/AUDIT.md` consolidam o estado atual. As fases e entradas abaixo registram planos e execução histórica; caixas antigas não substituem evidências recentes nem significam que toda a arquitetura proposta será implementada no P0.
+
+- [x] Corrigir caminhos Windows/espaços em testes e verificadores. **S**: testes de segurança e sintaxe executados no PowerShell.
+- [x] Substituir verificação Bash e build dependente de Python por Node.js. **S**: build/typecheck e testes de interface.
+- [x] Corrigir E2E para Windows, preservar `.dev.vars` no encerramento normal e remover encerramento global de workerd. **S**: API e frontend/service binding com D1 local.
+- [x] Deduplicação atômica entre campanhas diferentes. **S**: regressão concorrente; um único job/auditoria.
+- [x] Bloquear teste Telegram durante pausa global; invalidar destinos ao salvar token novamente. **S**: regressões de pausa e reverificação.
+- [x] Revalidar papel no SQL da reverificação; proteger rotação de credenciais contra sobrescrita concorrente. **S/L**: regressão de revogação, testes existentes de rotação e revisão do compare-and-set.
+- [x] Limitar corpos JSON em bytes durante recebimento, incluindo ações com corpo opcional; comparar origem completa no CSRF. **S**: testes UTF-8, cancelamento do stream e protocolo diferente.
+- [x] Corrigir confirmação falsa de credenciais na interface. **S**: API retorna `status=error`, interface mostra erro e limpa token.
+- [x] Atualizar README, ADR e relatório com limites e pendências verificáveis.
+- [ ] Homologar Access, busca Shopee real e piloto Telegram autorizado. Não realizado nesta revisão.
+- [ ] Implantar correções após aprovação explícita. Não houve deploy ou alteração remota nesta revisão.
+- [ ] Concluir gestão de membros admitidos, limites de mensagens de teste, LGPD, CI/lint, carga, backup/restauração e QA visual/acessibilidade; detalhes em `docs/AUDIT.md`.
+- [ ] Implementar recursos futuros (Mercado Livre/WhatsApp quando autorizados, IA/BYOK/Ollama, RAG, templates completos e métricas permitidas). Permanecem planejados.
+
+Evidência reproduzível: `npm run verify` (90 testes backend, 9 simulações frontend, dois E2E locais, sintaxe, typecheck/build e auditoria npm de produção). **Nenhuma validação de integração em produção nesta revisão.**
+
 Legenda: `[ ]` pendente, `[x]` concluído; nenhuma tarefa é considerada concluída sem evidência.
 
 ## Fase 0 — Fundação

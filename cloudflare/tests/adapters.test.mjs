@@ -32,7 +32,7 @@ test('Shopee: erros mapeados (429, 401, 5xx, GraphQL errors, rede) sem vazar cre
   world.shopee.status = 401; await reject(go(), 'PROVIDER_UNAUTHORIZED');
   world.shopee.status = 500; await reject(go(), 'PROVIDER_FAILURE');
   world.shopee.status = 200; world.shopee.errors = [{ message: 'segredo123 inválido', extensions: { code: 10020 } }];
-  await assert.rejects(go(), (e) => e.code === 'PROVIDER_FAILURE' && !JSON.stringify(e.extra).includes('segredo123'));
+  await assert.rejects(go(), (e) => e.code === 'PROVIDER_UNAUTHORIZED' && !JSON.stringify(e.extra).includes('segredo123'));
   await reject(searchShopee({ env, deps: { ...deps, fetch: async () => { throw new TypeError('rede'); } }, appId: 'a1b', secret: 'segredo123', keyword: 'xx' }), 'PROVIDER_FAILURE');
   await reject(searchShopee({ env, deps, appId: 'a1b', secret: 'segredo123', keyword: ' ' }), 'INVALID_QUERY');
 });
@@ -41,6 +41,48 @@ test('Shopee: palavra-chave com aspas/controle não quebra a consulta GraphQL', 
   await searchShopee({ env, deps, appId: 'a1b', secret: 'segredo123', keyword: 'tv "4k"\n{ injetado }' });
   const q = JSON.parse(world.shopee.calls[0].body).query;
   assert.ok(q.includes('keyword: "tv \\"4k\\" { injetado }"'));
+});
+
+test('Shopee: catálogo omite keyword sem alterar buscas solicitadas', async () => {
+  const { world, env, deps } = mk();
+  await searchShopee({ env, deps, appId: 'test-app', secret: 'test-secret', keyword: null, page: 2, limit: 2 });
+  const query = JSON.parse(world.shopee.calls[0].body).query;
+  assert.ok(!query.includes('keyword:'));
+  assert.match(query, /page: 2, limit: 2/);
+  await reject(searchShopee({ env, deps, appId: 'test-app', secret: 'test-secret', keyword: '' }), 'INVALID_QUERY');
+});
+
+test('Shopee: erro real 10000 é explícito e não vira catálogo ou lista vazia', async () => {
+  const { env, deps } = mk();
+  let calls = 0;
+  const go = () => searchShopee({ env, deps: { ...deps, fetch: async () => {
+    calls++;
+    return Response.json({ errors: [{ message: 'error [10000]: System Error', path: ['productOfferV2'], extensions: { code: 10000 } }] });
+  } }, appId: 'test-app', secret: 'test-secret', keyword: 'panela' });
+  await assert.rejects(go(), (e) => e.code === 'SHOPEE_SYSTEM_ERROR' && e.extra.provider_code === '10000');
+  assert.equal(calls, 1);
+});
+
+test('Shopee: rejeita resposta incompatível e trata HTTP antes de JSON', async () => {
+  const { env, deps } = mk();
+  const go = (fetch) => searchShopee({ env, deps: { ...deps, fetch }, appId: 'test-app', secret: 'test-secret', keyword: 'panela' });
+  for (const payload of [null, {}, { data: { productOfferV2: null } }]) {
+    await reject(go(async () => Response.json(payload)), 'PROVIDER_FAILURE');
+  }
+  await reject(go(async () => new Response('Unauthorized', { status: 401 })), 'PROVIDER_UNAUTHORIZED');
+  await reject(go(async () => new Response('Too many requests', { status: 429 })), 'RATE_LIMITED');
+  await reject(go(async () => Response.json({ errors: [{ extensions: { code: 10020 } }] })), 'PROVIDER_UNAUTHORIZED');
+});
+
+test('Shopee: redirecionamentos não seguem com cabeçalho de autorização', async () => {
+  const { env, deps } = mk();
+  let calls = 0;
+  await reject(searchShopee({ env, deps: { ...deps, fetch: async (_url, init) => {
+    calls++;
+    assert.equal(init.redirect, 'manual');
+    return new Response(null, { status: 302, headers: { location: 'https://untrusted.example' } });
+  } }, appId: 'test-app', secret: 'test-secret', keyword: 'panela' }), 'PROVIDER_FAILURE');
+  assert.equal(calls, 1);
 });
 test('Telegram: classificação de erros distingue entrega certa de incerta', () => {
   assert.deepEqual(classify(429, { parameters: { retry_after: 7 } }), { code: 'RATE_LIMITED', retryable: true, definite: true, retryAfter: 7 });

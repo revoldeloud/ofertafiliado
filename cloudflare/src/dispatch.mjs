@@ -16,14 +16,20 @@ async function claim(db, job, now) {
     AND EXISTS (SELECT 1 FROM destinations d WHERE d.id=publication_jobs.destination_id AND d.enabled=1 AND d.verified_at IS NOT NULL)
     AND EXISTS (SELECT 1 FROM connections k WHERE k.organization_id=publication_jobs.organization_id AND k.provider='telegram' AND k.status='verified')
     AND NOT EXISTS (SELECT 1 FROM publication_jobs p WHERE p.destination_id=publication_jobs.destination_id AND p.id!=publication_jobs.id AND (p.status='running' OR (p.status='sent' AND p.sent_at>?)))
-    AND (SELECT count(*) FROM publication_jobs p WHERE p.destination_id=publication_jobs.destination_id AND p.status='sent' AND p.sent_at>?) < ?`)
-    .bind(ts(now), job.id, job.organization_id, ts(addMs(now, -job.min_interval_minutes * MINUTE)), ts(addMs(now, -DAY)), job.daily_limit).run();
+    AND NOT EXISTS (SELECT 1 FROM audit_events a WHERE a.organization_id=publication_jobs.organization_id AND a.resource_type='destination' AND a.resource_id=publication_jobs.destination_id AND a.action IN ('destination.test_claimed','destination.test_sent') AND a.created_at>?)
+    AND ((SELECT count(*) FROM publication_jobs p WHERE p.destination_id=publication_jobs.destination_id AND p.status='sent' AND p.sent_at>?)
+      + (SELECT count(*) FROM audit_events a WHERE a.organization_id=publication_jobs.organization_id AND a.resource_type='destination' AND a.resource_id=publication_jobs.destination_id AND a.action='destination.test_claimed' AND a.created_at>?)) < ?`)
+    .bind(ts(now), job.id, job.organization_id, ts(addMs(now, -job.min_interval_minutes * MINUTE)), ts(addMs(now, -job.min_interval_minutes * MINUTE)), ts(addMs(now, -DAY)), ts(addMs(now, -DAY)), job.daily_limit).run();
   return r.meta.changes === 1;
 }
 /** Quando o claim falha: adia (limite de taxa) ou deixa parado (pausa/desativado). */
 async function explainNoClaim(db, job, now) {
-  const last = await db.prepare("SELECT max(sent_at) AS t FROM publication_jobs WHERE destination_id=? AND status='sent'").bind(job.destination_id).first();
-  const day = await db.prepare("SELECT count(*) AS n FROM publication_jobs WHERE destination_id=? AND status='sent' AND sent_at>?").bind(job.destination_id, ts(addMs(now, -DAY))).first();
+  const last = await db.prepare(`SELECT max(t) AS t FROM (
+    SELECT sent_at AS t FROM publication_jobs WHERE destination_id=? AND status='sent'
+    UNION ALL SELECT created_at AS t FROM audit_events WHERE organization_id=? AND resource_type='destination' AND resource_id=? AND action IN ('destination.test_claimed','destination.test_sent'))`).bind(job.destination_id, job.organization_id, job.destination_id).first();
+  const day = await db.prepare(`SELECT
+    (SELECT count(*) FROM publication_jobs WHERE destination_id=? AND status='sent' AND sent_at>?)
+    + (SELECT count(*) FROM audit_events WHERE organization_id=? AND resource_type='destination' AND resource_id=? AND action='destination.test_claimed' AND created_at>?) AS n`).bind(job.destination_id, ts(addMs(now, -DAY)), job.organization_id, job.destination_id, ts(addMs(now, -DAY))).first();
   let next = null;
   if (last && last.t && parseTs(last.t).getTime() + job.min_interval_minutes * MINUTE > now.getTime()) next = addMs(parseTs(last.t), job.min_interval_minutes * MINUTE);
   else if (day.n >= job.daily_limit) next = addMs(now, 15 * MINUTE);
