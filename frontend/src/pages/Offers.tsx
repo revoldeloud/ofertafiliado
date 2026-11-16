@@ -22,8 +22,8 @@ function Enqueue({ offer, ctx, close, done }: { offer: Offer; ctx: Ctx; close: (
   </Modal>;
 }
 function shareOffer(offer: Offer) {
-  const old = offer.previous_price_amount != null && offer.previous_price_amount > offer.price_amount ? '❌ De (monitorado): ~' + fmtBRL(offer.previous_price_amount) + '~\\n' : '';
-  const text = '🔥 OFERTA IMPERDÍVEL!\\n' + offer.title + '\\n' + old + '🔥 Por: ' + fmtBRL(offer.price_amount) + '\\n' + (offer.affiliate_url ? '🔗 Link do produto: ' + offer.affiliate_url + '\\n' : '') + '#publicidade';
+  const old = offer.previous_price_amount != null && offer.previous_price_amount > offer.price_amount ? '❌ De (monitorado): ~' + fmtBRL(offer.previous_price_amount) + '~\n' : '';
+  const text = '🔥 OFERTA IMPERDÍVEL!\n' + offer.title + '\n' + old + '🔥 Por: ' + fmtBRL(offer.price_amount) + '\n' + (offer.affiliate_url ? '🔗 Link do produto: ' + offer.affiliate_url + '\n' : '') + '#publicidade';
   if (navigator.share) {
     void navigator.share({ title: offer.title, text }).catch(() => {});
     return;
