@@ -88,6 +88,19 @@ test('Shopee: rejeita resposta incompatível e trata HTTP antes de JSON', async 
   await reject(go(async () => Response.json({ errors: [{ extensions: { code: 10020 } }] })), 'PROVIDER_UNAUTHORIZED');
 });
 
+test('Shopee: reconhece erros GraphQL em HTTP 400 e código seguro vindo da mensagem', async () => {
+  const { env, deps } = mk();
+  const go = (payload) => searchShopee({
+    env, deps: { ...deps, fetch: async () => Response.json(payload, { status: 400 }) },
+    appId: 'test-app', secret: 'test-secret', keyword: null,
+  });
+  await assert.rejects(go({ errors: [{ message: 'error [10020]: test-secret inválido' }] }),
+    (e) => e.code === 'PROVIDER_UNAUTHORIZED' && !JSON.stringify(e).includes('test-secret'));
+  await assert.rejects(go({ errors: [{ message: 'error [10000]: System Error' }] }),
+    (e) => e.code === 'SHOPEE_SYSTEM_ERROR' && e.extra.provider_code === '10000');
+  await reject(go({ error: 'test-secret' }), 'PROVIDER_FAILURE');
+});
+
 test('Shopee: redirecionamentos não seguem com cabeçalho de autorização', async () => {
   const { env, deps } = mk();
   let calls = 0;
