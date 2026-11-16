@@ -29,8 +29,8 @@ async function call(env, deps, token, method, payload) {
 export const getMe = (env, deps, token) => call(env, deps, token, 'getMe', {});
 export const getChat = (env, deps, token, chat) => call(env, deps, token, 'getChat', { chat_id: chat });
 export const getChatMember = (env, deps, token, chat, userId) => call(env, deps, token, 'getChatMember', { chat_id: chat, user_id: userId });
-export const sendMessage = (env, deps, token, chat, text) => call(env, deps, token, 'sendMessage', { chat_id: chat, text, disable_web_page_preview: false });
-export const sendPhoto = (env, deps, token, chat, photo, caption) => call(env, deps, token, 'sendPhoto', { chat_id: chat, photo, caption });
+export const sendMessage = (env, deps, token, chat, text) => call(env, deps, token, 'sendMessage', { chat_id: chat, text, parse_mode: 'HTML', disable_web_page_preview: false });
+export const sendPhoto = (env, deps, token, chat, photo, caption) => call(env, deps, token, 'sendPhoto', { chat_id: chat, photo, caption, parse_mode: 'HTML' });
 
 /** O bot só pode publicar onde é admin com permissão de postar (canal) ou membro apto a enviar (grupo). */
 export function canPost(chatType, member) {
