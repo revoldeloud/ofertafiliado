@@ -1,5 +1,11 @@
 # task.md — Plano de execução rastreável
 
+## Diagnóstico de conexão Shopee — 2026-11-16
+
+- [x] Tratar respostas GraphQL da Shopee em HTTP 400, além de HTTP 200, sem exibir mensagens brutas que possam conter credenciais.
+- [x] Reconhecer códigos `10000` e `10020` em `extensions` ou na mensagem; regressão local isolada: 10000 repetido no máximo uma vez, 10020 classificado como credencial recusada e erro 400 genérico como falha de provedor.
+- [ ] Executar suíte completa e validar a conexão na implantação autenticada com credenciais atuais; a correção no GitHub ainda não equivale a deploy nem à confirmação de acesso pela Shopee.
+
 ## Incidente Shopee 10000 — 2026-11-16
 
 - [x] Captura do site publicado mostra 502 e mensagem `SHOPEE_SYSTEM_ERROR` para a busca `eletronicos computador`; o erro é retornado pela API Shopee, conforme testes reais anteriores. A automação do navegador falhou na navegação (`timeoutMs`), portanto não houve inspeção interativa autenticada.
