@@ -1,3 +1,14 @@
+## Simplificação da automação e prévia de publicação — 2026-11-16
+
+- [x] Substituir formulário técnico inicial por fluxo mobile-first: nicho, destino Telegram, escolha explícita de aprovação automática e prévia do texto padrão. Nome e filtros opcionais em seção avançada.
+- [x] Manter rascunho quando o destino não estiver habilitado/verificado; tentar ativar ao salvar quando houver destino válido, preservando aprovação manual por padrão e opt-in exclusivo do proprietário.
+- [x] Apresentar preços e cupons apenas como exemplo na prévia, com aviso de dados fictícios; envio real continua condicionado aos registros verificados pela fonte e à fila existente.
+- [x] Tornar o menu de Automações a entrada real da criação de campanhas, evitando a página de placeholder.
+- [x] Adicionar testes jsdom: prévia do preço riscado, filtros avançados, configuração mínima, rascunho sem destino e tentativa de ativação com grupo válido.
+- [ ] Validar layout em navegador móvel autenticado no site publicado, com a conta autorizada.
+- [ ] Disponibilizar editor persistente de modelos de publicação por organização; preço anterior/cupom reais dependem de campos e dados oficiais validados antes do envio.
+- [ ] Homologar uma entrega Telegram real autorizada e estabilidade da busca Shopee sob erro 10000.
+
 # task.md — Plano de execução rastreável
 
 ## Diagnóstico de conexão Shopee — 2026-11-16
