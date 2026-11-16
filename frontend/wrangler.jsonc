@@ -5,7 +5,7 @@
   "compatibility_date": "2026-11-13",
   "workers_dev": true,
   "preview_urls": false,
-  "observability": { "enabled": true },
+  "observability": { "enabled": true, "redact_query_string": true },
   "services": [
     { "binding": "API", "service": "central-afiliados-api" }
   ]
