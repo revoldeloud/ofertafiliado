@@ -138,7 +138,7 @@ test('criar campanha: valida via API, envia corpo tipado e atualiza a lista; ati
   const items = [];
   const ui = await boot((m, p, b) => {
     if (p === '/v1/me') return [200, me()];
-    if (p.endsWith('/destinations')) return [200, { items: [{ id: 'd1', title: 'Canal X', external_id: '-1', enabled: 1, verified_at: '2026-01-01 00:00:00' }] }];
+    if (p.endsWith('/destinations')) return [200, { items: [{ id: 'd1', channel: 'telegram', title: 'Canal X', external_id: '-1', enabled: 1, verified_at: '2026-01-01 00:00:00' }] }];
     if (p.endsWith('/campaigns') && m === 'GET') return [200, { items }];
     if (p.endsWith('/campaigns') && m === 'POST') { const c = { id: 'c1', status: 'draft', last_run_at: null, auto_approve: 0, exclude_keywords: '', min_price: b.min_price, max_price: b.max_price, ...b }; items.push(c); return [201, c]; }
     if (p.endsWith('/c1/activate')) { items[0].status = 'active'; return [200, items[0]]; }
