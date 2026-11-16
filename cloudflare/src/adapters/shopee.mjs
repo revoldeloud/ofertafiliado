@@ -57,7 +57,7 @@ export async function searchShopee({ env, deps, appId, secret, keyword, page = 1
     if (!Array.isArray(data?.errors) || !data.errors.length) break;
     const first = data.errors[0];
     const rawCode = String(first?.extensions?.code ?? first?.extensions?.error_code ?? '');
-    const messageCode = /(?:error\\s*\\[|\\[)(\\d{1,10})\\]/i.exec(String(first?.message ?? ''))?.[1] ?? '';
+    const messageCode = /(?:error\s*\[|\[)(\d{1,10})\]/i.exec(String(first?.message ?? ''))?.[1] ?? '';
     const code = /^\\d{1,10}$/.test(rawCode) ? rawCode : messageCode;
     if (code === '10000' && attempt === 0) {
       await new Promise((resolve) => setTimeout(resolve, 250));
