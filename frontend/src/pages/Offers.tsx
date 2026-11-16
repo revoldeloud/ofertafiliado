@@ -31,7 +31,6 @@ function shareOffer(offer: Offer) {
   window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener,noreferrer');
 }
 export default function Offers({ ctx }: { ctx: Ctx }) {
-  const saved = useResource<{ items: Offer[] }>(`${ctx.base}/offers`, ctx.version);
   const [form, setForm] = useState({ niche: '', keywords: '' });
   const [mode, setMode] = useState<'search' | 'catalog'>('search');
   const [resultPage, setResultPage] = useState(1), [hasNext, setHasNext] = useState(false);
@@ -39,31 +38,35 @@ export default function Offers({ ctx }: { ctx: Ctx }) {
   const [target, setTarget] = useState<Offer | null>(null);
   const [msg, setMsg] = useState('');
   const act = useAction();
-  const list = found ?? saved.data?.items ?? [];
-  const search = (page = 1) => act.run(async () => {
-    // Keep the last successful page visible when the provider rejects pagination.
-    // Never advance the page indicator until the requested page has loaded.
-    const r = await api<{ items: Offer[]; hasNextPage: boolean }>('POST', `${ctx.base}/offers/search`, { marketplace: 'shopee', mode, ...(mode === 'search' ? form : {}), limit: 20, page });
-    setFound(r.items);
-    setResultPage(page);
-    setHasNext(r.hasNextPage);
-    saved.reload();
-  });
+  const list = found ?? [];
+  const reset = () => { setFound(null); setHasNext(false); setResultPage(1); act.clear(); };
+  const search = (page = 1) => {
+    // Starting a new query clears unrelated saved/previous offers.
+    // Pagination failures still preserve the last successful page.
+    if (page === 1) { setFound([]); setHasNext(false); setResultPage(1); }
+    void act.run(async () => {
+      const r = await api<{ items: Offer[]; hasNextPage: boolean }>('POST', `${ctx.base}/offers/search`, { marketplace: 'shopee', mode, ...(mode === 'search' ? form : {}), limit: 20, page });
+      setFound(r.items);
+      setResultPage(page);
+      setHasNext(r.hasNextPage);
+    });
+  };
   return <>
     <Heading eyebrow="OPERAÇÃO / OFERTAS" title="Descoberta de ofertas" text="Resultados reais da API oficial da Shopee, com origem e horário da coleta. Nada é estimado ou inventado." />
     <Card className="mt-6">
       <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); search(); }}>
-        <div className="w-48"><Field label="Modo de consulta"><select className={inputClass} value={mode} onChange={(e) => { setMode(e.target.value as 'search' | 'catalog'); setFound(null); setHasNext(false); }}><option value="search">Por palavras-chave</option><option value="catalog">Catálogo sem filtros</option></select></Field></div>
-        <div className="w-40"><Field label="Nicho"><input disabled={mode === 'catalog'} className={inputClass} value={form.niche} onChange={(e) => setForm({ ...form, niche: e.target.value })} placeholder="ex.: cozinha" /></Field></div>
-        <div className="min-w-[200px] flex-1"><Field label="Palavras-chave"><input disabled={mode === 'catalog'} className={inputClass} value={form.keywords} onChange={(e) => setForm({ ...form, keywords: e.target.value })} placeholder="ex.: panela antiaderente" /></Field></div>
+        <div className="w-48"><Field label="Modo de consulta"><select className={inputClass} value={mode} onChange={(e) => { setMode(e.target.value as 'search' | 'catalog'); reset(); }}><option value="search">Por palavras-chave</option><option value="catalog">Catálogo sem filtros</option></select></Field></div>
+        <div className="w-40"><Field label="Nicho"><input disabled={mode === 'catalog'} className={inputClass} value={form.niche} onChange={(e) => { setForm({ ...form, niche: e.target.value }); reset(); }} placeholder="ex.: cozinha" /></Field></div>
+        <div className="min-w-[200px] flex-1"><Field label="Palavras-chave"><input disabled={mode === 'catalog'} className={inputClass} value={form.keywords} onChange={(e) => { setForm({ ...form, keywords: e.target.value }); reset(); }} placeholder="ex.: panela antiaderente" /></Field></div>
         <Btn type="submit" kind="primary" busy={act.busy} disabled={!ctx.canWrite || (mode === 'search' && `${form.niche}${form.keywords}`.trim().length < 2)}>Buscar ofertas</Btn>
       </form>
       {mode === 'catalog' && <p className="mt-3 text-xs text-amber-200">Catálogo geral da Shopee, sem filtro de nicho ou palavra-chave. Esta opção não altera a descoberta automática das campanhas.</p>}
+      {mode === 'search' && <p className="mt-3 text-[11px] text-slate-500">A busca utiliza palavras-chave específicas (se preenchidas) e mostra somente produtos com títulos relacionados. Resultados fora do tema são ocultados.</p>}
       <p className="mt-3 text-[10px] text-slate-500">Mercado Livre: indisponível — não há API oficial validada para links de afiliado.</p>
     </Card>
     {act.error && <div className="mt-4"><Notice kind="error">{act.error}</Notice></div>}{msg && <div className="mt-4"><Notice kind="ok">{msg}</Notice></div>}
     {found !== null && <div className="mt-4 flex items-center gap-3"><span className="text-xs text-slate-400">Página {resultPage}</span><Btn disabled={resultPage <= 1 || act.busy} busy={act.busy} onClick={() => search(resultPage - 1)}>Anterior</Btn><Btn disabled={!hasNext || resultPage >= 50 || act.busy} busy={act.busy} onClick={() => search(resultPage + 1)}>Próxima</Btn></div>}
-    <Card className="mt-5">{list.length === 0 ? <Empty icon="◇" title="Nenhuma oferta ainda" text="Conecte a Shopee em Marketplaces e faça uma busca." /> :
+    <Card className="mt-5">{list.length === 0 ? <Empty icon="◇" title={found === null ? "Faça sua primeira busca" : act.error ? "Não foi possível carregar esta busca" : "Nenhuma oferta relacionada encontrada"} text={found === null ? "Informe o nicho ou uma palavra-chave para ver produtos correspondentes. Resultados antigos não são misturados." : act.error ? "A Shopee não concluiu a consulta. Os resultados anteriores não foram apresentados como se fossem desta pesquisa." : "Experimente um termo mais específico, como SSD, memória RAM ou placa de vídeo."} /> :
       <ul className="divide-y divide-line/60">{list.map((o) => <li key={o.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center">
         <div className="min-w-0 flex-1"><div className="truncate text-sm font-medium">{o.title}</div><div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-500"><span className="text-slate-200">{fmtBRL(o.price_amount)}</span>{o.previous_price_amount != null && o.previous_price_amount > o.price_amount && <span className="text-slate-400">Preço anterior monitorado: <s>{fmtBRL(o.previous_price_amount)}</s>{o.previous_price_observed_at ? ` · ${fmtDate(o.previous_price_observed_at)}` : ''} · pode variar por SKU</span>}{o.discount_rate ? <span>desconto informado: {o.discount_rate}%</span> : null}{o.rating ? <span>nota {o.rating}</span> : null}{o.commission_rate != null && <span>comissão (valor da fonte): {o.commission_rate}</span>}<span>coletado {fmtDate(o.fetched_at)}</span><Badge status={o.affiliate_link_status === 'source_provided' ? 'verified' : 'error'} text={o.affiliate_link_status === 'source_provided' ? 'link fornecido pela fonte' : 'link não verificado'} /></div></div>
         <div className="flex gap-2"><Btn disabled={o.affiliate_link_status !== 'source_provided'} onClick={() => shareOffer(o)}>Compartilhar</Btn><Btn disabled={!ctx.canWrite || o.affiliate_link_status !== 'source_provided'} onClick={() => setTarget(o)}>Enfileirar</Btn></div></li>)}</ul>}</Card>
