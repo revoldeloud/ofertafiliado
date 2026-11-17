@@ -36,7 +36,17 @@ export async function discoverForCampaign(env, deps, campaign) {
   if (pending.n >= MAX_PENDING_PER_CAMPAIGN) return 'backlog_full';
   try {
     const keyword = campaign.keywords?.trim() || campaign.niche;
-    const found = await runShopeeSearch(env, deps, campaign.organization_id, { keyword, relevanceQuery: keyword, sortType: 1, limit: 30 });
+    let found;
+    try {
+      found = await runShopeeSearch(env, deps, campaign.organization_id, { keyword, relevanceQuery: keyword, sortType: 1, limit: 30 });
+    } catch (error) {
+      // A busca ordenada da Shopee tem devolvido 10000 em produção.
+      // Tentar a MESMA palavra-chave sem ordenação opcional; nunca mudar
+      // silenciosamente para catálogo de produtos fora do nicho.
+      if (!(error instanceof DomainError) || error.code !== 'SHOPEE_SYSTEM_ERROR') throw error;
+      await db.batch([audit('campaign.search_retry_without_sort')]);
+      found = await runShopeeSearch(env, deps, campaign.organization_id, { keyword, relevanceQuery: keyword, limit: 30 });
+    }
     const fresh = rankOffers(filterOffers(found.items, campaign)).filter((o) => o.affiliate_link_status === 'source_provided');
     for (const offer of fresh) {
       if (await isDuplicate(db, campaign.organization_id, campaign.destination_id, offer.id, now)) continue;
