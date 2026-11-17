@@ -51,3 +51,26 @@ test('sem candidatos e backlog cheio não geram jobs', async () => {
   for (let i = 0; i < 10; i++) c.db.raw.prepare("INSERT INTO publication_jobs(id,organization_id,campaign_id,destination_id,offer_id,status,idempotency_key) VALUES(?,?,?,?,?,'pending_approval',?)").run(`p${i}`, 'a', s.campaign.id, s.destination.id, s.offers[0].id, `k${i}`);
   assert.deepEqual(await runDiscovery(c.env, c.deps), ['backlog_full']);
 });
+
+test('erro 10000 apenas com sortType: scheduler repete mesma busca sem sort e publica uma oferta pertinente', async () => {
+  const c = makeCtx(), s = await setup(c, { offers: 2, activate: true, campaign: { auto_approve: true } });
+  const fetch = c.deps.fetch;
+  c.world.shopee.calls.length = 0;
+  c.deps.fetch = async (url, init) => {
+    if (String(url).includes('open-api.affiliate.shopee.com.br') && JSON.parse(init.body).query.includes('sortType: 1')) {
+      c.world.shopee.calls.push({ body: init.body });
+      return new Response(JSON.stringify({ errors: [{ message: 'error [10000]: System Error', extensions: { code: 10000 } }] }), { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+    return fetch(url, init);
+  };
+  const result = await runScheduler(c.env, c.deps);
+  assert.deepEqual(result, { discovery: ['queued'], dispatched: ['sent'] });
+  assert.equal(c.world.shopee.calls.length, 3);
+  const queries = c.world.shopee.calls.map((call) => JSON.parse(call.body).query);
+  assert.ok(queries.slice(0, 2).every((q) => q.includes('sortType: 1')));
+  assert.ok(!queries[2].includes('sortType: 1'));
+  assert.ok(queries.every((q) => q.includes('keyword: "panela"')));
+  assert.equal(count(c.db, 'publication_jobs'), 1);
+  assert.equal(count(c.db, 'audit_events', "action='campaign.search_retry_without_sort'"), 1);
+  void s;
+});
