@@ -1,19 +1,53 @@
-name: Deploy OfertaFiliado to Cloudflare
+name: Verify and release OfertaFiliado
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "cloudflare/**"
+      - "frontend/**"
+      - ".github/workflows/deploy-cloudflare.yml"
+      - "package.json"
+      - "scripts/**"
   push:
     branches: [main]
     paths:
       - "cloudflare/**"
       - "frontend/**"
       - ".github/workflows/deploy-cloudflare.yml"
+      - "package.json"
+      - "scripts/**"
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ofertafiliado-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
-  test-and-deploy:
+  verify:
+    name: Verify application
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            cloudflare/package-lock.json
+            frontend/package-lock.json
+      - run: npm run install:all
+      - run: npm run verify
+
+  deploy:
+    name: Publish production Workers
+    needs: verify
+    # Production writes (D1 migration and Worker deploys) require an explicit
+    # manual workflow dispatch on main. Pushes and pull requests only verify.
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -21,7 +55,6 @@ jobs:
         with:
           node-version: "22"
       - run: npm run install:all
-      - run: npm run verify
       - name: Ensure idempotent D1 price observation schema
         working-directory: cloudflare
         run: npx wrangler d1 execute DB --remote --file=./migrations/0003_offer_price_observations.sql --yes
