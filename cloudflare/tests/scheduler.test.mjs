@@ -74,3 +74,14 @@ test('erro 10000 apenas com sortType: scheduler repete mesma busca sem sort e pu
   assert.equal(count(c.db, 'audit_events', "action='campaign.search_retry_without_sort'"), 1);
   void s;
 });
+test('erro 10000 persistente em página profunda registra falha e libera cursor para a próxima execução', async () => {
+  const c=makeCtx(),s=await setup(c,{activate:true});
+  c.db.raw.prepare('UPDATE campaigns SET search_page=30 WHERE id=?').run(s.campaign.id);
+  c.world.shopee.errors=[{message:'error [10000]: System Error',extensions:{code:10000}}];
+  assert.deepEqual(await runDiscovery(c.env,c.deps),['failed']);
+  const row=c.db.raw.prepare('SELECT search_page,last_run_status,last_run_error FROM campaigns WHERE id=?').get(s.campaign.id);
+  assert.deepEqual({...row},{search_page:1,last_run_status:'failed',last_run_error:'SHOPEE_SYSTEM_ERROR'});
+  assert.equal(count(c.db,'audit_events',"action='campaign.search_cursor_reset_after_provider_error'"),1);
+  assert.equal(count(c.db,'publication_jobs'),0);
+  assert.deepEqual(await runDiscovery(c.env,c.deps),[]);
+});
