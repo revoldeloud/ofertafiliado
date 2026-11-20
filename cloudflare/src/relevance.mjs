@@ -23,3 +23,11 @@ export function offerRelevance(title, query) {
   return matches >= required ? matches / terms.length : 0;
 }
 export const isOfferRelevant = (title, query) => offerRelevance(title, query) > 0;
+/** Toda palavra significativa digitada deve aparecer literalmente no título normalizado. */
+export function isOfferStrictlyRelevant(title, query) {
+  const connectors = new Set(['a','as','o','os','de','da','das','do','dos','em','e','com','sem','para','por','um','uma','uns','umas']);
+  const terms = [...new Set(words(query).filter(term => !connectors.has(term)))];
+  if (!terms.length) return false;
+  const titleWords = new Set(words(title));
+  return terms.every(term => titleWords.has(term));
+}

@@ -175,10 +175,11 @@ test('criar campanha: valida via API, envia corpo tipado e atualiza a lista; ati
   await ui.click('＋ Nova automação');
   const dlg = await ui.waitFor(() => ui.q('[role=dialog]'), 'modal');
   assert.ok(dlg.textContent.includes('Prévia do modelo de publicação') && dlg.querySelector('s')?.textContent.includes('R$ 399,90'));
-  assert.equal(ui.byLabel('Palavras-chave'), undefined); // escondido até abrir as opções avançadas
-  ui.type(ui.byLabel('Nicho de produtos'), 'casa');
+  assert.ok(ui.byLabel('Palavras-chave'));
+  ui.type(ui.byLabel('Nicho (opcional)'), 'casa');
+  ui.type(ui.byLabel('Palavras-chave'), 'panela');
   await ui.click('Opções avançadas');
-  ui.type(ui.byLabel('Nome da automação'), 'Cozinha'); ui.type(ui.byLabel('Palavras-chave'), 'panela');
+  ui.type(ui.byLabel('Nome da automação'), 'Cozinha');
   ui.type(ui.byLabel('Preço mín.'), '30'); ui.type(ui.byLabel('Grupo ou canal autorizado'), 'd1');
   assert.ok(dlg.textContent.includes('Publicar automaticamente, sem aprovar cada oferta')); // opt-in do proprietário
   await ui.click('Salvar e ativar');
@@ -191,7 +192,7 @@ test('criar campanha: valida via API, envia corpo tipado e atualiza a lista; ati
 test('erro da API é exibido em português, sem vazar códigos crus', async () => {
   const ui = await boot((m, p) => (p === '/v1/me' ? [200, me()] : p.endsWith('/campaigns') && m === 'GET' ? [200, { items: [] }] : p.endsWith('/destinations') ? [200, { items: [] }] : p.endsWith('/campaigns') ? [400, { code: 'INVALID_CAMPAIGN' }] : [404, {}]));
   await ui.click('3 · Criar automação'); await ui.click('＋ Nova automação');
-  ui.type(await ui.waitFor(() => ui.byLabel('Nicho de produtos'), 'form'), 'cc');
+  ui.type(await ui.waitFor(() => ui.byLabel('Palavras-chave'), 'form'), 'panela');
   await ui.click('Salvar rascunho');
   await ui.waitFor(() => ui.text().includes('Dados da campanha inválidos'), 'erro traduzido');
 });
@@ -257,11 +258,12 @@ test('automação simples: salva uma vez com nome gerado, mantém campos técnic
   await ui.click('3 · Criar automação');
   await ui.click('＋ Nova automação');
   const dlg = await ui.waitFor(() => ui.q('[role=dialog]'), 'formulário simplificado');
-  assert.equal(ui.byLabel('Palavras-chave'), undefined, 'filtros avançados iniciam fechados');
+  assert.ok(ui.byLabel('Palavras-chave'), 'palavra-chave obrigatória visível no formulário simples');
   assert.ok(dlg.textContent.includes('preços e cupom fictícios'), 'a prévia é identificada como exemplo');
   assert.ok(dlg.querySelector('s')?.textContent.includes('R$ 399,90'), 'o preço original aparece riscado na prévia');
   assert.ok(dlg.textContent.includes('conectar um grupo em Canais'));
-  ui.type(ui.byLabel('Nicho de produtos'), 'Informática');
+  ui.type(ui.byLabel('Nicho (opcional)'), 'Informática');
+  ui.type(ui.byLabel('Palavras-chave'), 'SSD');
   await ui.click('Salvar rascunho');
   await ui.waitFor(() => !ui.q('[role=dialog]'), 'rascunho salvo');
   const post = ui.calls.find((c) => c.method === 'POST' && c.path.endsWith('/campaigns'));
@@ -329,6 +331,29 @@ test('Mercado Livre usa marketplace selecionado e informa limitação de afiliad
  const ui=await boot((m,p)=>{if(p==='/v1/me')return [200,me()];if(p.endsWith('/offers/search'))return [200,{items:[],hasNextPage:false}];return [404,{}];});
  await ui.click('Buscar ofertas');const select=await ui.waitFor(()=>ui.byLabel('Loja'),'marketplace');ui.type(select,'mercado_livre');ui.type(ui.byLabel('Palavras-chave'),'SSD');await ui.click('Buscar ofertas');
  await ui.waitFor(()=>ui.calls.some(c=>c.path.endsWith('/offers/search')),'consulta');assert.equal(ui.calls.find(c=>c.path.endsWith('/offers/search')).body.marketplace,'mercado_livre');assert.ok(ui.text().includes('A geração automática de links não está disponível'));
+});
+
+test('etiquetas preservam cada termo; nicho vazio permite buscar e campanha exige palavra-chave', async () => {
+  const ui = await boot((m,p,b) => {
+    if(p==='/v1/me') return [200,me()];
+    if(p.endsWith('/offers/search')) return [200,{items:[],hasNextPage:false}];
+    if(p.endsWith('/campaigns') || p.endsWith('/destinations')) return [200,{items:[]}];
+    return [404,{}];
+  });
+  await ui.click('Buscar ofertas');
+  const kw=await ui.waitFor(()=>ui.byLabel('Palavras-chave'),'etiquetas');
+  ui.type(kw,'SSD,'); await sleep(20);
+  assert.ok(ui.btn('Remover palavra-chave SSD'));
+  ui.type(ui.byLabel('Palavras-chave'),'1TB'); await sleep(20);
+  assert.ok(ui.btn('Remover palavra-chave SSD'));
+  await ui.click('Buscar ofertas');
+  await ui.waitFor(()=>ui.calls.some(c=>c.path.endsWith('/offers/search')),'consulta');
+  const body=ui.calls.find(c=>c.path.endsWith('/offers/search')).body;
+  assert.equal(body.keywords,'SSD, 1TB'); assert.equal(body.niche,'');
+  await ui.click('3 · Criar automação'); await ui.click('＋ Nova automação');
+  assert.equal(ui.btn('Salvar rascunho').disabled,true);
+  ui.type(ui.byLabel('Palavras-chave'),'SSD'); await sleep(20);
+  assert.equal(ui.btn('Salvar rascunho').disabled,false);
 });
 test('WhatsApp QR e listagem usam API real da aplicação, sem simular conexão na interface',async()=>{
  const ui=await boot((m,p)=>{if(p==='/v1/me')return [200,me()];if(p.endsWith('/connections'))return [200,{items:[{provider:'evolution',status:'error',last_error:'EVOLUTION_DISCONNECTED'}]}];if(p.endsWith('/destinations'))return [200,{items:[]}];if(p.endsWith('/whatsapp/qr'))return [200,{state:'connecting',qr:'data:image/png;base64,aGVsbG8='}];if(p.endsWith('/whatsapp/groups'))return [200,[{id:'120363123456@g.us',title:'Grupo autorizado'}]];return [404,{}];});

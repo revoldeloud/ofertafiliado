@@ -4,6 +4,7 @@ import { api } from '../api';
 import { useResource } from '../hooks';
 import { Heading, Card, Btn, Empty, Field, Modal, Notice, Badge, inputClass, useAction } from '../ui';
 import { fmtBRL, fmtDate } from '../messages';
+import { KeywordInput } from '../KeywordInput';
 
 function Enqueue({ offer, ctx, close, done }: { offer: Offer; ctx: Ctx; close: () => void; done: () => void }) {
   const camps = useResource<{ items: Campaign[] }>(`${ctx.base}/campaigns`), dests = useResource<{ items: Destination[] }>(`${ctx.base}/destinations`);
@@ -60,11 +61,11 @@ export default function Offers({ ctx }: { ctx: Ctx }) {
         <Field label="Loja"><select className={inputClass} value={marketplace} onChange={e=>{setMarketplace(e.target.value);reset();}}><option value="shopee">Shopee</option><option value="mercado_livre">Mercado Livre</option></select></Field>
         <Field label="Tipo de busca"><select className={inputClass} value={mode} onChange={(e) => { setMode(e.target.value as 'search' | 'catalog'); reset(); }}><option value="search">Por palavras-chave</option><option value="catalog">Catálogo sem filtros</option></select></Field>
         <Field label="Nicho (opcional)"><input disabled={mode === 'catalog'} className={inputClass} value={form.niche} onChange={(e) => { setForm({ ...form, niche: e.target.value }); reset(); }} placeholder="Ex.: cozinha" /></Field>
-        <Field label="Palavras-chave"><input disabled={mode === 'catalog'} className={inputClass} value={form.keywords} onChange={(e) => { setForm({ ...form, keywords: e.target.value }); reset(); }} placeholder="Ex.: panela antiaderente" /></Field>
-        <Btn type="submit" kind="primary" busy={act.busy} disabled={!ctx.canWrite || (mode === 'search' && `${form.niche}${form.keywords}`.trim().length < 2)}>Buscar ofertas</Btn>
+        <Field label="Palavras-chave"><KeywordInput disabled={mode === 'catalog'} value={form.keywords} onChange={keywords=>{setForm(prev=>({...prev,keywords}));reset();}} placeholder="Ex.: panela antiaderente" /></Field>
+        <Btn type="submit" kind="primary" busy={act.busy} disabled={!ctx.canWrite || (mode === 'search' && form.keywords.split(',').every(k=>k.trim().length<2))}>Buscar ofertas</Btn>
       </form>
       {mode === 'catalog' && <p className="mt-3 text-xs text-amber-200">Catálogo geral de {marketplace === 'shopee' ? 'Shopee' : 'Mercado Livre'}, sem filtros. Esta opção não altera a descoberta automática das campanhas.</p>}
-      {mode === 'search' && <p className="mt-3 text-[11px] text-slate-500">A busca utiliza palavras-chave específicas (se preenchidas) e mostra somente produtos com títulos relacionados. Resultados fora do tema são ocultados.</p>}
+      {mode === 'search' && <p className="mt-3 text-[11px] text-slate-500">Adicione ao menos uma palavra-chave. O nicho é opcional; os resultados só aparecem quando correspondem a todas as palavras-chave informadas.</p>}
       <p className="mt-3 text-[10px] text-slate-500">Mercado Livre: busca com acesso autorizado à API; vincule links gerados no painel oficial. A geração automática de links não está disponível.</p>
     </Card>
     {act.error && <div className="mt-4"><Notice kind="error">{act.error}</Notice></div>}{msg && <div className="mt-4"><Notice kind="ok">{msg}</Notice></div>}
