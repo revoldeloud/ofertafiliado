@@ -1,5 +1,13 @@
 # Revisão vigente — 20/11/2026 (Brasília)
 
+## Palavras-chave obrigatórias e nicho opcional — 20/11/2026
+
+- [x] Exibir palavras-chave na busca e no formulário simples de automação; vírgula/Enter cria etiquetas removíveis sem perder termos já digitados.
+- [x] Exigir ao menos um termo em buscas e campanhas; nicho opcional serve só para organizar, sem ampliar a consulta.
+- [x] Filtrar títulos da Shopee e Mercado Livre exigindo todas as palavras significativas digitadas, sem sinônimos de nicho no filtro estrito; persistir apenas resultados correspondentes na busca.
+- [x] Compilação e 21 testes de interface, 128 testes do backend aprovados localmente. A API `productOfferV2` expõe `keyword` escalar; vários termos são enviados como uma única string e validados localmente no título. Isso não comprova como o provedor interpreta uma frase nem testa credenciais reais nesta revisão. E2E local com `wrangler dev` bloqueado por erro de rede da sandbox (`uv_interface_addresses`).
+- [ ] Publicar frontend/API e verificar pesquisa autenticada em produção com as credenciais da conta.
+
 ## Clareza do painel — 20/11/2026
 
 - [x] Ordenar o menu por preparação (loja, grupo, automação), acompanhamento e ajustes; identificar IA como planejamento.
