@@ -345,6 +345,8 @@ test('etiquetas preservam cada termo; nicho vazio permite buscar e campanha exig
   assert.ok(ui.btn('Remover palavra-chave SSD'));
   ui.type(ui.byLabel('Palavras-chave'),'1TB'); await sleep(20);
   assert.ok(ui.btn('Remover palavra-chave SSD'));
+  assert.equal(ui.byLabel('Palavras-chave').value, '1TB', 'o rascunho não ganha espaço e o cursor permanece alinhado');
+  assert.ok(ui.byLabel('Palavras-chave').classList.contains('w-full'), 'a digitação ocupa uma linha fixa abaixo das etiquetas');
   await ui.click('Buscar ofertas');
   await ui.waitFor(()=>ui.calls.some(c=>c.path.endsWith('/offers/search')),'consulta');
   const body=ui.calls.find(c=>c.path.endsWith('/offers/search')).body;
