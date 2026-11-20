@@ -109,17 +109,18 @@ test('retry só para jobs com falha; entrega incerta exige confirmação', async
 });
 
 
-test('publicação congela o preço observado antes da queda, com risco e data verificável', async () => {
+test('publicação congela o preço anterior comprovado sem rodapé de consulta', async () => {
   const c = makeCtx(), s = await setup(c);
   c.advance(60 * 60_000);
   c.world.shopee.nodes = [node(1, { priceMin: '19.90', priceMax: '99.90', priceDiscountRate: 10 })];
   const { searchOffers } = await import('../src/offers.mjs');
   const newData = await searchOffers(c.env, c.deps, c.alice, 'a', { marketplace: 'shopee', keywords: 'panela' });
   assert.equal(newData.items[0].previous_price_amount, 29.9);
+  assert.ok(newData.items[0].previous_price_observed_at, 'a origem temporal continua registrada no banco');
   const job = await createJob(c.env, c.deps, c.alice, 'a', payload(s));
   assert.match(job.message_text, /De \(monitorado\):<\/b> <s>R\$ 29,90<\/s>/);
   assert.match(job.message_text, /Por:<\/b> <b>R\$ 19,90<\/b>/);
-  assert.match(job.message_text, /Preço anterior observado em 13\/11\/2026 09:00/);
+  assert.doesNotMatch(job.message_text, /Consultado em|Preço anterior observado em|preço e disponibilidade podem mudar/);
   assert.ok(job.message_text.includes('\n'), 'Telegram recebe quebras de linha reais');
   assert.ok(!job.message_text.includes('\\n'), 'não envia sequências literais de barras e letras n');
 });

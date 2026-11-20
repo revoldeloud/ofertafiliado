@@ -30,8 +30,7 @@ export function renderMessage(offer, template = null) {
   if (rate > 0 && rate <= 100) lines.push('🏷 <b>Desconto informado pela fonte:</b> ' + Math.round(rate) + '%');
   if (coupon) lines.push('🎟 <b>Cupom:</b> <code>' + escapeHtml(coupon) + '</code>');
   lines.push('', '🔗 <b>Link do produto:</b>', escapeHtml(offer.affiliate_url));
-  if (hasPrevious) lines.push('', '📉 Preço anterior observado em ' + brasilia(parseTs(observedAt)) + ' (menor preço do produto; variações podem mudar).');
-  lines.push('', '📅 Consultado em ' + brasilia(parseTs(offer.fetched_at)) + ' (Brasília).', '#publicidade — preço e disponibilidade podem mudar.');
+  lines.push('', '#publicidade');
   return lines.join('\n');
 }
 
@@ -45,8 +44,7 @@ function renderCustom(offer,template) {
     link:escapeHtml(offer.affiliate_url)};
   const text=template.split('\n').filter(line=>![...line.matchAll(/\{([^}]+)\}/g)].some(m=>data[m[1]]==null))
     .map(line=>escapeHtml(line).replace(/\{([^}]+)\}/g,(_,k)=>data[k] ?? '')).join('\n').replace(/\n{3,}/g,'\n\n');
-  const history=data.preco_anterior ? '\nPreço anterior monitorado em '+brasilia(parseTs(offer.previous_price_observed_at))+'; variações podem mudar.' : '';
-  return text+history+'\n\n📅 Consultado em '+brasilia(parseTs(offer.fetched_at))+' (Brasília).\n#publicidade — preço e disponibilidade podem mudar.';
+  return text + (/(?:^|\s)#publicidade(?:\s|$)/i.test(text) ? '' : '\n\n#publicidade');
 }
 export function whatsappText(html) {
   return html.replace(/<b>/g,'*').replace(/<\/b>/g,'*').replace(/<s>/g,'~').replace(/<\/s>/g,'~').replace(/<code>/g,'').replace(/<\/code>/g,'')

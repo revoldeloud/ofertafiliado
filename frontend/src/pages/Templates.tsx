@@ -11,7 +11,7 @@ export default function Templates({ctx}:{ctx:Ctx}) {
  {act.error && <Notice kind="error">{act.error}</Notice>}{saved && <Notice kind="ok">Modelo salvo. Será aplicado às próximas publicações.</Notice>}
  <Card className="mt-6"><form className="space-y-4" onSubmit={e=>{e.preventDefault();act.run(async()=>{await api('PUT',`${ctx.base}/message-template`,{body});setSaved(true);});}}>
  <Field label="Mensagem padrão" hint="Use os campos abaixo. Linhas com preço anterior, desconto ou cupom ausentes são removidas automaticamente."><textarea className={inputClass+' min-h-[330px] font-mono'} maxLength={650} value={body} disabled={!ctx.canWrite || data.loading} onChange={e=>{setBody(e.target.value);setSaved(false);}} /></Field>
- <p className="text-xs text-slate-400">Campos: {'{nome} {preco_atual} {preco_anterior} {desconto} {cupom} {link}'}. Nome, preço atual e link são obrigatórios. A origem temporal e a identificação de publicidade são acrescentadas automaticamente. O preço anterior só aparece quando comprovado no histórico.</p>
+ <p className="text-xs text-slate-400">Campos: {'{nome} {preco_atual} {preco_anterior} {desconto} {cupom} {link}'}. Nome, preço atual e link são obrigatórios. A identificação #publicidade é acrescentada automaticamente. “De” aparece riscado somente quando há um preço anterior comprovado no histórico.</p>
  {ctx.canWrite && <Btn type="submit" kind="primary" busy={act.busy} disabled={!body}>Salvar modelo</Btn>}</form></Card>
  {data.error && <Notice kind="error">Não foi possível carregar o modelo. Atualize a página.</Notice>}</>;
 }
