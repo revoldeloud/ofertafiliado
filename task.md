@@ -104,6 +104,7 @@ Não declarar a missão integral finalizada enquanto persistirem estes bloqueios
 - [ ] `productOfferV2` não fornece cupom e nenhuma resposta real do feed foi homologada ainda. Não mostrar ou publicar cupom até a Shopee devolver um campo/coluna de cupom identificável.
 - [x] Verificação local: 133 testes backend e 24 testes de interface passaram; build, typecheck e sintaxe passaram.
 - [x] E2E local: após contornar apenas neste ambiente a falha do Node `uv_interface_addresses`, passaram o fluxo Worker+D1 e o fluxo frontend+service binding+API+D1. O ajuste de rede não altera o Worker de produção.
+- [x] PR #8 incorporado à `main` (`6684b4b`) e API/painel publicados a 100% em 20/11. Em sessão autenticada, `shopOfferV2`, `shopeeOfferV2` e `listItemFeeds` retornaram dados reais. A paginação dessas ofertas veio sem `scrollId` e os feeds usaram data `AAAA-MM-DD`; corrigidos nos adaptadores, pendentes de nova validação após publicação.
 - [ ] Validar o botão em sessão autenticada, confirmar mutação/resposta em conta Shopee real e publicar/observar o resultado. Nenhum deploy ou teste de link real está comprovado nesta revisão.
 
 ## Diagnóstico de conexão Shopee — 2026-11-16
