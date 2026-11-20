@@ -39,7 +39,7 @@ test('rotas: /me, campanhas, isolamento entre organizações e formato de erro e
   assert.equal(created.status, 201);
   assert.equal((await bob('GET', '/v1/orgs/a/campaigns')).status, 404);
   assert.equal((await bob('GET', '/v1/orgs/b/campaigns')).body.items.length, 0);
-  assert.equal((await bob('PATCH', `/v1/orgs/b/campaigns/${created.body.id}`, { name: 'xx', niche: 'yy', marketplace: 'shopee', keywords: '' })).status, 404);
+  assert.equal((await bob('PATCH', `/v1/orgs/b/campaigns/${created.body.id}`, { name: 'xx', niche: 'yy', marketplace: 'shopee', keywords: 'SSD' })).status, 404);
   assert.deepEqual((await alice('POST', '/v1/orgs/a/campaigns', { name: '' })).body, { code: 'INVALID_CAMPAIGN' });
   assert.equal((await alice('GET', '/v1/orgs/a/nada')).status, 404);
   assert.equal((await alice('DELETE', '/v1/orgs/a/campaigns')).status, 405);
