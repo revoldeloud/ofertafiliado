@@ -1,5 +1,14 @@
 # Revisão vigente — 20/11/2026 (Brasília)
 
+## Mensagem publicada e campo de palavras-chave — 20/11/2026
+
+- [x] Remover de novas mensagens o rodapé “Consultado em...” e a frase sobre preço/disponibilidade; manter identificação `#publicidade` sem duplicação.
+- [x] “De” riscado somente com preço anterior maior observado anteriormente; não deduzir preço a partir do desconto.
+- [x] Fixar a digitação de palavras-chave abaixo das etiquetas, sem deslocamento lateral nem espaço inicial.
+- [x] Build, 21 testes de interface e 128 testes de backend passaram localmente. Mensagens enfileiradas anteriormente preservam texto congelado.
+- [ ] Publicar API/frontend e conferir a próxima mensagem real em produção.
+
+
 ## Palavras-chave obrigatórias e nicho opcional — 20/11/2026
 
 - [x] Exibir palavras-chave na busca e no formulário simples de automação; vírgula/Enter cria etiquetas removíveis sem perder termos já digitados.
