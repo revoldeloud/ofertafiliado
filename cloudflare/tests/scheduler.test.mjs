@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { runScheduler, runDiscovery } from '../src/scheduler.mjs';
 import { setPublishing } from '../src/org.mjs';
+import { queueJob } from '../src/publications.mjs';
 import { makeCtx, setup, count, node } from './helpers.mjs';
 
 const jobs = (c) => c.db.raw.prepare('SELECT status,offer_id FROM publication_jobs ORDER BY rowid').all().map((r) => ({ ...r }));
@@ -50,6 +51,16 @@ test('sem candidatos e backlog cheio não geram jobs', async () => {
   c.db.raw.exec("UPDATE campaigns SET last_run_at=NULL"); c.world.shopee.nodes = [node(1)];
   for (let i = 0; i < 10; i++) c.db.raw.prepare("INSERT INTO publication_jobs(id,organization_id,campaign_id,destination_id,offer_id,status,idempotency_key) VALUES(?,?,?,?,?,'pending_approval',?)").run(`p${i}`, 'a', s.campaign.id, s.destination.id, s.offers[0].id, `k${i}`);
   assert.deepEqual(await runDiscovery(c.env, c.deps), ['backlog_full']);
+});
+test('fila autoaprovada é drenada antes de coletar mais ofertas', async () => {
+  const c=makeCtx(),s=await setup(c,{offers:2,activate:true,campaign:{auto_approve:true}});
+  await queueJob(c.env,c.deps,{org:'a',campaignId:s.campaign.id,destinationId:s.destination.id,offerId:s.offers[0].id,approved:true});
+  c.world.shopee.calls.length=0;
+  const result=await runScheduler(c.env,c.deps);
+  assert.deepEqual(result,{discovery:['backlog_full'],dispatched:['sent']});
+  assert.equal(c.world.shopee.calls.length,0);
+  assert.equal(count(c.db,'publication_jobs'),1);
+  assert.equal(c.world.telegram.sent.length,1);
 });
 
 test('erro 10000 apenas com sortType: scheduler repete mesma busca sem sort e publica uma oferta pertinente', async () => {
