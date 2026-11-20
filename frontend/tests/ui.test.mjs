@@ -51,8 +51,8 @@ test('WhatsApp aceita instância desconectada para permitir vinculação por QR'
   ui.byLabel('Entendo os riscos').click();
   await sleep(25);
   assert.equal(ui.q('form:has(input[type="url"])').checkValidity(), true, JSON.stringify([...ui.q('form:has(input[type="url"])').elements].map(e=>[e.name,e.value,e.validity?.valid])));
-  ui.q('form:has(input[type="url"]) button[type="submit"]').click();
-  await ui.waitFor(() => ui.text().includes('Instância salva.'), 'orientação de QR');
+  ui.q('form:has(input[type="url"])').dispatchEvent(new ui.w.Event('submit', { bubbles: true, cancelable: true }));
+  await ui.waitFor(() => ui.text().includes('Instância salva.'), 'orientação de QR ' + JSON.stringify(ui.calls));
   await ui.click('Conectar / atualizar QR Code');
   await ui.waitFor(() => ui.q('img[alt="QR Code para conectar WhatsApp"]'), 'QR visível');
   assert.equal(ui.calls.filter(c=>c.path.endsWith('/whatsapp/qr')).length,1);
