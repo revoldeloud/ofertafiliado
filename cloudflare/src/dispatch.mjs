@@ -1,3 +1,4 @@
+import { sendEvolution } from './adapters/evolution.mjs';
 import { getCredentials, markConnectionError } from './connections.mjs';
 import { sendMessage, sendPhoto, TelegramError } from './adapters/telegram.mjs';
 import { ts, parseTs, addMs, MINUTE, HOUR, DAY } from './time.mjs';
@@ -14,10 +15,10 @@ async function claim(db, job, now) {
     AND EXISTS (SELECT 1 FROM organizations o WHERE o.id=publication_jobs.organization_id AND o.publishing_enabled=1)
     AND EXISTS (SELECT 1 FROM campaigns c WHERE c.id=publication_jobs.campaign_id AND c.status!='paused')
     AND EXISTS (SELECT 1 FROM destinations d WHERE d.id=publication_jobs.destination_id AND d.enabled=1 AND d.verified_at IS NOT NULL)
-    AND EXISTS (SELECT 1 FROM connections k WHERE k.organization_id=publication_jobs.organization_id AND k.provider='telegram' AND k.status='verified')
-    AND NOT EXISTS (SELECT 1 FROM publication_jobs p WHERE p.destination_id=publication_jobs.destination_id AND p.id!=publication_jobs.id AND (p.status='running' OR (p.status='sent' AND p.sent_at>?)))
+    AND EXISTS (SELECT 1 FROM connections k WHERE k.organization_id=publication_jobs.organization_id AND k.provider=(SELECT CASE WHEN channel='whatsapp' THEN 'evolution' ELSE 'telegram' END FROM destinations WHERE id=publication_jobs.destination_id) AND k.status='verified')
+    AND NOT EXISTS (SELECT 1 FROM publication_jobs p WHERE p.destination_id=publication_jobs.destination_id AND p.id!=publication_jobs.id AND (p.status='running' OR ((p.status='sent' OR (p.status='failed' AND p.last_error='UNKNOWN_DELIVERY')) AND COALESCE(p.sent_at,p.claimed_at)>?)))
     AND NOT EXISTS (SELECT 1 FROM audit_events a WHERE a.organization_id=publication_jobs.organization_id AND a.resource_type='destination' AND a.resource_id=publication_jobs.destination_id AND a.action IN ('destination.test_claimed','destination.test_sent') AND a.created_at>?)
-    AND ((SELECT count(*) FROM publication_jobs p WHERE p.destination_id=publication_jobs.destination_id AND p.status='sent' AND p.sent_at>?)
+    AND ((SELECT count(*) FROM publication_jobs p WHERE p.destination_id=publication_jobs.destination_id AND (p.status='sent' OR (p.status='failed' AND p.last_error='UNKNOWN_DELIVERY')) AND COALESCE(p.sent_at,p.claimed_at)>?)
       + (SELECT count(*) FROM audit_events a WHERE a.organization_id=publication_jobs.organization_id AND a.resource_type='destination' AND a.resource_id=publication_jobs.destination_id AND a.action='destination.test_claimed' AND a.created_at>?)) < ?`)
     .bind(ts(now), job.id, job.organization_id, ts(addMs(now, -job.min_interval_minutes * MINUTE)), ts(addMs(now, -job.min_interval_minutes * MINUTE)), ts(addMs(now, -DAY)), ts(addMs(now, -DAY)), job.daily_limit).run();
   return r.meta.changes === 1;
@@ -25,10 +26,10 @@ async function claim(db, job, now) {
 /** Quando o claim falha: adia (limite de taxa) ou deixa parado (pausa/desativado). */
 async function explainNoClaim(db, job, now) {
   const last = await db.prepare(`SELECT max(t) AS t FROM (
-    SELECT sent_at AS t FROM publication_jobs WHERE destination_id=? AND status='sent'
+    SELECT COALESCE(sent_at,claimed_at) AS t FROM publication_jobs WHERE destination_id=? AND (status='sent' OR (status='failed' AND last_error='UNKNOWN_DELIVERY'))
     UNION ALL SELECT created_at AS t FROM audit_events WHERE organization_id=? AND resource_type='destination' AND resource_id=? AND action IN ('destination.test_claimed','destination.test_sent'))`).bind(job.destination_id, job.organization_id, job.destination_id).first();
   const day = await db.prepare(`SELECT
-    (SELECT count(*) FROM publication_jobs WHERE destination_id=? AND status='sent' AND sent_at>?)
+    (SELECT count(*) FROM publication_jobs WHERE destination_id=? AND (status='sent' OR (status='failed' AND last_error='UNKNOWN_DELIVERY')) AND COALESCE(sent_at,claimed_at)>?)
     + (SELECT count(*) FROM audit_events WHERE organization_id=? AND resource_type='destination' AND resource_id=? AND action='destination.test_claimed' AND created_at>?) AS n`).bind(job.destination_id, ts(addMs(now, -DAY)), job.organization_id, job.destination_id, ts(addMs(now, -DAY))).first();
   let next = null;
   if (last && last.t && parseTs(last.t).getTime() + job.min_interval_minutes * MINUTE > now.getTime()) next = addMs(parseTs(last.t), job.min_interval_minutes * MINUTE);
@@ -49,11 +50,11 @@ async function finish(db, job, now, status, { messageId, code, next }) {
   stmts.push(db.prepare("INSERT INTO publication_attempts(id,organization_id,job_id,status,provider_message_id,error_code) SELECT ?,?,?,?,?,? WHERE changes()>0").bind(crypto.randomUUID(), job.organization_id, job.id, status, messageId ?? null, code ?? null));
   stmts.push(db.prepare("INSERT INTO audit_events(id,organization_id,actor_id,action,resource_type,resource_id) SELECT ?,?,NULL,?,'publication_job',? WHERE changes()>0").bind(crypto.randomUUID(), job.organization_id, `publication.${status === 'retry' ? 'retry_scheduled' : status}`, job.id));
   if (code === 'DESTINATION_REJECTED') stmts.push(db.prepare("UPDATE destinations SET enabled=0,last_error='DESTINATION_REJECTED' WHERE id=? AND organization_id=?").bind(job.destination_id, job.organization_id));
-  if (code === 'UNAUTHORIZED') stmts.push(markConnectionError(db, job.organization_id, 'telegram', 'UNAUTHORIZED'));
+  if (code === 'UNAUTHORIZED') stmts.push(markConnectionError(db, job.organization_id, job.channel === 'whatsapp' ? 'evolution' : 'telegram', 'UNAUTHORIZED'));
   await db.batch(stmts);
 }
 async function send(env, deps, token, job) {
-  if (job.image_url) {
+  if (job.image_url && job.message_text.replace(/<[^>]+>/g,'').length <= 1024) {
     try { return await sendPhoto(env, deps, token, job.external_id, job.image_url, job.message_text); }
     catch (e) { if (!(e instanceof TelegramError) || e.code !== 'BAD_IMAGE') throw e; }
   }
@@ -62,7 +63,7 @@ async function send(env, deps, token, job) {
 /** Executa um job aprovado. Retorna 'sent' | 'retry' | 'failed' | 'deferred' | 'blocked' | 'skipped'. */
 export async function dispatchJob(env, deps, jobId) {
   const db = env.DB, now = deps.now();
-  const job = await db.prepare('SELECT j.*,d.external_id,d.min_interval_minutes,d.daily_limit FROM publication_jobs j JOIN destinations d ON d.id=j.destination_id WHERE j.id=?').bind(jobId).first();
+  const job = await db.prepare('SELECT j.*,d.external_id,d.channel,d.min_interval_minutes,d.daily_limit FROM publication_jobs j JOIN destinations d ON d.id=j.destination_id WHERE j.id=?').bind(jobId).first();
   if (!job || job.status !== 'approved') return 'skipped';
   if ((job.scheduled_for && job.scheduled_for > ts(now)) || (job.next_attempt_at && job.next_attempt_at > ts(now))) return 'deferred';
   if (now.getTime() - parseTs(job.offer_fetched_at).getTime() > MAX_OFFER_AGE_MS) {
@@ -73,13 +74,13 @@ export async function dispatchJob(env, deps, jobId) {
   const attempts = job.attempt_count + 1;
   let definite = true; // true enquanto a requisição de envio ainda não foi emitida
   try {
-    const { bot_token } = await getCredentials(env, job.organization_id, 'telegram');
+    const creds = await getCredentials(env, job.organization_id, job.channel === 'whatsapp' ? 'evolution' : 'telegram');
     definite = false;
-    const result = await send(env, deps, bot_token, job);
+    const result = job.channel === 'whatsapp' ? await sendEvolution(env, deps, creds, job.external_id, job.message_text, job.image_url) : await send(env, deps, creds.bot_token, job);
     await finish(db, job, deps.now(), 'sent', { messageId: String(result.message_id) });
     return 'sent';
   } catch (e) {
-    const info = e instanceof TelegramError ? e.info : { code: definite ? String(e.code || 'INTERNAL_ERROR').slice(0, 60) : 'UNKNOWN_DELIVERY', retryable: false, definite };
+    const info = e instanceof TelegramError || e?.info ? e.info : { code: definite ? String(e.code || 'INTERNAL_ERROR').slice(0, 60) : 'UNKNOWN_DELIVERY', retryable: false, definite };
     if (info.retryable && info.definite && attempts < MAX_ATTEMPTS) {
       const wait = info.retryAfter ? (info.retryAfter + 1) * 1000 : backoff(attempts, deps.random);
       await finish(db, job, deps.now(), 'retry', { code: info.code, next: addMs(deps.now(), wait) });
@@ -89,3 +90,4 @@ export async function dispatchJob(env, deps, jobId) {
     return 'failed';
   }
 }
+

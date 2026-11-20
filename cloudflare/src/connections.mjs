@@ -2,14 +2,16 @@ import { fail } from './errors.mjs';
 import { requireRole, OWNER } from './guards.mjs';
 import { auditIfChanged } from './audit.mjs';
 import { encryptSecret, decryptSecret } from './secrets.mjs';
+import { evolutionOrigin, evolutionState } from './adapters/evolution.mjs';
+import { mlRequest } from './adapters/mercadolivre.mjs';
 import { ts } from './time.mjs';
 import { searchShopee } from './adapters/shopee.mjs';
 import { getMe, TelegramError } from './adapters/telegram.mjs';
 
-export const PROVIDERS = ['shopee', 'telegram'];
+export const PROVIDERS = ['shopee', 'telegram', 'evolution', 'mercado_livre'];
 const aad = (org, provider) => `conn:${org}:${provider}`;
 
-function parseCredentials(provider, input) {
+function parseCredentials(provider, input, env) {
   const s = (v, re) => {
     if (typeof v !== 'string') return null;
     const normalized = v.trim();
@@ -19,6 +21,18 @@ function parseCredentials(provider, input) {
     const app_id = s(input.app_id, /^[A-Za-z0-9_-]{3,64}$/), secret = s(input.secret, /^\S{8,256}$/);
     if (!app_id || !secret) fail('INVALID_CREDENTIALS', 400);
     return { app_id, secret };
+  }
+  if (provider === 'evolution') {
+    const base_url = evolutionOrigin(env, input.base_url);
+    const api_key = s(input.api_key, /^\S{8,256}$/), instance = s(input.instance, /^[A-Za-z0-9_-]{1,64}$/);
+    if (!api_key || !instance || input.unofficial_risk_accepted !== true) fail('INVALID_CREDENTIALS', 400);
+    return { base_url, api_key, instance, unofficial_risk_accepted: true };
+  }
+  if (provider === 'mercado_livre') {
+    const access_token = s(input.access_token, /^\S{10,2048}$/);
+    const client_id = s(input.client_id, /^\d{4,64}$/), client_secret = s(input.client_secret, /^\S{8,256}$/), refresh_token = s(input.refresh_token, /^\S{8,2048}$/);
+    if (!access_token || (refresh_token && (!client_id || !client_secret))) fail('INVALID_CREDENTIALS', 400);
+    return { access_token, ...(refresh_token ? { client_id,client_secret,refresh_token } : {}) };
   }
   const bot_token = s(input.bot_token, /^\d{6,12}:[A-Za-z0-9_-]{30,60}$/);
   if (!bot_token) fail('INVALID_CREDENTIALS', 400);
@@ -41,8 +55,19 @@ export async function getCredentials(env, org, provider) {
   }
   return JSON.parse(value);
 }
+export async function replaceCredentials(env, org, provider, previous, next) {
+  const row = await env.DB.prepare('SELECT encrypted_credentials FROM connections WHERE organization_id=? AND provider=?').bind(org,provider).first();
+  if (!row) fail('NOT_CONFIGURED',424);
+  const current = JSON.parse((await decryptSecret(env,row.encrypted_credentials,aad(org,provider))).value);
+  if (current.access_token !== previous.access_token) return false;
+  const blob = await encryptSecret(env,JSON.stringify(next),aad(org,provider));
+  const result = await env.DB.prepare('UPDATE connections SET encrypted_credentials=? WHERE organization_id=? AND provider=? AND encrypted_credentials=?').bind(blob,org,provider,row.encrypted_credentials).run();
+  return result.meta.changes === 1;
+}
 async function probe(env, deps, org, provider) {
   const creds = await getCredentials(env, org, provider);
+  if (provider === 'evolution') { if ((await evolutionState(env, deps, creds)).state !== 'open') fail('EVOLUTION_DISCONNECTED', 424); return; }
+  if (provider === 'mercado_livre') { await mlRequest(env, deps, creds.access_token, '/users/me'); return; }
   if (provider === 'telegram') { await getMe(env, deps, creds.bot_token); return; }
   await searchShopee({ env, deps, appId: creds.app_id, secret: creds.secret, keyword: null, limit: 1 });
 }
@@ -67,13 +92,13 @@ export async function verifyConnection(env, deps, identity, org, provider) {
 export async function saveConnection(env, deps, identity, org, provider, input) {
   await requireRole(env.DB, identity, org, 'owner');
   if (!PROVIDERS.includes(provider)) fail('NOT_FOUND', 404);
-  const creds = parseCredentials(provider, input || {});
+  const creds = parseCredentials(provider, input || {}, env);
   const blob = await encryptSecret(env, JSON.stringify(creds), aad(org, provider));
   const r = await env.DB.batch([
     env.DB.prepare(`INSERT INTO connections(id,organization_id,provider,status,encrypted_credentials) SELECT ?,?,?,'configured',? WHERE ${OWNER} ON CONFLICT(organization_id,provider) DO UPDATE SET encrypted_credentials=excluded.encrypted_credentials,status='configured',last_error=NULL,last_verified_at=NULL`)
       .bind(crypto.randomUUID(), org, provider, blob, identity.userId, org),
     auditIfChanged(env.DB, org, identity.userId, 'connection.saved', 'connection', provider),
-    ...(provider === 'telegram' ? [env.DB.prepare(`UPDATE destinations SET enabled=0,verified_at=NULL,last_error='CONNECTION_CHANGED' WHERE organization_id=? AND channel='telegram' AND ${OWNER}`).bind(org, identity.userId, org)] : []),
+    ...(['telegram','evolution'].includes(provider) ? [env.DB.prepare(`UPDATE destinations SET enabled=0,verified_at=NULL,last_error='CONNECTION_CHANGED' WHERE organization_id=? AND channel=? AND ${OWNER}`).bind(org, provider === 'evolution' ? 'whatsapp' : 'telegram', identity.userId, org)] : []),
   ]);
   if (!r[0].meta.changes) fail('FORBIDDEN', 403);
   return verifyConnection(env, deps, identity, org, provider);
@@ -84,7 +109,7 @@ export async function deleteConnection(env, identity, org, provider) {
   const r = await env.DB.batch([
     env.DB.prepare(`DELETE FROM connections WHERE organization_id=? AND provider=? AND ${OWNER}`).bind(org, provider, identity.userId, org),
     auditIfChanged(env.DB, org, identity.userId, 'connection.deleted', 'connection', provider),
-    ...(provider === 'telegram' ? [env.DB.prepare("UPDATE destinations SET enabled=0,last_error='CONNECTION_DELETED' WHERE organization_id=? AND channel='telegram' AND enabled=1").bind(org)] : []),
+    ...(['telegram','evolution'].includes(provider) ? [env.DB.prepare("UPDATE destinations SET enabled=0,last_error='CONNECTION_DELETED' WHERE organization_id=? AND channel=? AND enabled=1").bind(org, provider === 'evolution' ? 'whatsapp' : 'telegram')] : []),
   ]);
   if (!r[0].meta.changes) fail('NOT_FOUND', 404);
   return { deleted: true };
@@ -92,3 +117,4 @@ export async function deleteConnection(env, identity, org, provider) {
 /** Marca a conexão com erro (ex.: token revogado) para bloquear envios até nova verificação. */
 export const markConnectionError = (db, org, provider, code) =>
   db.prepare("UPDATE connections SET status='error',last_error=? WHERE organization_id=? AND provider=?").bind(code, org, provider);
+

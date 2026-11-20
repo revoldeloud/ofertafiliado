@@ -9,6 +9,7 @@ import Campaigns from './pages/Campaigns';
 import Publications from './pages/Publications';
 import Channels from './pages/Channels';
 import Marketplaces from './pages/Marketplaces';
+import Templates from './pages/Templates';
 import Settings from './pages/Settings';
 import { Info } from './pages/Info';
 
@@ -17,6 +18,7 @@ const nav: { id: Section; title: string; icon: string; group: string }[] = [
   { id: 'campaigns', title: 'Automações', icon: '⟳', group: 'Operação' }, { id: 'publications', title: 'Publicações', icon: '↗', group: 'Operação' },
   
   { id: 'channels', title: 'Canais', icon: '◉', group: 'Conexões' }, { id: 'marketplaces', title: 'Marketplaces', icon: '▦', group: 'Conexões' },
+  { id: 'templates', title: 'Modelos de mensagem', icon: '▤', group: 'Operação' },
   { id: 'ai', title: 'Inteligência artificial', icon: '✳', group: 'Configurações' }, { id: 'settings', title: 'Configurações', icon: '⚙', group: 'Configurações' },
 ];
 export default function App() {
@@ -48,8 +50,9 @@ export default function App() {
       <div key={`${ctx.orgId}-${section}`} className="fade-in mx-auto max-w-[1440px] px-4 py-6 sm:px-7 lg:px-9 lg:py-8">
         {section === 'overview' && <Overview ctx={ctx} />}{section === 'offers' && <Offers ctx={ctx} />}{section === 'campaigns' && <Campaigns ctx={ctx} />}
         {section === 'publications' && <Publications ctx={ctx} />}{section === 'channels' && <Channels ctx={ctx} />}{section === 'marketplaces' && <Marketplaces ctx={ctx} />}
-        {section === 'settings' && <Settings ctx={ctx} />}{section === 'automations' && <Info kind="automations" ctx={ctx} />}{section === 'ai' && <Info kind="ai" ctx={ctx} />}
+        {section === 'templates' && <Templates ctx={ctx} />}{section === 'settings' && <Settings ctx={ctx} />}{section === 'automations' && <Info kind="automations" ctx={ctx} />}{section === 'ai' && <Info kind="ai" ctx={ctx} />}
       </div>
     </main>
   </div>;
 }
+

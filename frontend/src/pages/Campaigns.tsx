@@ -3,22 +3,22 @@ import type { Campaign, Ctx, Destination } from '../types';
 import { api } from '../api';
 import { useResource } from '../hooks';
 import { Heading, Card, Btn, Empty, Field, Modal, Notice, Badge, inputClass, useAction } from '../ui';
-import { fmtDate } from '../messages';
+import { fmtDate, errorText } from '../messages';
 
-type Draft = { name: string; marketplace: string; niche: string; keywords: string; exclude_keywords: string; min_price: string; max_price: string; interval_minutes: string; destination_id: string; auto_approve: boolean };
-const blank: Draft = { name: '', marketplace: 'shopee', niche: '', keywords: '', exclude_keywords: '', min_price: '', max_price: '', interval_minutes: '60', destination_id: '', auto_approve: false };
-const toDraft = (c: Campaign): Draft => ({ name: c.name, marketplace: c.marketplace, niche: c.niche, keywords: c.keywords, exclude_keywords: c.exclude_keywords, min_price: c.min_price?.toString() ?? '', max_price: c.max_price?.toString() ?? '', interval_minutes: String(c.interval_minutes), destination_id: c.destination_id ?? '', auto_approve: c.auto_approve === 1 });
-const toBody = (d: Draft) => ({ name: d.name, marketplace: d.marketplace, niche: d.niche, keywords: d.keywords, exclude_keywords: d.exclude_keywords, min_price: d.min_price === '' ? null : Number(d.min_price), max_price: d.max_price === '' ? null : Number(d.max_price), interval_minutes: Number(d.interval_minutes), destination_id: d.destination_id || null, auto_approve: d.auto_approve });
+type Draft = { category_id: string; min_discount: string; min_commission: string; min_rating: string; name: string; marketplace: string; niche: string; keywords: string; exclude_keywords: string; min_price: string; max_price: string; interval_minutes: string; destination_id: string; auto_approve: boolean };
+const blank: Draft = { category_id: '', min_discount: '', min_commission: '', min_rating: '', name: '', marketplace: 'shopee', niche: '', keywords: '', exclude_keywords: '', min_price: '', max_price: '', interval_minutes: '60', destination_id: '', auto_approve: false };
+const toDraft = (c: Campaign): Draft => ({ category_id: c.category_id ?? '', min_discount: c.min_discount?.toString() ?? '', min_commission: c.min_commission == null ? '' : String(c.min_commission * 100), min_rating: c.min_rating?.toString() ?? '', name: c.name, marketplace: c.marketplace, niche: c.niche, keywords: c.keywords, exclude_keywords: c.exclude_keywords, min_price: c.min_price?.toString() ?? '', max_price: c.max_price?.toString() ?? '', interval_minutes: String(c.interval_minutes), destination_id: c.destination_id ?? '', auto_approve: c.auto_approve === 1 });
+const toBody = (d: Draft) => ({ category_id: d.category_id || null, min_discount: d.min_discount === '' ? null : Number(d.min_discount), min_commission: d.min_commission === '' ? null : Number(d.min_commission) / 100, min_rating: d.min_rating === '' ? null : Number(d.min_rating), name: d.name, marketplace: d.marketplace, niche: d.niche, keywords: d.keywords, exclude_keywords: d.exclude_keywords, min_price: d.min_price === '' ? null : Number(d.min_price), max_price: d.max_price === '' ? null : Number(d.max_price), interval_minutes: Number(d.interval_minutes), destination_id: d.destination_id || null, auto_approve: d.auto_approve });
 
 function Form({ ctx, editing, dests, close, saved }: { ctx: Ctx; editing: Campaign | null; dests: Destination[]; close: () => void; saved: (message: string) => void }) {
-  const activeDestinations = dests.filter((x) => x.channel === 'telegram' && x.enabled === 1 && Boolean(x.verified_at));
+  const activeDestinations = dests.filter((x) => ['telegram','whatsapp'].includes(x.channel) && x.enabled === 1 && Boolean(x.verified_at));
   const [d, setD] = useState<Draft>(() => ({ ...(editing ? toDraft(editing) : blank), destination_id: editing?.destination_id ?? activeDestinations[0]?.id ?? '' }));
   const [advanced, setAdvanced] = useState(Boolean(editing));
   const act = useAction();
   const set = (k: keyof Draft) => (e: { target: { value: string } }) => setD((prev) => ({ ...prev, [k]: e.target.value }));
   const selected = dests.find((x) => x.id === d.destination_id);
-  const destinationReady = Boolean(selected && selected.channel === 'telegram' && selected.enabled === 1 && selected.verified_at);
-  const canActivate = destinationReady && d.marketplace === 'shopee' && editing?.status !== 'paused';
+  const destinationReady = Boolean(selected && ['telegram','whatsapp'].includes(selected.channel) && selected.enabled === 1 && selected.verified_at);
+  const canActivate = destinationReady && editing?.status !== 'paused';
   const willAutoPublish = ctx.isOwner && d.auto_approve;
   const submit = () => act.run(async () => {
     const name = d.name.trim() || 'Ofertas de ' + d.niche.trim();
@@ -39,14 +39,14 @@ function Form({ ctx, editing, dests, close, saved }: { ctx: Ctx; editing: Campai
   });
   return <Modal title={editing ? 'Editar automação' : 'Nova automação'} close={close}>
     {act.error && <Notice kind="error">{act.error}</Notice>}
-    <p className="mb-5 text-xs leading-5 text-slate-400">Configure uma vez. A Shopee será consultada periodicamente, e cada oferta terá sua mensagem montada automaticamente.</p>
+    <p className="mb-5 text-xs leading-5 text-slate-400">Configure uma vez. O marketplace será consultado periodicamente, e cada oferta elegível terá sua mensagem montada automaticamente.</p>
     <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); submit(); }}>
       <div className="rounded-xl border border-line bg-[#0b111a] p-3">
         <div className="flex items-center justify-between gap-2">
-          <div><div className="text-xs font-semibold text-slate-200">1. Buscar ofertas</div><p className="mt-1 text-[11px] text-slate-500">Marketplace conectado: Shopee</p></div>
-          <Badge status="verified" text="Shopee" />
+          <div><div className="text-xs font-semibold text-slate-200">1. Buscar ofertas</div><p className="mt-1 text-[11px] text-slate-500">Fonte: {d.marketplace === 'shopee' ? 'Shopee' : 'Mercado Livre'}</p></div>
+          <span className="text-xs text-slate-400">Conexão validada na ativação</span>
         </div>
-        {d.marketplace !== 'shopee' && <Notice kind="warn">Mercado Livre ainda não suporta busca automática neste projeto. Selecione Shopee para ativar.</Notice>}
+        {d.marketplace === 'mercado_livre' && <Notice kind="warn">A busca requer API autorizada. Links de afiliado precisam ser gerados no painel oficial e vinculados às ofertas; produtos sem link autorizado não são publicados.</Notice>}
         <div className="mt-4">
           <Field label="Nicho de produtos">
             <input className={inputClass} value={d.niche} onChange={set('niche')} list="niches-suggestions" required minLength={2} maxLength={100} placeholder="Ex.: Informática" />
@@ -58,16 +58,16 @@ function Form({ ctx, editing, dests, close, saved }: { ctx: Ctx; editing: Campai
 
       <div className="rounded-xl border border-line bg-[#0b111a] p-3">
         <div className="text-xs font-semibold text-slate-200">2. Escolher onde publicar</div>
-        <div className="mt-3"><Field label="Grupo ou canal Telegram">
+        <div className="mt-3"><Field label="Grupo ou canal autorizado">
           <select className={inputClass} value={d.destination_id} onChange={set('destination_id')}>
             <option value="">Nenhum grupo selecionado</option>
-            {dests.filter((x) => x.channel === 'telegram').map((x) => <option key={x.id} value={x.id} disabled={x.enabled !== 1 || !x.verified_at}>{x.title ?? x.external_id}{x.enabled !== 1 || !x.verified_at ? ' (precisa habilitar/verificar)' : ''}</option>)}
+            {dests.filter((x) => ['telegram','whatsapp'].includes(x.channel)).map((x) => <option key={x.id} value={x.id} disabled={x.enabled !== 1 || !x.verified_at}>{x.title ?? x.external_id}{x.enabled !== 1 || !x.verified_at ? ' (precisa habilitar/verificar)' : ''}</option>)}
           </select>
         </Field></div>
         {activeDestinations.length === 0
           ? <div className="mt-3 rounded-lg bg-amber-400/[.08] p-3 text-xs text-amber-200">Ainda não existe um grupo Telegram habilitado e verificado. Você pode salvar um rascunho ou <button type="button" className="font-semibold underline" onClick={() => ctx.go('channels')}>conectar um grupo em Canais</button>.</div>
           : !destinationReady && <p className="mt-2 text-xs text-amber-200">Selecione um grupo habilitado para ativar a automação.</p>}
-        <p className="mt-2 text-[11px] text-slate-500">WhatsApp ainda não está integrado; destinos existentes são reutilizados em todas as campanhas.</p>
+        <p className="mt-2 text-[11px] text-slate-500">Destinos Telegram e WhatsApp verificados são reutilizados nas campanhas. O WhatsApp requer Evolution API conectada.</p>
       </div>
 
       <div className="rounded-xl border border-line bg-[#0b111a] p-3">
@@ -100,10 +100,13 @@ function Form({ ctx, editing, dests, close, saved }: { ctx: Ctx; editing: Campai
         </button>
         {advanced && <div id="campaign-advanced" className="mt-3 space-y-3 rounded-xl border border-line bg-[#0b111a] p-3">
           <Field label="Nome da automação" hint="Opcional: se ficar em branco, usaremos o nicho."><input className={inputClass} value={d.name} onChange={set('name')} maxLength={100} placeholder="Ofertas de informática" /></Field>
-          <Field label="Marketplace"><select className={inputClass} value={d.marketplace} onChange={set('marketplace')}><option value="shopee">Shopee</option><option value="mercado_livre" disabled>Mercado Livre (em breve)</option></select></Field>
+          <Field label="Marketplace"><select className={inputClass} value={d.marketplace} onChange={set('marketplace')}><option value="shopee">Shopee</option><option value="mercado_livre">Mercado Livre</option></select></Field>
           <Field label="Palavras-chave" hint="Opcional; refine a busca por produtos específicos."><input className={inputClass} value={d.keywords} onChange={set('keywords')} maxLength={500} placeholder="Ex.: SSD, memória, notebook" /></Field>
           <Field label="Excluir (separe por vírgula)"><input className={inputClass} value={d.exclude_keywords} onChange={set('exclude_keywords')} maxLength={500} placeholder="usado, réplica" /></Field>
           <div className="grid grid-cols-2 gap-3"><Field label="Preço mín. (R$)"><input className={inputClass} inputMode="decimal" value={d.min_price} onChange={set('min_price')} /></Field><Field label="Preço máx. (R$)"><input className={inputClass} inputMode="decimal" value={d.max_price} onChange={set('max_price')} /></Field></div>
+          <Field label="Categoria (ID opcional)"><input className={inputClass} value={d.category_id} onChange={set('category_id')} placeholder={d.marketplace === 'shopee' ? 'ID numérico Shopee' : 'Ex.: MLB1648'} /></Field>
+          <div className="grid gap-3 sm:grid-cols-3">{([['min_discount','Desconto mín. (%)'],['min_commission','Comissão mín. (%)'],['min_rating','Avaliação mín. (0–5)']] as const).map(([key,label])=><Field key={key} label={label}><input className={inputClass} type="number" min="0" max={key==='min_rating' ? 5 : 100} step="0.1" value={d[key]} onChange={set(key)} /></Field>)}</div>
+          <p className="text-[10px] text-slate-500">Dados ausentes não atendem a filtros mínimos. Comissão e avaliação nem sempre estão disponíveis.</p>
           <Field label="Buscar a cada (minutos)" hint="De 15 a 1440 minutos. O padrão é uma hora."><input className={inputClass} inputMode="numeric" value={d.interval_minutes} onChange={set('interval_minutes')} /></Field>
         </div>}
       </div>
@@ -123,13 +126,14 @@ export default function Campaigns({ ctx }: { ctx: Ctx }) {
   const items = list.data?.items ?? [], dn = (id: string | null) => dests.data?.items.find((d) => d.id === id);
   const op = (c: Campaign, a: 'activate' | 'pause' | 'resume') => act.run(async () => { await api('POST', `${ctx.base}/campaigns/${c.id}/${a}`); list.reload(); });
   return <>
-    <Heading eyebrow="OPERAÇÃO / AUTOMAÇÕES" title="Automações de ofertas" text="Configure uma vez: escolha o nicho, conecte o grupo e deixe a Shopee buscar ofertas. O modelo de mensagem já fica pronto." action={ctx.canWrite && <Btn kind="primary" onClick={() => setForm({ editing: null })}>＋ Nova automação</Btn>} />
+    <Heading eyebrow="OPERAÇÃO / AUTOMAÇÕES" title="Automações de ofertas" text="Configure uma vez: escolha o nicho, conecte o grupo e busque ofertas no marketplace escolhido. O modelo de mensagem já fica pronto." action={ctx.canWrite && <Btn kind="primary" onClick={() => setForm({ editing: null })}>＋ Nova automação</Btn>} />
     {act.error && <div className="mt-4"><Notice kind="error">{act.error}</Notice></div>}
     {feedback && <div className="mt-4"><Notice kind={feedback.kind}>{feedback.message}</Notice></div>}
     <Card className="mt-6">{list.loading ? <div role="status" className="text-sm text-slate-400">Carregando…</div> : items.length === 0 ? <Empty icon="▤" title="Nenhuma automação ainda" text="Crie sua primeira automação e reutilize a configuração nas próximas publicações." /> :
       <div className="overflow-x-auto"><table className="w-full min-w-[720px] text-left text-xs"><thead><tr className="border-b border-line text-[10px] uppercase tracking-wide text-slate-500"><th className="py-3">Campanha</th><th>Nicho</th><th>Destino</th><th>Status</th><th>Última busca</th><th /></tr></thead><tbody>{items.map((c) => <tr key={c.id} className="border-b border-line/50 last:border-0">
-        <td className="py-3.5 font-medium text-slate-200">{c.name}<div className="text-[10px] font-normal text-slate-500">{c.marketplace === 'shopee' ? 'Shopee' : 'Mercado Livre'} · a cada {c.interval_minutes} min{c.auto_approve ? ' · auto' : ''}</div></td><td className="text-slate-400">{c.niche}</td><td className="text-slate-400">{dn(c.destination_id)?.title ?? '—'}</td><td><Badge status={c.status} /></td><td className="text-slate-500">{fmtDate(c.last_run_at)}</td>
+        <td className="py-3.5 font-medium text-slate-200">{c.name}<div className="text-[10px] font-normal text-slate-500">{c.marketplace === 'shopee' ? 'Shopee' : 'Mercado Livre'} · a cada {c.interval_minutes} min{c.auto_approve ? ' · auto' : ''}</div></td><td className="text-slate-400">{c.niche}</td><td className="text-slate-400">{dn(c.destination_id)?.title ?? '—'}</td><td><Badge status={c.status} /></td><td className="text-slate-500">{fmtDate(c.last_run_at)}{c.last_run_status && <div className="mt-1 text-[10px]">{({queued:'Oferta enfileirada',failed:'Falha na busca',no_candidates:'Sem novas ofertas',backlog_full:'Fila aguardando processamento',awaiting_affiliate_link:'Aguardando link de afiliado',running:'Buscando'} as Record<string,string>)[c.last_run_status] ?? c.last_run_status} · página {c.search_page ?? 1}</div>}{c.last_run_error && <div className="text-red-300">{errorText(c.last_run_error)}</div>}</td>
         <td className="space-x-1 whitespace-nowrap py-2 text-right">{ctx.canWrite && <>{c.status === 'draft' && <Btn kind="primary" onClick={() => op(c, 'activate')}>Ativar</Btn>}{c.status !== 'paused' && <Btn onClick={() => op(c, 'pause')}>Pausar</Btn>}{c.status === 'paused' && <Btn onClick={() => op(c, 'resume')}>Retomar</Btn>}<Btn onClick={() => setForm({ editing: c })}>Editar</Btn></>}</td></tr>)}</tbody></table></div>}</Card>
     {form && <Form ctx={ctx} editing={form.editing} dests={dests.data?.items ?? []} close={() => setForm(null)} saved={(message) => { setForm(null); setFeedback({ message, kind: message.includes("não foi possível") ? "warn" : "ok" }); list.reload(); }} />}
   </>;
 }
+

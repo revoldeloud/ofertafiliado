@@ -1,5 +1,11 @@
 # OfertaFiliado
 
+## Revisão atual — 19/11/2026
+
+Base React/TypeScript, Workers, Access e D1 preservada. Adaptadores Mercado Livre/Evolution, cursor, filtros e editor persistente implementados e testados com provedores simulados. **Isso não comprova operação real das novas integrações.** Mercado Livre exige token/permissões e não possui geração automática de links de afiliado homologada. WhatsApp exige servidor Evolution persistente, QR e grupo autorizado. Consulte [auditoria atual](docs/AUDIT_2026-11-19.md), [arquitetura](ARCHITECTURE.md) e [operação Evolution](infra/evolution/README.md).
+
+As seções datadas abaixo preservam o histórico. O manifesto `docs/evidence/release-2026-11-19.json` registra a publicação quando disponível.
+
 Plataforma de descoberta Shopee, curadoria e publicação em destinos Telegram autorizados. A implementação ativa usa **Cloudflare Workers + D1 + React/TypeScript**. `api/` e `cloudflare/recovered/` são protótipos legados, fora da operação atual.
 
 ## Estado em 15/11/2026
@@ -44,7 +50,7 @@ Ao trocar o token Telegram, reverifique e habilite novamente os destinos. A paus
 
 ## Escopo futuro
 
-Mercado Livre e WhatsApp não estão integrados. IA/BYOK/Ollama, RAG, cliques e relatórios de comissões permanecem planejados. Exportação/exclusão de dados, testes de carga, recuperação de backup e revisão operacional também permanecem pendentes.
+No histórico de 15/11, Mercado Livre e WhatsApp não estavam integrados; veja a revisão atual acima. IA/BYOK/Ollama, RAG, cliques e relatórios de comissões permanecem planejados. Exportação/exclusão de dados, testes de carga, recuperação de backup e revisão operacional também permanecem pendentes.
 
 ## Documentação
 
@@ -62,4 +68,5 @@ Mercado Livre e WhatsApp não estão integrados. IA/BYOK/Ollama, RAG, cliques e 
 Cada busca Shopee registra o `priceMin` efetivamente observado pela API. Se o menor preço do mesmo produto cair em relação a uma consulta anterior feita nos últimos sete dias, a oferta mostra "De (monitorado)" riscado e o "Por" atual. A mensagem explica que variações/SKUs podem alterar o menor preço. Na primeira consulta, o sistema ainda não possui um preço anterior comprovado e publica apenas o atual e o percentual de desconto retornado pela Shopee. `priceMax` **não** é o preço antigo e cupons não são inventados.
 
 O banco D1 guarda apenas mudanças de preço por produto/organização na tabela `offer_price_observations`, criada pelo script idempotente `0003_offer_price_observations.sql` antes do deploy. Não há scraping nem cálculo de "preço antigo" a partir de desconto percentual; preços de tabela exatos dependem de documentação e campos oficiais que o endpoint atual não confirma. Validar com duas consultas reais ao mesmo produto antes de considerar o acompanhamento homologado.
+
 

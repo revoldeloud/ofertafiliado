@@ -3,7 +3,7 @@ import { requireRole, WRITER } from './guards.mjs';
 import { auditIfChanged } from './audit.mjs';
 import { ts, parseTs, addMs, DAY, HOUR, MINUTE } from './time.mjs';
 import { isAllowedUrl, linkKindFor } from './urls.mjs';
-import { renderMessage } from './template.mjs';
+import { renderMessage, whatsappText } from './template.mjs';
 import { priceHistoryColumns } from './offers.mjs';
 
 export const DEDUPE_WINDOW_MS = 7 * DAY;
@@ -14,7 +14,7 @@ const JOB_COLS = 'j.id,j.campaign_id,j.destination_id,j.offer_id,j.status,j.sche
 const JOIN = 'FROM publication_jobs j JOIN offers o ON o.id=j.offer_id JOIN campaigns c ON c.id=j.campaign_id';
 
 export async function isDuplicate(db, org, destinationId, offerId, now) {
-  const row = await db.prepare(`SELECT 1 AS n FROM publication_jobs WHERE organization_id=? AND destination_id=? AND offer_id=? AND status IN ${ACTIVE} AND created_at>? LIMIT 1`).bind(org, destinationId, offerId, ts(addMs(now, -DEDUPE_WINDOW_MS))).first();
+  const row = await db.prepare(`SELECT 1 AS n FROM publication_jobs WHERE organization_id=? AND destination_id=? AND offer_id=? AND (status IN ${ACTIVE} OR (status='failed' AND last_error='UNKNOWN_DELIVERY')) AND created_at>? LIMIT 1`).bind(org, destinationId, offerId, ts(addMs(now, -DEDUPE_WINDOW_MS))).first();
   return Boolean(row);
 }
 /** Cria um job. Usuário: papel verificado no SQL. Sistema (agendador): actorId=null. Aprovação automática só se solicitada. */
@@ -23,14 +23,14 @@ export async function queueJob(env, deps, { org, campaignId, destinationId, offe
   const campaign = await db.prepare('SELECT id,status FROM campaigns WHERE id=? AND organization_id=?').bind(campaignId, org).first();
   if (!campaign) fail('NOT_FOUND', 404);
   if (campaign.status === 'paused') fail('CAMPAIGN_PAUSED', 409);
-  const dest = await db.prepare('SELECT enabled,verified_at FROM destinations WHERE id=? AND organization_id=?').bind(destinationId, org).first();
+  const dest = await db.prepare('SELECT enabled,verified_at,channel FROM destinations WHERE id=? AND organization_id=?').bind(destinationId, org).first();
   if (!dest) fail('NOT_FOUND', 404);
   if (!dest.verified_at) fail('DESTINATION_NOT_VERIFIED', 409);
   if (!dest.enabled) fail('DESTINATION_DISABLED', 409);
   const offer = await db.prepare(`SELECT offers.*, ${priceHistoryColumns} FROM offers WHERE offers.id=? AND offers.organization_id=?`).bind(offerId, org).first();
   if (!offer) fail('NOT_FOUND', 404);
   const kind = linkKindFor(offer.marketplace);
-  if (offer.affiliate_link_status !== 'source_provided' || !kind || !isAllowedUrl(offer.affiliate_url, kind)) fail('LINK_NOT_VERIFIED', 422);
+  if (!['source_provided','user_authorized'].includes(offer.affiliate_link_status) || !kind || !isAllowedUrl(offer.affiliate_url, kind)) fail('LINK_NOT_VERIFIED', 422);
   if (offer.price_amount == null) fail('OFFER_INCOMPLETE', 422);
   if (now.getTime() - parseTs(offer.fetched_at).getTime() > MAX_OFFER_AGE_MS) fail('OFFER_STALE', 422);
   if (await isDuplicate(db, org, destinationId, offerId, now)) fail('DUPLICATE', 409);
@@ -40,7 +40,11 @@ export async function queueJob(env, deps, { org, campaignId, destinationId, offe
   // A chave inclui quantos jobs anteriores (cancelados/falhos) existem para o mesmo trio: recriar é permitido, criar em paralelo colide.
   const prior = await db.prepare('SELECT count(*) AS n FROM publication_jobs WHERE organization_id=? AND campaign_id=? AND destination_id=? AND offer_id=?').bind(org, campaignId, destinationId, offerId).first();
   const key = await sha256hex(`${org}|${campaignId}|${destinationId}|${offerId}|${prior.n}`);
-  const image = isAllowedUrl(offer.image_url, 'shopee_image') ? offer.image_url : null;
+  const image = isAllowedUrl(offer.image_url, offer.marketplace === 'mercado_livre' ? 'ml_image' : 'shopee_image') ? offer.image_url : null;
+  const template = await db.prepare('SELECT body FROM message_templates WHERE organization_id=?').bind(org).first();
+  const rendered = renderMessage(offer, template?.body);
+  const message = dest.channel === 'whatsapp' ? whatsappText(rendered) : rendered;
+  if (message.length > 4000) fail('MESSAGE_TOO_LONG',422);
   const guard = actorId ? `${WRITER}` : '1=1';
   const guardBinds = actorId ? [actorId, org] : [];
   const status = approved ? 'approved' : 'pending_approval';
@@ -50,8 +54,8 @@ export async function queueJob(env, deps, { org, campaignId, destinationId, offe
         SELECT ?,?,?,?,?,?,?,?,?,?,?,?,? WHERE ${guard}
         AND EXISTS (SELECT 1 FROM campaigns WHERE id=? AND organization_id=? AND status!='paused')
         AND EXISTS (SELECT 1 FROM destinations WHERE id=? AND organization_id=? AND enabled=1 AND verified_at IS NOT NULL)
-        AND NOT EXISTS (SELECT 1 FROM publication_jobs WHERE organization_id=? AND destination_id=? AND offer_id=? AND status IN ${ACTIVE} AND created_at>?)`)
-        .bind(id, org, campaignId, destinationId, offerId, status, key, scheduledFor ? ts(scheduledFor) : null, renderMessage(offer), image, offer.fetched_at, approved ? (actorId ?? 'system') : null, approved ? ts(now) : null, ...guardBinds, campaignId, org, destinationId, org, org, destinationId, offerId, ts(addMs(now, -DEDUPE_WINDOW_MS))),
+        AND NOT EXISTS (SELECT 1 FROM publication_jobs WHERE organization_id=? AND destination_id=? AND offer_id=? AND (status IN ${ACTIVE} OR (status='failed' AND last_error='UNKNOWN_DELIVERY')) AND created_at>?)`)
+        .bind(id, org, campaignId, destinationId, offerId, status, key, scheduledFor ? ts(scheduledFor) : null, message, image, offer.fetched_at, approved ? (actorId ?? 'system') : null, approved ? ts(now) : null, ...guardBinds, campaignId, org, destinationId, org, org, destinationId, offerId, ts(addMs(now, -DEDUPE_WINDOW_MS))),
       auditIfChanged(db, org, actorId, approved ? 'publication.queued_approved' : 'publication.queued', 'publication_job', id),
     ]);
     if (!r[0].meta.changes) {
@@ -125,3 +129,4 @@ export async function retryJob(db, identity, org, id, input) {
   if (!r[0].meta.changes) await diagnose(db, org, id, 'failed');
   return getJob(db, org, id);
 }
+

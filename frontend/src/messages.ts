@@ -1,4 +1,12 @@
 const M: Record<string, string> = {
+  ML_ACCESS_DENIED: 'O Mercado Livre recusou o acesso a este recurso. Verifique as permissões da aplicação no portal do desenvolvedor.',
+  INVALID_TEMPLATE: 'Modelo inválido. Inclua {nome}, {preco_atual} e {link}, use apenas os campos permitidos e no máximo 650 caracteres.',
+  EVOLUTION_ORIGIN_NOT_ALLOWED: 'Servidor Evolution não autorizado nesta instalação. O administrador precisa configurar EVOLUTION_ALLOWED_ORIGINS com a URL HTTPS do servidor persistente.',
+  INVALID_EVOLUTION_URL: 'Informe uma URL HTTPS válida da Evolution API.',
+  EVOLUTION_DISCONNECTED: 'Instância WhatsApp desconectada. Use Conectar / atualizar QR Code e depois Reverificar.',
+  QR_NOT_AVAILABLE: 'QR Code indisponível. Verifique se a instância existe no servidor Evolution e tente novamente.',
+  DESTINATION_CONSENT_REQUIRED: 'Confirme a autorização para publicar neste grupo.',
+
   DESTINATION_TEST_BLOCKED: 'Teste bloqueado pelo intervalo, quota diária, envio em andamento ou conexão indisponível. Aguarde e verifique o destino.',
   OWNER_PROTECTED: 'O acesso do proprietário não pode ser removido por esta ação.',
   SHOPEE_SYSTEM_ERROR: 'A Shopee retornou erro interno (10000). Tente novamente mais tarde ou consulte o catálogo sem filtros. A busca solicitada não foi substituída.',
@@ -23,3 +31,4 @@ export const errorText = (code: string) => M[code] ?? `Erro (${code}).`;
 export const statusText: Record<string, string> = { draft: 'Rascunho', active: 'Ativa', paused: 'Pausada', pending_approval: 'Aguardando aprovação', approved: 'Aprovada', running: 'Enviando', sent: 'Enviada', failed: 'Falhou', cancelled: 'Cancelada', verified: 'Verificada', configured: 'Configurada (não verificada)', error: 'Com erro', not_configured: 'Não configurada' };
 export const fmtDate = (s: string | null) => (s ? new Date(s.replace(' ', 'T') + 'Z').toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' }) : '—');
 export const fmtBRL = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+

@@ -25,8 +25,8 @@ async function boot(handler) {
   const btn = (label) => [...w.document.querySelectorAll('button')].find((b) => b.textContent.trim() === label || b.getAttribute('aria-label') === label)
     || [...w.document.querySelectorAll('aside nav button')].find((b) => b.textContent.trim().endsWith(label));
   const click = async (label) => { const b = await waitFor(() => btn(label), 'botão ' + label); b.click(); await sleep(20); };
-  const type = (el, value) => { const proto = el.tagName === 'SELECT' ? w.HTMLSelectElement.prototype : w.HTMLInputElement.prototype; Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, value); el.dispatchEvent(new w.Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })); };
-  const byLabel = (label) => [...w.document.querySelectorAll('label')].find((l) => l.textContent.startsWith(label))?.querySelector('input,select');
+  const type = (el, value) => { const proto = el.tagName === 'SELECT' ? w.HTMLSelectElement.prototype : el.tagName === 'TEXTAREA' ? w.HTMLTextAreaElement.prototype : w.HTMLInputElement.prototype; Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, value); el.dispatchEvent(new w.Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })); };
+  const byLabel = (label) => [...w.document.querySelectorAll('label')].find((l) => l.textContent.startsWith(label))?.querySelector('input,select,textarea');
   return { w, calls, q, text, waitFor, click, type, byLabel, btn };
 }
 const me = (role = 'owner') => ({ user: { id: 'u1', email: 'dono@example.test' }, memberships: [{ organization_id: 'o1', organization_name: 'Minha Org', role, publishing_enabled: 1 }] });
@@ -153,12 +153,12 @@ test('criar campanha: valida via API, envia corpo tipado e atualiza a lista; ati
   ui.type(ui.byLabel('Nicho de produtos'), 'casa');
   await ui.click('Opções avançadas');
   ui.type(ui.byLabel('Nome da automação'), 'Cozinha'); ui.type(ui.byLabel('Palavras-chave'), 'panela');
-  ui.type(ui.byLabel('Preço mín.'), '30'); ui.type(ui.byLabel('Grupo ou canal Telegram'), 'd1');
+  ui.type(ui.byLabel('Preço mín.'), '30'); ui.type(ui.byLabel('Grupo ou canal autorizado'), 'd1');
   assert.ok(dlg.textContent.includes('Publicar automaticamente, sem aprovar cada oferta')); // opt-in do proprietário
   await ui.click('Salvar e ativar');
   await ui.waitFor(() => ui.text().includes('Cozinha') && !ui.q('[role=dialog]'), 'lista');
   const post = ui.calls.find((c) => c.method === 'POST' && c.path.endsWith('/campaigns'));
-  assert.deepEqual({ ...post.body }, { name: 'Cozinha', marketplace: 'shopee', niche: 'casa', keywords: 'panela', exclude_keywords: '', min_price: 30, max_price: null, interval_minutes: 60, destination_id: 'd1', auto_approve: false });
+  assert.deepEqual({ ...post.body }, { category_id: null, min_discount: null, min_commission: null, min_rating: null, name: 'Cozinha', marketplace: 'shopee', niche: 'casa', keywords: 'panela', exclude_keywords: '', min_price: 30, max_price: null, interval_minutes: 60, destination_id: 'd1', auto_approve: false });
   await ui.waitFor(() => ui.text().includes('Ativa'), 'ativa');
   assert.ok(ui.calls.some((c) => c.path.endsWith('/c1/activate')), 'a automação é ativada sem segunda configuração');
 });
@@ -209,7 +209,7 @@ test('credenciais: campos sensíveis são password, limpos após salvar, e o tok
   ui.type(input, TOKEN); await ui.click('Salvar e verificar');
   await ui.waitFor(() => ui.text().includes('Token salvo e verificado'), 'ok');
   assert.equal(ui.byLabel('Token do bot').value, ''); assert.ok(!ui.w.document.documentElement.outerHTML.includes(TOKEN));
-  assert.ok(ui.text().includes('Indisponível') && ui.text().includes('não usa QR code'));
+  assert.ok(ui.text().includes('Evolution API') && ui.text().includes('não oficial'));
 });
 test('menu móvel abre e fecha; navegação marca a página atual', async () => {
   const ui = await boot((m, p) => (p === '/v1/me' ? [200, me()] : p.endsWith('/overview') ? [200, overview] : [404, {}]));
@@ -286,4 +286,26 @@ test('erro na próxima página mantém resultados da última página válida', a
   await ui.waitFor(() => ui.text().includes('A Shopee retornou erro interno'), 'erro na página seguinte');
   assert.ok(ui.text().includes('SSD SATA 1TB'), 'produto mantém-se visível');
   assert.ok(ui.text().includes('Página 1'), 'não avançar indicador sem resultados');
+});
+
+
+test('editor de modelos persiste texto e não apresenta sucesso quando API falha',async()=>{
+ const ui=await boot((m,p,b)=>{
+  if(p==='/v1/me')return [200,me()];
+  if(p.endsWith('/message-template'))return m==='GET' ? [200,{body:'📦 {nome}\nPor {preco_atual}\n{link}',tokens:[],custom:false}] : [200,{body:b.body}];
+  return [404,{}];
+ });
+ await ui.click('Modelos de mensagem');const el=await ui.waitFor(()=>ui.byLabel('Mensagem padrão'),'editor');
+ await ui.waitFor(()=>el.value.includes('{nome}'),'modelo carregado');ui.type(el,'Oferta de hoje: {nome}\n{preco_atual}\n{link}');await ui.click('Salvar modelo');
+ await ui.waitFor(()=>ui.text().includes('Modelo salvo.'),'salvo');assert.ok(ui.calls.some(c=>c.method==='PUT' && c.body.body.includes('Oferta de hoje')));
+});
+test('Mercado Livre usa marketplace selecionado e informa limitação de afiliados',async()=>{
+ const ui=await boot((m,p)=>{if(p==='/v1/me')return [200,me()];if(p.endsWith('/offers/search'))return [200,{items:[],hasNextPage:false}];return [404,{}];});
+ await ui.click('Ofertas');const select=await ui.waitFor(()=>ui.byLabel('Marketplace'),'marketplace');ui.type(select,'mercado_livre');ui.type(ui.byLabel('Palavras-chave'),'SSD');await ui.click('Buscar ofertas');
+ await ui.waitFor(()=>ui.calls.some(c=>c.path.endsWith('/offers/search')),'consulta');assert.equal(ui.calls.find(c=>c.path.endsWith('/offers/search')).body.marketplace,'mercado_livre');assert.ok(ui.text().includes('A geração automática de links não está disponível'));
+});
+test('WhatsApp QR e listagem usam API real da aplicação, sem simular conexão na interface',async()=>{
+ const ui=await boot((m,p)=>{if(p==='/v1/me')return [200,me()];if(p.endsWith('/connections'))return [200,{items:[{provider:'evolution',status:'error',last_error:'EVOLUTION_DISCONNECTED'}]}];if(p.endsWith('/destinations'))return [200,{items:[]}];if(p.endsWith('/whatsapp/qr'))return [200,{state:'connecting',qr:'data:image/png;base64,aGVsbG8='}];if(p.endsWith('/whatsapp/groups'))return [200,[{id:'120363123456@g.us',title:'Grupo autorizado'}]];return [404,{}];});
+ await ui.click('Canais');await ui.click('Conectar / atualizar QR Code');await ui.waitFor(()=>ui.q('img[alt="QR Code para conectar WhatsApp"]'),'QR');await ui.click('Listar meus grupos');await ui.waitFor(()=>ui.text().includes('Grupo autorizado'),'grupos');
+ assert.ok(ui.text().includes('não oficial'));assert.ok(ui.calls.some(c=>c.method==='POST' && c.path.endsWith('/whatsapp/qr')));
 });

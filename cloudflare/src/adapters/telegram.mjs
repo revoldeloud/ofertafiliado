@@ -19,10 +19,11 @@ async function call(env, deps, token, method, payload) {
   let res, body;
   try {
     res = await deps.fetch(`${providerBase(env, 'TELEGRAM')}/bot${token}/${method}`, {
-      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload), signal: AbortSignal.timeout(15000),
+      method: 'POST', redirect: 'manual', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload), signal: AbortSignal.timeout(15000),
     });
   } catch { throw new TelegramError({ code: 'UNKNOWN_DELIVERY', retryable: false, definite: false }); }
   try { body = await res.json(); } catch { body = null; }
+  if (res.status >= 300 && res.status < 400) throw new TelegramError({ code: 'PROVIDER_FAILURE', retryable: false, definite: true });
   if (!res.ok || !body || body.ok !== true) throw new TelegramError(classify(res.status, body));
   return body.result;
 }
@@ -49,3 +50,4 @@ export async function verifyDestination(env, deps, token, chatRef) {
   if (!canPost(chat.type, member)) fail('DESTINATION_NO_PERMISSION', 422);
   return { chatId: String(chat.id), title: String(chat.title || '').slice(0, 200) || null, type: chat.type };
 }
+

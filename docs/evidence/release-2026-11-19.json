@@ -1,0 +1,23 @@
+{
+  "at": "2026-11-20T02:27:14.877Z",
+  "previous_versions": {
+    "central-afiliados-api": "af511b6c-5038-4e36-a6b4-5bb227d45577",
+    "ofertafiliado": "29bc8151-97c1-40bd-beef-f4b837aea2f1"
+  },
+  "d1_bookmark_before": "000004b0-00000000-00005129-89126e6a259dfd88d885c94b52485bb1",
+  "validation": {
+    "backend": 125,
+    "frontend": 19,
+    "e2e_api": true,
+    "e2e_full": true,
+    "typecheck": true,
+    "build": true,
+    "production_dependency_vulnerabilities": 0
+  },
+  "deployment_status": "migration_applied_pending_worker_upload",
+  "limitations": [
+    "Evolution host and real pairing missing",
+    "Mercado Livre credentials and permissions missing; affiliate generation not homologated",
+    "Authenticated visual/mobile QA blocked by Access login"
+  ]
+}

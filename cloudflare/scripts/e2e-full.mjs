@@ -43,6 +43,13 @@ try {
   const list = await (await call('GET', `/v1/orgs/${org}/campaigns`)).json(); assert.equal(list.items.length, 1);
   assert.equal((await call('GET', '/v1/orgs/outra/campaigns')).status, 404);
   assert.equal((await fetch(base + '/v1/me', { method: 'OPTIONS' })).status >= 400, true);
+  const tpl = await (await call('GET',`/v1/orgs/${org}/message-template`)).json();
+  assert.ok(tpl.body.includes('{preco_atual}'));
+  assert.equal((await call('PUT',`/v1/orgs/${org}/message-template`,{body:tpl.body},{origin:base})).status,200);
+  assert.equal((await call('GET',`/v1/orgs/outra/message-template`)).status,404);
+  assert.equal((await call('POST',`/v1/orgs/${org}/whatsapp/qr`,{},{origin:base})).status,424);
+  assert.equal((await call('GET',`/v1/orgs/${org}/whatsapp/groups`)).status,424);
   console.log('E2E INTEGRADO OK — frontend + service binding + API + D1');
 } catch (e) { console.error('E2E INTEGRADO FALHOU:', e.message); process.exitCode = 1; }
 finally { stop(); process.exit(process.exitCode || 0); }
+
