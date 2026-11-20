@@ -1,62 +1,41 @@
-# ARCHITECTURE.md — Arquitetura alvo (v0.1)
+# Arquitetura atual — OfertaFiliado
 
-> Estado: seção "Estado atual" ao final descreve o que existe; o restante é arquitetura-alvo.
+React 18 + TypeScript + Tailwind são compilados e servidos por um Cloudflare Worker. A API modular usa Workers e D1. Não é necessário reescrever a base nem acrescentar n8n/PostgreSQL ao núcleo.
 
-## Objetivos e restrições
-Plataforma SaaS multi-tenant, mobile-first, com busca por nicho/palavras-chave, curadoria de ofertas, links de afiliado verificados, IA opcional e publicações autorizadas. Separar o núcleo de negócios dos provedores externos; evitar dependência de um único modelo ou marketplace.
-
-## Componentes
 ```mermaid
-flowchart LR
-  UI[Next.js / Dashboard] --> API[FastAPI / API autenticada]
-  API --> DB[(PostgreSQL)]
-  API --> VAULT[Secrets / KMS]
-  API --> QUEUE[(Redis / fila)]
-  SCHED[Scheduler] --> QUEUE
-  QUEUE --> WORKER[Workers idempotentes]
-  WORKER --> MARKET[Adaptadores de marketplaces]
-  WORKER --> AI[Gateway de LLMs]
-  WORKER --> CHANNEL[Adaptadores de canais]
-  WORKER --> DB
-  API --> OBS[Logs, métricas, auditoria]
-  WORKER --> OBS
+flowchart TD
+  UI["Painel React"] --> ACCESS["Cloudflare Access"]
+  ACCESS --> FE["Worker frontend"]
+  FE --> API["API por service binding"]
+  CRON["Cron a cada 5 minutos"] --> API
+  API --> D1["D1: organizações, ofertas e fila"]
+  API --> MARKET["Shopee / Mercado Livre"]
+  API --> CHANNEL["Telegram / Evolution externa"]
 ```
 
-## Stack candidata
-- Frontend: Next.js, TypeScript, Tailwind, biblioteca acessível de componentes.
-- Backend: Python 3.12+, FastAPI, Pydantic, SQLAlchemy, Alembic.
-- Persistência: PostgreSQL; Redis e worker (ex.: Celery/RQ/Arq) para tarefas.
-- IA: gateway de provedores com OpenAI, Gemini, Anthropic, endpoints compatíveis e Ollama (servidor acessível de forma segura).
-- Deploy: frontend em plataforma compatível, API/worker em ambiente com processos persistentes, banco gerenciado. Cloudflare pode servir frontend e borda; não assumir que Workers hospedam diretamente FastAPI e workers Python sem adaptação.
+## Persistência e segurança
 
-## Domínios e entidades
-`users`, `organizations`, `memberships`, `connections`, `marketplaces`, `products`, `offers`, `affiliate_links`, `niches`, `search_rules`, `destinations`, `campaigns`, `post_templates`, `publication_jobs`, `publication_attempts`, `ai_providers`, `ai_profiles`, `audit_events`.
-Todas as entidades de negócio relevantes têm `organization_id`; IDs de ofertas externas são compostos por marketplace + ID externo. Salvar moeda, origem, preço e timestamp da coleta; comissão pode ser desconhecida.
+Organização em cada recurso; RBAC owner/operator/viewer revalidado no SQL de mutações; JWT Access com verificação de assinatura, emissor, audiência e validade. A API não expõe workers.dev e não usa autenticação própria por senha. O frontend fica protegido pelo Access. Mutações exigem mesma origem e cabeçalho anti-CSRF.
 
-## Pipeline de ofertas
-1. Scheduler cria execução de busca de regra ativa.
-2. Adaptador autorizado busca ofertas e registra provenance/erros.
-3. Normalização e validação de dados; filtro de nicho, palavras-chave, preço e disponibilidade.
-4. Deduplicação por marketplace + item + janela de campanha.
-5. Link de afiliado gerado/verificado somente por fluxo permitido.
-6. Ranking determinístico; IA opcional para resumo e relevância.
-7. Política de aprovação (manual por padrão) e programação.
-8. Worker envia a destino autorizado, com idempotency key, backoff, limites, registro de resultado e possibilidade de pausa.
+Credenciais são cifradas no servidor com AES-256-GCM e AAD organização/provedor; a interface nunca as recebe de volta. `EVOLUTION_ALLOWED_ORIGINS` restringe os servidores externos que podem receber a API key. Não adicionar domínios desconhecidos.
 
-## Contratos de adaptadores
-`MarketplaceAdapter.search(query, cursor) -> SearchPage[Offer]`; `AffiliateLinkAdapter.resolve(offer) -> VerifiedLink | Unsupported`; `ChannelAdapter.verify_destination()` e `publish(message, idempotency_key) -> PublicationResult`; `LLMProvider.generate(schema, context, policy) -> StructuredOutput`. Cada adaptador declara capabilities, permissões, limites e estado de homologação. Erros explícitos: `NOT_CONFIGURED`, `UNAUTHORIZED`, `UNSUPPORTED`, `RATE_LIMITED`, `PROVIDER_FAILURE`.
+Migrações em `cloudflare/migrations/`: baseline, plataforma P0, observações de preço e motor de marketplaces/modelos/cursor. Cada arquivo deve ser aplicado uma única vez e registrado no ledger do Wrangler. Backups/Time Travel precisam de teste de restauração separado.
 
-## Integrações e limitações
-- Shopee: API de afiliados apenas com credenciais e acesso válido; validar assinatura, schema e condições no ambiente real.
-- Mercado Livre: OAuth para recursos oficialmente disponibilizados; pesquisa de catálogo não implica API de links de afiliado. Nunca inventar links ou automatizar conversão sem método autorizado.
-- Telegram: bot com permissões para canais/grupos; login de conta de usuário é um fluxo separado e requer revisão de segurança e termos.
-- WhatsApp: onboarding oficial quando elegível; **não presumir** suporte a postagem automática em grupos ou pareamento por QR Code de WhatsApp Web via API oficial.
+## Descoberta e publicação
 
-## Segurança, escalabilidade e operação
-OIDC/OAuth para usuários; RBAC por organização; criptografia e rotação de tokens; CSRF/SSRF protection; validação de URL; limites por tenant e por provedor; logs estruturados sem PII/segredos; tracing; backups; retenção configurável; DLQ; circuit breaker; retry exponencial; monitoramento de quotas e custos.
+Campanhas mantêm categoria, termo, filtros e cursor. O Cron faz claim da execução, consulta até duas páginas por ciclo, filtra relevância e valores disponíveis, registra o resultado e enfileira até uma oferta inédita. Página fica estável enquanto houver candidatos e avança após esgotamento. No fim do catálogo volta à primeira. Aprovação manual é padrão; aprovação automática exige opt-in do proprietário.
 
-## Endpoints-alvo (não implementados)
-`/v1/auth/*`, `/v1/connections/*`, `/v1/search-rules/*`, `/v1/offers/*`, `/v1/campaigns/*`, `/v1/destinations/*`, `/v1/publications/*`, `/v1/ai/providers/*`, `/v1/audit-events`. Publicação exige permissões, confirmação de destino e aprovação conforme política.
+A fila congela texto, imagem e horário da oferta. Deduplicação por organização/destino/produto por sete dias, claim atômico de envio e cotas compartilhadas com mensagens de teste. Pausa global e pausa da campanha impedem novas emissões; uma requisição já emitida não pode ser desfeita. Jobs presos e falhas incertas requerem análise antes de reenvio.
 
-## Estado atual
-Implementado: `cloudflare/` (API) e `frontend/` (SPA + Worker de assets/proxy). Fluxo: navegador → Access → Worker do frontend → service binding → API → D1; cron a cada 5 min executa descoberta e envio. Adaptadores: `src/adapters/shopee.mjs`, `src/adapters/telegram.mjs`. O alvo FastAPI/PostgreSQL permanece como alternativa futura; `api/` é protótipo legado e não faz parte da operação.
+Modelos por organização em `message_templates`; campos obrigatórios `{nome}`, `{preco_atual}`, `{link}`. Linhas com preço anterior/cupom/desconto ausentes são omitidas. HTML do Telegram é escapado; WhatsApp recebe formatação própria. Mensagens muito longas usam texto no Telegram para respeitar o limite da legenda. O histórico de publicações distingue aceite do provedor de confirmação de entrega/leitura, que não é implementada.
+
+## Contratos externos e limites
+
+- **Shopee:** `productOfferV2`, assinatura SHA256 AppID+timestamp+payload+secret, termos/categoria/página, dados comerciais da resposta. Uma repetição limitada para 10000; sem substituir termos por catálogo. `priceMax` nunca é preço anterior. Histórico compara o menor preço observado; variações/SKUs podem mudar.
+- **Mercado Livre:** API oficial com token OAuth fornecido pelo proprietário, renovação por refresh token cifrado, lease D1 para impedir renovações concorrentes. Catálogo por termo/categoria e offset. 403 é bloqueio de permissão; não há fallback por cookies/scraping. **Não há geração automática de links de afiliado homologada.** Link gerado no painel oficial pode ser vinculado pelo proprietário, com declaração explícita. Isso não comprova atribuição de comissão. Produtos sem link autorizado nunca entram na fila.
+- **Telegram:** Bot API, validação de destino, texto/imagem; o ID retornado comprova aceite pela API, não leitura.
+- **WhatsApp:** Evolution API externa persistente, QR, grupos e envio. Não oficial, com risco de bloqueio. Sem host configurado, os botões retornam erro explícito; não simular conexão. Instância precisa existir no servidor Evolution. Repareamento pode exigir novo QR. Ver `infra/evolution/README.md`.
+
+## Fora do runtime
+
+`api/main.py` e `cloudflare/recovered/` são legados para referência, não devem ser publicados. IA/RAG continuam opcionais e não fornecem preços. Não foram adicionados novos serviços pagos. Testes simulados/E2E locais não comprovam disponibilidade nem permissões de provedores reais.

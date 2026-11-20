@@ -40,9 +40,9 @@ test('ofertas ficam isoladas por organização', async () => {
   assert.deepEqual(await listOffers(c.db, c.bob, 'b'), []);
   await reject(listOffers(c.db, c.bob, 'a'), 'NOT_FOUND');
 });
-test('Mercado Livre retorna 501 explícito; entradas inválidas e papel viewer são recusados', async () => {
+test('Mercado Livre exige conexão configurada; entradas inválidas e papel viewer são recusados', async () => {
   const c = makeCtx(); await ready(c);
-  await reject(searchOffers(c.env, c.deps, c.alice, 'a', { marketplace: 'mercado_livre', keywords: 'tv' }), 'UNSUPPORTED');
+  await reject(searchOffers(c.env, c.deps, c.alice, 'a', { marketplace: 'mercado_livre', keywords: 'tv' }), 'NOT_CONFIGURED');
   for (const bad of [{}, { marketplace: 'shopee' }, { marketplace: 'shopee', keywords: 'ab', limit: 99 }, { marketplace: 'shopee', keywords: 'ab', page: 0 }]) await reject(searchOffers(c.env, c.deps, c.alice, 'a', bad), 'INVALID_QUERY');
   await reject(searchOffers(c.env, c.deps, c.viewer, 'a', { marketplace: 'shopee', keywords: 'tv' }), 'FORBIDDEN');
 });
@@ -93,3 +93,4 @@ test('histórico de preços mantém isolamento por organização', async () => {
   assert.equal(count(c.db, 'offer_price_observations'), 1);
   assert.deepEqual(await listOffers(c.db, c.bob, 'b'), []);
 });
+

@@ -10,6 +10,10 @@ import * as offers from './offers.mjs';
 import * as pubs from './publications.mjs';
 import { dispatchJob } from './dispatch.mjs';
 import { runScheduler } from './scheduler.mjs';
+import * as templates from './templates.mjs';
+import { evolutionState, evolutionQr, evolutionGroups } from './adapters/evolution.mjs';
+import { requireRole } from './guards.mjs';
+import { setAffiliateLink } from './affiliate-links.mjs';
 import * as org from './org.mjs';
 
 const routes = [];
@@ -17,7 +21,17 @@ const route = (method, pattern, handler, status = 200) =>
   routes.push({ method, status, re: new RegExp('^' + pattern.replace(/:(\w+)/g, '(?<$1>[^/]+)') + '$'), handler });
 const O = '/v1/orgs/:org';
 
-route('GET', '/v1/me', (c) => org.me(c.env.DB, c.identity));
+route('GET', `${O}/message-template`, c=>templates.getTemplate(c.env.DB,c.identity,c.p.org));
+route('PUT', `${O}/message-template`, async c=>templates.saveTemplate(c.env.DB,c.identity,c.p.org,await readJson(c.request)));
+route('PUT', `${O}/offers/:id/affiliate-link`, async c=>setAffiliateLink(c.env.DB,c.identity,c.p.org,c.p.id,await readJson(c.request)));
+for(const [suffix,fn] of [['state',evolutionState],['groups',evolutionGroups],['qr',evolutionQr]]) {
+ route(suffix==='qr' ? 'POST' : 'GET',`${O}/whatsapp/${suffix}`,async c=>{
+  await requireRole(c.env.DB,c.identity,c.p.org,'owner');
+  const creds=await connections.getCredentials(c.env,c.p.org,'evolution');
+  return fn(c.env,c.deps,creds);
+ });
+}
+route('GET', '/v1/me' , (c) => org.me(c.env.DB, c.identity));
 route('GET', `${O}/overview`, (c) => org.overview(c.env.DB, c.identity, c.p.org, c.deps.now()));
 route('GET', `${O}/campaigns`, async (c) => ({ items: await campaigns.listCampaigns(c.env.DB, c.identity, c.p.org) }));
 route('POST', `${O}/campaigns`, async (c) => campaigns.createCampaign(c.env.DB, c.identity, c.p.org, await readJson(c.request)), 201);
@@ -93,3 +107,4 @@ export function createHandler(overrides = {}) {
   };
 }
 export default createHandler();
+

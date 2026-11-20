@@ -1,6 +1,6 @@
 import { ts, addMs, MINUTE } from './time.mjs';
 import { dispatchJob } from './dispatch.mjs';
-import { runShopeeSearch, filterOffers, rankOffers } from './offers.mjs';
+import { runShopeeSearch, runMlSearch, filterOffers, rankOffers } from './offers.mjs';
 import { queueJob, isDuplicate } from './publications.mjs';
 import { DomainError } from './errors.mjs';
 
@@ -26,44 +26,53 @@ export async function dispatchDue(env, deps, limit = 20) {
   for (const row of due.results) out.push(await dispatchJob(env, deps, row.id));
   return out;
 }
-/** Uma execução de descoberta para uma campanha ativa: busca real, filtra, deduplica e enfileira até 1 oferta. */
+/** Bounded rotating cursor: at most two pages/run, advance after an exhausted page.
+ * Never bypass approval, deduplication or provider failures by substituting unrelated offers. */
 export async function discoverForCampaign(env, deps, campaign) {
-  const db = env.DB, now = deps.now();
-  const claimed = await db.prepare("UPDATE campaigns SET last_run_at=? WHERE id=? AND organization_id=? AND status='active' AND (last_run_at IS NULL OR datetime(last_run_at,'+'||interval_minutes||' minutes')<=?)").bind(ts(now), campaign.id, campaign.organization_id, ts(now)).run();
+  const db=env.DB, now=deps.now();
+  const claimed=await db.prepare("UPDATE campaigns SET last_run_at=?,last_run_status='running',last_run_error=NULL WHERE id=? AND organization_id=? AND status='active' AND (last_run_at IS NULL OR datetime(last_run_at,'+'||interval_minutes||' minutes')<=?)").bind(ts(now),campaign.id,campaign.organization_id,ts(now)).run();
   if (!claimed.meta.changes) return 'skipped';
-  const audit = (action) => db.prepare("INSERT INTO audit_events(id,organization_id,actor_id,action,resource_type,resource_id) VALUES(?,?,NULL,?,'campaign',?)").bind(crypto.randomUUID(), campaign.organization_id, action, campaign.id);
-  const pending = await db.prepare("SELECT count(*) AS n FROM publication_jobs WHERE campaign_id=? AND status='pending_approval'").bind(campaign.id).first();
-  if (pending.n >= MAX_PENDING_PER_CAMPAIGN) return 'backlog_full';
+  let page=campaign.search_page || 1;
+  const finish=async (status,error=null)=>{
+    await db.batch([
+      db.prepare('UPDATE campaigns SET search_page=?,last_run_status=?,last_run_error=? WHERE id=? AND organization_id=? AND last_run_at=?').bind(page,status,error,campaign.id,campaign.organization_id,ts(now)),
+      db.prepare("INSERT INTO audit_events(id,organization_id,actor_id,action,resource_type,resource_id) VALUES(?,?,NULL,?,'campaign',?)").bind(crypto.randomUUID(),campaign.organization_id,`campaign.discovery_${status}${error ? ':'+error : ''}`,campaign.id),
+    ]); return status;
+  };
+  const pending=await db.prepare("SELECT count(*) AS n FROM publication_jobs WHERE campaign_id=? AND status IN ('pending_approval','approved','running')").bind(campaign.id).first();
+  if (pending.n>=MAX_PENDING_PER_CAMPAIGN) return finish('backlog_full');
   try {
-    const keyword = campaign.keywords?.trim() || campaign.niche;
-    let found;
-    try {
-      found = await runShopeeSearch(env, deps, campaign.organization_id, { keyword, relevanceQuery: keyword, sortType: 1, limit: 30 });
-    } catch (error) {
-      // A busca ordenada da Shopee tem devolvido 10000 em produção.
-      // Tentar a MESMA palavra-chave sem ordenação opcional; nunca mudar
-      // silenciosamente para catálogo de produtos fora do nicho.
-      if (!(error instanceof DomainError) || error.code !== 'SHOPEE_SYSTEM_ERROR') throw error;
-      await db.batch([audit('campaign.search_retry_without_sort')]);
-      found = await runShopeeSearch(env, deps, campaign.organization_id, { keyword, relevanceQuery: keyword, limit: 30 });
+    const keyword=campaign.keywords?.trim() || campaign.niche;
+    let needsLink=false;
+    for(let attempt=0;attempt<2;attempt++) {
+      const query={keyword,relevanceQuery:keyword,page,limit:30,categoryId:campaign.category_id || null,sortType:1};
+      let found;
+      try { found=await (campaign.marketplace==='mercado_livre' ? runMlSearch : runShopeeSearch)(env,deps,campaign.organization_id,query); }
+      catch(e) {
+        if(campaign.marketplace!=='shopee' || e.code!=='SHOPEE_SYSTEM_ERROR') throw e;
+        await db.prepare("INSERT INTO audit_events(id,organization_id,actor_id,action,resource_type,resource_id) VALUES(?,?,NULL,'campaign.search_retry_without_sort','campaign',?)").bind(crypto.randomUUID(),campaign.organization_id,campaign.id).run();
+        found=await runShopeeSearch(env,deps,campaign.organization_id,{...query,sortType:null});
+      }
+      const fresh=rankOffers(filterOffers(found.items,campaign));
+      for(const offer of fresh) {
+        if(!['source_provided','user_authorized'].includes(offer.affiliate_link_status)){needsLink=true;continue;}
+        if(await isDuplicate(db,campaign.organization_id,campaign.destination_id,offer.id,now))continue;
+        try { await queueJob(env,deps,{org:campaign.organization_id,campaignId:campaign.id,destinationId:campaign.destination_id,offerId:offer.id,actorId:null,approved:campaign.auto_approve===1}); }
+        catch(e){if(e.code==='DUPLICATE')continue;throw e;}
+        // Keep current page while it still has candidates; next execution skips sent jobs.
+        return finish('queued');
+      }
+      page=found.hasNextPage && page<33 ? page+1 : 1;
+      if(!found.hasNextPage)break;
     }
-    const fresh = rankOffers(filterOffers(found.items, campaign)).filter((o) => o.affiliate_link_status === 'source_provided');
-    for (const offer of fresh) {
-      if (await isDuplicate(db, campaign.organization_id, campaign.destination_id, offer.id, now)) continue;
-      await queueJob(env, deps, { org: campaign.organization_id, campaignId: campaign.id, destinationId: campaign.destination_id, offerId: offer.id, actorId: null, approved: campaign.auto_approve === 1 });
-      return 'queued';
-    }
-    return 'no_candidates';
-  } catch (e) {
-    await db.batch([audit(`campaign.discovery_failed:${e instanceof DomainError ? e.code : 'ERROR'}`.slice(0, 80))]);
-    return 'failed';
-  }
+    return finish(needsLink ? 'awaiting_affiliate_link' : 'no_candidates');
+  } catch(e){return finish('failed',e instanceof DomainError ? e.code : 'INTERNAL_ERROR');}
 }
 export async function runDiscovery(env, deps, limit = 5) {
   const due = await env.DB.prepare(`SELECT c.* FROM campaigns c
     JOIN organizations o ON o.id=c.organization_id AND o.publishing_enabled=1
     JOIN destinations d ON d.id=c.destination_id AND d.enabled=1 AND d.verified_at IS NOT NULL
-    JOIN connections k ON k.organization_id=c.organization_id AND k.provider='shopee' AND k.status='verified'
+    JOIN connections k ON k.organization_id=c.organization_id AND k.provider=c.marketplace AND k.status='verified'
     WHERE c.status='active' AND (c.last_run_at IS NULL OR datetime(c.last_run_at,'+'||c.interval_minutes||' minutes')<=?)
     ORDER BY COALESCE(c.last_run_at,'0'),c.id LIMIT ?`).bind(ts(deps.now()), limit).all();
   const out = [];
@@ -76,3 +85,4 @@ export async function runScheduler(env, deps) {
   const dispatched = await dispatchDue(env, deps);
   return { discovery, dispatched };
 }
+

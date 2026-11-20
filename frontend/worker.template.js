@@ -7,7 +7,7 @@ const common = {
   'referrer-policy': 'no-referrer',
   'x-frame-options': 'DENY',
   'cache-control': 'no-store',
-  'content-security-policy': "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+  'content-security-policy': "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://*.susercontent.com https://*.shopee.com.br https://*.mlstatic.com; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
 };
 const json = (body, status) => Response.json(body, { status, headers: common });
 const ASSETS = { '/': [APP_HTML, 'text/html'], '/app.js': [APP_JS, 'application/javascript'], '/app.css': [APP_CSS, 'text/css'], '/favicon.svg': [APP_ICON, 'image/svg+xml'] };
@@ -34,3 +34,4 @@ export default {
     return new Response(request.method === 'HEAD' ? null : asset[0], { headers: { ...common, 'content-type': `${asset[1]}; charset=utf-8` } });
   },
 };
+

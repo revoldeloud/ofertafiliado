@@ -1,5 +1,8 @@
 /** Validação de URLs: HTTPS, sem credenciais, sem porta, host na allowlist (mitiga SSRF e links forjados). */
 const ALLOW = {
+  ml_product: ['mercadolivre.com.br','mercadolibre.com.br'],
+  ml_link: ['mercadolivre.com.br','mercadolibre.com.br','meli.la'],
+  ml_image: ['mlstatic.com'],
   shopee_link: ['shopee.com.br', 'shope.ee'],
   shopee_image: ['susercontent.com', 'shopee.com.br'],
 };
@@ -11,4 +14,5 @@ export function isAllowedUrl(value, kind) {
   const host = u.hostname.toLowerCase();
   return (ALLOW[kind] || []).some((s) => host === s || host.endsWith('.' + s));
 }
-export const linkKindFor = (marketplace) => (marketplace === 'shopee' ? 'shopee_link' : null);
+export const linkKindFor = (marketplace) => (marketplace === 'shopee' ? 'shopee_link' : marketplace === 'mercado_livre' ? 'ml_link' : null);
+

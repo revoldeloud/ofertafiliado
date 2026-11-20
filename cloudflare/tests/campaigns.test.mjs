@@ -72,5 +72,6 @@ test('ativação exige destino habilitado e Shopee verificada; edição devolve 
   await reject(activateCampaign(db, alice, 'a', c2.id), 'INVALID_STATE');
   assert.equal((await updateCampaign(db, alice, 'a', c2.id, { ...input, destination_id: 'd1', name: 'Outra' })).status, 'draft');
   const ml = await createCampaign(db, alice, 'a', { ...input, marketplace: 'mercado_livre', destination_id: 'd1' });
-  await reject(activateCampaign(db, alice, 'a', ml.id), 'UNSUPPORTED_MARKETPLACE');
+  await reject(activateCampaign(db, alice, 'a', ml.id), 'CONNECTION_NOT_READY');
 });
+

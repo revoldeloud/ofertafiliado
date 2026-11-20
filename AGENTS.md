@@ -8,7 +8,7 @@ Ler, nesta ordem: `README.md`, `docs/PRODUCT.md`, `ARCHITECTURE.md`, `docs/RAG.m
 
 ## Regras inegociáveis
 - Não declarar integração funcional sem teste real autorizado. Não fabricar preços, comissões, links ou métricas.
-- Não automatizar WhatsApp Web por engenharia reversa, sessões não oficiais ou bypass de limitações. Confirmar recursos e elegibilidade na documentação oficial antes de implementar.
+- Por solicitação explícita do proprietário em 19/11/2026, permitir adaptador externo Evolution API com consentimento por instância/grupo e riscos não oficiais documentados. Não contornar limitações dos provedores; não presumir elegibilidade nem entrega real sem teste autorizado.
 - Não coletar senhas nem códigos de login do usuário em formulários próprios. OAuth e fluxos de autenticação autorizados quando disponíveis.
 - Chaves e tokens apenas no servidor, criptografados em repouso, com rotação e mascaramento em logs.
 - Publicar apenas em destinos autorizados, com rate limit, opt-out, deduplicação, trilha de auditoria e desligamento imediato.
@@ -33,3 +33,4 @@ Código revisável, testes passando, documentação atualizada, telemetria e err
 - Segurança: threat modeling, OAuth, isolamento de tenants e conformidade.
 - QA: integração, e2e, cenários de falha e testes de regressão.
 Um agente não deve modificar arquivos de outra frente sem alinhamento documentado.
+

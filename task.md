@@ -1,3 +1,26 @@
+# Revisão vigente — 19/11/2026 (Brasília)
+
+Esta seção e `docs/AUDIT_2026-11-19.md` são a referência atual; caixas abaixo preservam histórico. L = implementado, S = testes simulados/E2E local, P = produção comprovada.
+
+- [x] Auditar código ativo, docs, schema e produção por leitura, preservando autenticação, RBAC e D1.
+- [x] Inventariar código dos cinco candidatos, revisar caminhos críticos e registrar licenças/commits sem copiar código sem licença explícita. Ver `docs/evidence/reference-source-inventory.json`.
+- [x] L/S — Cursor persistente, filtros de preço/desconto/comissão/nota/categoria e diagnóstico por execução.
+- [x] L/S — Mercado Livre: catálogo autorizado, paginação/categoria, erros, refresh cifrado com lease concorrente e vínculo declarado de link do painel oficial.
+- [x] L/S — Evolution externa: QR, estado, grupos, autorização, texto/imagem, origem permitida, limites, pausa e não reenvio incerto.
+- [x] L/S — Modelos persistentes por organização, tokens e escape, dados ausentes omitidos e formatação dos canais.
+- [x] L/S — UI pt-BR, fontes/destinos, fotos, limites e diagnóstico; segurança preservada.
+- [x] S — 126 testes backend/segurança, 19 da interface, sintaxe, typecheck/build, dois E2E workerd/D1 e audit npm de produção. Provedores simulados.
+- [x] P — Observado ciclo real Shopee → fila → Telegram em 19/11 às 23:35 (Brasília): cursor avançou para página 2 e jobs enviados passaram de 11 para 12, sem erro; confirma aceite do provedor, não leitura.
+- [x] P — Migração 0004 aplicada; API/frontend publicados com 100% do tráfego, bindings preservados e API sem workers.dev público. Versões e hashes em `docs/evidence/release-2026-11-19.json`; isso não comprova as novas integrações reais.
+- [ ] P — Homologar WhatsApp: faltam servidor Evolution persistente, API key, instância pareada e grupo autorizado. Nenhum serviço pago contratado.
+- [ ] P — Homologar Mercado Livre: conexão não cadastrada no D1 inspecionado; requer token/permissões. Geração automática de links de afiliado sem contrato autorizado comprovado.
+- [ ] P — QA visual autenticado desktop/celular: navegador chegou ao Access sem sessão; nenhuma proteção foi afrouxada.
+- [ ] P — Restauração de backup, carga, LGPD/exportação/exclusão, IA/RAG e piloto de entrega/leitura fora desta revisão.
+
+Não declarar a missão integral finalizada enquanto persistirem estes bloqueios. Nenhum mock é servido em produção.
+
+---
+
 ## Correção de busca irrelevante e erro ao avançar página — 2026-11-16
 
 - [x] Revisar a query real `productOfferV2` e os parâmetros disponíveis em referências técnicas públicas; o painel oficial brasileiro da Shopee requer JavaScript/login para acessar a documentação completa. Não afirmar que o código 10000 foi explicado pelo provedor.
@@ -207,3 +230,4 @@ Legenda de evidência: **L** implementado localmente · **S** testado em sandbox
 - [x] Desabilitado o subdomínio público `workers.dev` da API; o frontend segue atrás do Cloudflare Access e acessa a API por service binding.
 - [ ] A requisição HTTP externa e o fluxo de login interativo não foram validados neste ambiente; o acesso externo a `workers.dev` foi bloqueado pela ferramenta de execução.
 - [ ] Homologação Shopee com credenciais reais e piloto Telegram autorizado continuam pendentes. A implantação P0 não representa validação dessas integrações.
+

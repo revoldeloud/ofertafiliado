@@ -1,0 +1,47 @@
+{
+  "at": "2026-11-20T02:27:14.877Z",
+  "previous_versions": {
+    "central-afiliados-api": "af511b6c-5038-4e36-a6b4-5bb227d45577",
+    "ofertafiliado": "29bc8151-97c1-40bd-beef-f4b837aea2f1"
+  },
+  "d1_bookmark_before": "000004b0-00000000-00005129-89126e6a259dfd88d885c94b52485bb1",
+  "validation": {
+    "backend": 126,
+    "frontend": 19,
+    "e2e_api": true,
+    "e2e_full": true,
+    "typecheck": true,
+    "build": true,
+    "production_dependency_vulnerabilities": 0
+  },
+  "deployment_status": "published",
+  "limitations": [
+    "Evolution host and real pairing missing",
+    "Mercado Livre credentials and permissions missing; affiliate generation not homologated",
+    "Authenticated visual/mobile QA blocked by Access login"
+  ],
+  "source_commit": "46615a2ede6e552b2a354c968fc5625d4f325617",
+  "published_at_utc": "2026-11-20T02:35:25Z",
+  "versions": {
+    "central-afiliados-api": "fb6b2d2f-c7fa-4d36-898f-c910c431bb24",
+    "ofertafiliado": "4e4eb8e1-89ff-41ea-8325-5d9cd2e98abf"
+  },
+  "traffic_percent": 100,
+  "bindings_preserved": true,
+  "api_public_subdomain": false,
+  "frontend_public_subdomain": true,
+  "api_bundle_sha256": "bbc11058ed342e85bc708a511ce1f093ab7dafb2758385dbeb0758cb044641ab",
+  "frontend_bundle_sha256": "f12eb8eddd220de8ee9be13f77f8dc5cec1982ca090ec2b1fb2a81fa070b6c0a",
+  "live_browser_result": "Cloudflare Access sign-in page; no authenticated visual QA",
+  "terminal_http_result": 403,
+  "production_cron_observation": {
+    "at_utc": "2026-11-20T02:35:36Z",
+    "campaign_interval_minutes": 15,
+    "search_page": 2,
+    "last_run_status": "queued",
+    "last_run_error": null,
+    "sent_jobs_before": 11,
+    "sent_jobs_after": 12,
+    "note": "One real scheduled Shopee/Telegram execution; provider acceptance is not recipient delivery/read confirmation"
+  }
+}

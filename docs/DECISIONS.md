@@ -1,3 +1,11 @@
+## ADR — 19/11/2026 — Integração incremental autorizada
+
+Preservar Workers/D1/Access/React; adaptadores Mercado Livre e Evolution independentes, sem copiar fontes sem licença explícita. D1/Cron resolvem cursor, modelos e filas, sem n8n/PostgreSQL no núcleo. Evolution requer servidor persistente externo e aviso no painel. Rede/5xx/envio sem ID não têm fallback nem retry cego; entrega incerta consome intervalo/quota e impede recriação duplicada.
+
+Mercado Livre usa token/refresh cifrado e lease contra renovação concorrente. 403 não é contornado. Sem contrato autorizado de geração de links homologado, permitir vínculo declarado do painel oficial sem afirmar atribuição de comissão. Não inventar preço/cupom.
+
+Autorização explícita do proprietário nesta sessão cobre merge/deploy sem gastos, preservando audiência e segredos. Migração aditiva 0004 e regressões antes de publicação. Auditoria e limites: `AUDIT_2026-11-19.md`, `task.md`.
+
 ## ADR — 2026-11-16 — Relevância e paginação da busca Shopee
 
 **Incidente:** a tela apresentava etiquetas NFC, ferramentas e outros produtos fora do nicho ao pesquisar peças de computador, e a consulta seguinte falhava com GraphQL `10000`. O backend anterior concatenava nicho e palavras-chave numa única `keyword`, recebia produtos sem validação de título e os ranqueava prioritariamente pelo desconto. O frontend também exibia ofertas previamente salvas quando não havia nova busca concluída.
@@ -91,4 +99,5 @@ O texto aprovado é gravado no job (`message_text`) a partir do registro verific
 # ADR — Recuperação limitada do erro Shopee 10000 (2026-11-16)
 
 A API oficial respondeu intermitentemente com GraphQL `10000` em buscas por palavra-chave, inclusive durante homologação real anterior. Repetir a mesma consulta uma vez, após 250 ms, com nova assinatura. Se o erro persistir, devolver `SHOPEE_SYSTEM_ERROR` (502) sem substituir a consulta por catálogo. Não repetir 429, 401/403, falhas de rede ou outros erros. O limite evita uma sequência de requisições ao provedor e preserva a origem dos resultados.
+
 

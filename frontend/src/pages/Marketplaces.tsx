@@ -8,6 +8,7 @@ import { errorText, fmtDate } from '../messages';
 export default function Marketplaces({ ctx }: { ctx: Ctx }) {
   const conns = useResource<{ items: Connection[] }>(`${ctx.base}/connections`, ctx.version);
   const [f, setF] = useState({ app_id: '', secret: '' }), [ok, setOk] = useState('');
+  const [ml,setMl]=useState({access_token:'',refresh_token:'',client_id:'',client_secret:''});
   const act = useAction();
   const sp = conns.data?.items.find((c) => c.provider === 'shopee');
   const run = (fn: () => Promise<unknown>, msg: string) => act.run(async () => { setOk(''); const result = await fn() as { status?: string; last_error?: string } | undefined; conns.reload(); if (result?.status === 'error') throw new ApiError(result.last_error ?? 'PROVIDER_FAILURE', 422); setOk(msg); });
@@ -21,6 +22,11 @@ export default function Marketplaces({ ctx }: { ctx: Ctx }) {
         <Field label="App ID"><input className={inputClass} autoComplete="off" value={f.app_id} onChange={(e) => setF({ ...f, app_id: e.target.value })} /></Field>
         <Field label="Secret"><input className={inputClass} type="password" autoComplete="off" value={f.secret} onChange={(e) => setF({ ...f, secret: e.target.value })} /></Field>
         <div className="flex gap-2 sm:col-span-2"><Btn type="submit" kind="primary" busy={act.busy} disabled={!f.app_id || !f.secret}>Salvar e verificar</Btn>{sp && <><Btn busy={act.busy} onClick={() => run(() => api('POST', `${ctx.base}/connections/shopee/verify`), 'Verificação concluída.')}>Reverificar</Btn><Btn kind="danger" onClick={() => { if (window.confirm('Remover as credenciais da Shopee?')) run(() => api('DELETE', `${ctx.base}/connections/shopee`), 'Conexão removida.'); }}>Remover</Btn></>}</div></form> : <p className="mt-3 text-xs text-slate-500">Somente o proprietário gerencia credenciais.</p>}</Card>
-    <Card className="mt-4"><div className="flex items-center justify-between"><h2 className="font-semibold">Mercado Livre</h2><Badge status="not_configured" text="Indisponível" /></div><p className="mt-2 text-xs leading-5 text-slate-500">O OAuth e a busca de catálogo não garantem geração automatizada de links de afiliado. Marcado como não suportado até comprovação oficial; campanhas dele permanecem como rascunho.</p></Card>
+    <Card className="mt-4"><div className="flex items-center justify-between"><h2 className="font-semibold">Mercado Livre</h2><Badge status={conns.data?.items.find(c=>c.provider==='mercado_livre')?.status ?? 'not_configured'} /></div>
+    <p className="mt-2 text-xs leading-5 text-slate-400">Informe tokens obtidos pelo fluxo OAuth do Mercado Livre. O acesso ao catálogo depende das permissões concedidas pelo provedor. A geração automática de links de afiliado não tem contrato autorizado validado; links podem ser vinculados na tela Ofertas após geração no painel oficial.</p>
+    {ctx.isOwner && <form className="mt-4 grid gap-3 sm:grid-cols-2" onSubmit={e=>{e.preventDefault();run(async()=>{const result=await api('PUT',`${ctx.base}/connections/mercado_livre`,ml);setMl({access_token:'',refresh_token:'',client_id:'',client_secret:''});return result;},'Conexão Mercado Livre verificada.');}}>
+    {(['access_token','refresh_token','client_id','client_secret'] as const).map(k=><Field key={k} label={({access_token:'Access Token',refresh_token:'Refresh Token (para renovação)',client_id:'App ID (para renovação)',client_secret:'Client Secret (para renovação)'})[k]}><input className={inputClass} type={k==='client_id' ? 'text' : 'password'} autoComplete="off" value={ml[k]} onChange={e=>setMl({...ml,[k]:e.target.value})} required={k==='access_token'} /></Field>)}
+    <div className="flex flex-wrap gap-2 sm:col-span-2"><Btn type="submit" kind="primary" busy={act.busy}>Salvar e verificar Mercado Livre</Btn><Btn onClick={()=>run(()=>api('POST',`${ctx.base}/connections/mercado_livre/verify`),'Conexão verificada.')}>Reverificar</Btn><Btn kind="danger" onClick={()=>{if(window.confirm('Remover conexão Mercado Livre?'))run(()=>api('DELETE',`${ctx.base}/connections/mercado_livre`),'Conexão removida.');}}>Remover</Btn></div></form>}</Card>
   </>;
 }
+

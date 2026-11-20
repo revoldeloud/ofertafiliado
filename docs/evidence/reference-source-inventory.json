@@ -1,0 +1,2082 @@
+{
+  "Shoppe": {
+    "commit": "5a1182e0055c99421a7fc2a4b2f7f2719d26a68b",
+    "files": [
+      {
+        "path": "docker-compose.coolify.yml",
+        "bytes": 2360,
+        "sha256": "339487ba2a3c277406114409ed135f883a3cc30a189d86aec0c1584bfdbe5efe"
+      },
+      {
+        "path": "docker-compose.yml",
+        "bytes": 921,
+        "sha256": "cd7de956fdd484cb5147aee3820473166fcb90f4ccc199d6962056599ca51171"
+      },
+      {
+        "path": "package-lock.json",
+        "bytes": 50867,
+        "sha256": "c1a28060ee02f6b0b97ca1a4b6b3cfb2fac481d06085b5a58f42a18dfc3e9d94"
+      },
+      {
+        "path": "package.json",
+        "bytes": 1188,
+        "sha256": "7028ba4f1c355bb5d5cdbc313b5c80fef1b99ed4448bfcb7322a77e8936e8fd6"
+      },
+      {
+        "path": "prisma/migrations/20260729120000_init/migration.sql",
+        "bytes": 2585,
+        "sha256": "cac611eb1e3ae43515cff7f6f451d64eada045b8a0e933f6f7a31d82c2d53d9c"
+      },
+      {
+        "path": "prisma/migrations/20260729180000_phase1_platform/migration.sql",
+        "bytes": 5716,
+        "sha256": "95b8560e036f6099b81003622c25b1dddbf98d762dc933753a7ac41ac3ff9470"
+      },
+      {
+        "path": "prisma/migrations/20260730150000_phase2_automations/migration.sql",
+        "bytes": 2036,
+        "sha256": "054239ecba54ae707ff2230333a0899dc96634bd9ad753ae15fcb95213b100fe"
+      },
+      {
+        "path": "prisma/migrations/20260730160000_phase2_users_templates/migration.sql",
+        "bytes": 1422,
+        "sha256": "55d79c651261338cb47bf6e8eeb3e33409d65b5a3f851d95dbec43c880f0443b"
+      },
+      {
+        "path": "prisma/migrations/20260730180000_phase3_conversions/migration.sql",
+        "bytes": 1953,
+        "sha256": "7b48868afa3f951a06b73d24c125c4485a7d3d04b3ba3aa5bd7f3a24b077fd12"
+      },
+      {
+        "path": "prisma/schema.prisma",
+        "bytes": 13558,
+        "sha256": "cf2d7d59f25dabf298f56731099b946189ddb423070f071c133a34ebbbbb558c"
+      },
+      {
+        "path": "sql/init.sql",
+        "bytes": 1314,
+        "sha256": "417b63b9c6eb70ca4fc93c78c98d72e7e8c037d4a16b4318a8ad198754a48335"
+      },
+      {
+        "path": "src/app.ts",
+        "bytes": 1538,
+        "sha256": "b812c73653789b766630ca8281a8c73fa44b9c875f1539f036951ae6828fdcca"
+      },
+      {
+        "path": "src/config/env.ts",
+        "bytes": 4837,
+        "sha256": "5268bfead6aeaeddf104508b522743a55960789275807bb756adf906cf36f1f7"
+      },
+      {
+        "path": "src/config/index.ts",
+        "bytes": 86,
+        "sha256": "1581775b1947679eaa09c62f4a96b8df071a02e38c8afe2d4c4f59af351a9309"
+      },
+      {
+        "path": "src/cron/offers.cron.ts",
+        "bytes": 2005,
+        "sha256": "23023252014f030317849531ff99c4e4ce201f2ccce3b74f5250f769c65cf181"
+      },
+      {
+        "path": "src/database/prisma.ts",
+        "bytes": 747,
+        "sha256": "45ad490f8fee40562f301c51c9729ac79fe2be738811d4f2ef88670c88fa7207"
+      },
+      {
+        "path": "src/database/seed-phase1.ts",
+        "bytes": 3520,
+        "sha256": "fd0d439dad848f34da533b13841f8f9e544fbec8199cc408d7cf84dbf9deed09"
+      },
+      {
+        "path": "src/middleware/auth.middleware.ts",
+        "bytes": 2181,
+        "sha256": "9e5d45185be9ce15b792085475259e70cfcd0dfcb389c07bda1322246211320a"
+      },
+      {
+        "path": "src/models/conversion.model.ts",
+        "bytes": 1710,
+        "sha256": "d5c1712b78af133e255a35afe8c4c92e286d6e6546359ca017f8233b2652323b"
+      },
+      {
+        "path": "src/models/offer.model.ts",
+        "bytes": 2297,
+        "sha256": "fe9558f63bc42460512f6db42329f7fcfdc9ec8893da2d7005f049ceb01e9b97"
+      },
+      {
+        "path": "src/repositories/job-run.repository.ts",
+        "bytes": 1484,
+        "sha256": "e7b20ce1cbaf2eead0f5aee038539eb3e7e230a92cca7ac95f08bd8c3851a93d"
+      },
+      {
+        "path": "src/repositories/offer.repository.ts",
+        "bytes": 3902,
+        "sha256": "ccdda3057a2acd5c442492958a64f5b9e99233e228406a0c258ed4df2addb7e8"
+      },
+      {
+        "path": "src/routes/index.ts",
+        "bytes": 14706,
+        "sha256": "031517dadd79a24f241b777285e46bb407102f936a05150e07fd6e9b5865f1b5"
+      },
+      {
+        "path": "src/server.ts",
+        "bytes": 1599,
+        "sha256": "6597a90bbddedbc77b12b5d9ac582d123e8ed69e8edabb3dd1338596f8d3eb14"
+      },
+      {
+        "path": "src/services/ai/openrouter.service.ts",
+        "bytes": 2350,
+        "sha256": "fb82b7cd053c41682af101a6bbe0c3056dcf26b51a52f3d713a202271381d00c"
+      },
+      {
+        "path": "src/services/auth/auth.service.ts",
+        "bytes": 4143,
+        "sha256": "ff7dbd8a9fd3e50fa5a08edce8aeb3e6b634db697b1181707b55f61ce20ff8f1"
+      },
+      {
+        "path": "src/services/automations/automation.engine.ts",
+        "bytes": 3765,
+        "sha256": "d7045688516db598d26e994f235b0437ac5811c12374d2f4bf42bb70b967290c"
+      },
+      {
+        "path": "src/services/catalog/product-sync.service.ts",
+        "bytes": 3184,
+        "sha256": "d4fe5c6bfc86ca693f39983f0884c4500def86583ddbd19d2313f7e18d5fdc02"
+      },
+      {
+        "path": "src/services/catalog/public-catalog.service.ts",
+        "bytes": 3881,
+        "sha256": "8f82da605c2170382081d7ac0e37e678c21f9be5d3573555cd6781845de2a183"
+      },
+      {
+        "path": "src/services/conversions/conversion-sync.service.ts",
+        "bytes": 2813,
+        "sha256": "178cea2acfc6268b3e9049315a06843ab860fcb84c86eaf1af1b197b8b709b09"
+      },
+      {
+        "path": "src/services/dashboard/dashboard.service.ts",
+        "bytes": 13445,
+        "sha256": "91bdfc23161d5e78687c23795cec3df9b8166cbda8a17e5118aba3d4f098fff4"
+      },
+      {
+        "path": "src/services/evolution/evolution.client.ts",
+        "bytes": 5324,
+        "sha256": "1ab6bba637049ab05287de56e609c7374a93044d9be5f9774284d4bed8962f65"
+      },
+      {
+        "path": "src/services/evolution/index.ts",
+        "bytes": 82,
+        "sha256": "a1652015dca2dc2e4fa18acc0dcb6c91b03f0401fed788af56cce188d0845714"
+      },
+      {
+        "path": "src/services/filters/index.ts",
+        "bytes": 200,
+        "sha256": "709d778c12fb1aa4bdccecd2d280a2fabcd333df3287125b84fbfcb4e2591da2"
+      },
+      {
+        "path": "src/services/filters/message-builder.service.ts",
+        "bytes": 1917,
+        "sha256": "3fa0645ee12d6a01abb2dbedc72417aec62de093a5f32989b7531cc178b6745d"
+      },
+      {
+        "path": "src/services/filters/offer-filter.service.ts",
+        "bytes": 2328,
+        "sha256": "675ca676a91812ff2de37a44d2420598fecf77d8e04d52bd50eb51ab62b2e776"
+      },
+      {
+        "path": "src/services/filters/publish-quota.service.ts",
+        "bytes": 8203,
+        "sha256": "ba8bc938db7e1737d21bd76c7af4ce685efcffc9124901c0d8cb136c524a1092"
+      },
+      {
+        "path": "src/services/offer-pipeline.service.ts",
+        "bytes": 11267,
+        "sha256": "50001574a0df2ae9f076cd1bdaccbf2ece2326291d2b3617a7e2459dc6e1c859"
+      },
+      {
+        "path": "src/services/schedule/schedule.service.ts",
+        "bytes": 2705,
+        "sha256": "8e78d5866d2a96698afb98c53921ad11bb79ace5451d72cc7bf3d3643ec15d3a"
+      },
+      {
+        "path": "src/services/shopee/index.ts",
+        "bytes": 255,
+        "sha256": "5bec2aefc16c9f103121f438469b967dc6d94cf178987a61e3d6a2024bc26fa6"
+      },
+      {
+        "path": "src/services/shopee/shopee-graphql.client.ts",
+        "bytes": 11051,
+        "sha256": "1be2b8369655f9f0acc3c1cf85e94c0faeb710019cc42675c082143cae1f3249"
+      },
+      {
+        "path": "src/services/templates/template.service.ts",
+        "bytes": 2428,
+        "sha256": "f0d2613795b85f7d9651726f5d65dcbe0d69d59a7d09c5f2c84ccd941387476e"
+      },
+      {
+        "path": "src/utils/errors.ts",
+        "bytes": 730,
+        "sha256": "6f04fd2662d496606ca57083876708d76848f2cf245a0e42ced4ec0f21e284c2"
+      },
+      {
+        "path": "src/utils/format.ts",
+        "bytes": 2039,
+        "sha256": "e088e498f3cbc3102f94aa97fa9399963e6a8674ab8f5c0ed29b599bf770f4af"
+      },
+      {
+        "path": "src/utils/logger.ts",
+        "bytes": 529,
+        "sha256": "529c135b60cf480304860b8eaef30dac1e06a167ae6ce9df25ec90e8d94cf342"
+      },
+      {
+        "path": "src/utils/rate-limit.ts",
+        "bytes": 647,
+        "sha256": "e7a6beb7d9fe956ac11cc69679f8c5732380dee22e1d23d11c50c0e668960ec8"
+      },
+      {
+        "path": "src/utils/shopee-auth.ts",
+        "bytes": 1121,
+        "sha256": "bca070877bf605b974f42f5da2fde4ecd259536e4c78408c142909ef860171be"
+      },
+      {
+        "path": "tsconfig.json",
+        "bytes": 653,
+        "sha256": "0436c7bc29790852d578d00696e239cc80eafb77d0e15192f94666fc5ebf8f7f"
+      },
+      {
+        "path": "web/app/analytics/page.tsx",
+        "bytes": 4760,
+        "sha256": "05518b2988aeeaa4cb08d2c12b5bcd7932c549b977dcf8083bcb7633961bf263"
+      },
+      {
+        "path": "web/app/automations/page.tsx",
+        "bytes": 2001,
+        "sha256": "e8172406c3a5ff736e7379d4e07ebd4474a3f164d5092f19045040bdbcd19850"
+      },
+      {
+        "path": "web/app/backend/[...path]/route.ts",
+        "bytes": 1793,
+        "sha256": "17dc923a52371bf87da733f9b2c2b8f0c8defc55631cf122365b8f953baf8fcf"
+      },
+      {
+        "path": "web/app/calendar/page.tsx",
+        "bytes": 2626,
+        "sha256": "a683027a6ed07cde50aead284062e5d6aa8f639ea1a1368b719a7f4af7e81866"
+      },
+      {
+        "path": "web/app/campaigns/page.tsx",
+        "bytes": 2137,
+        "sha256": "da88b7a86010ba68f9cbeb4f16cd2a8e53d9fb19af107931418bfc3957e54ca0"
+      },
+      {
+        "path": "web/app/catalog/layout.tsx",
+        "bytes": 257,
+        "sha256": "58b098cda7d42a905e0a44d632b06832a19757c46264cef60f4ac8a268fed731"
+      },
+      {
+        "path": "web/app/catalog/page.tsx",
+        "bytes": 7473,
+        "sha256": "f3c85a287c0ad8fa872afabff67053b8413b6eae2c859e26ec5732dd6dcc15b5"
+      },
+      {
+        "path": "web/app/groups/page.tsx",
+        "bytes": 1860,
+        "sha256": "3a34004abb225167a555fbc010982471beef82a7ce900d08d695d547073504c7"
+      },
+      {
+        "path": "web/app/layout.tsx",
+        "bytes": 434,
+        "sha256": "2ccd90de474c522b8605bb596e68eefd1758523de65db619289ea87d4b273a72"
+      },
+      {
+        "path": "web/app/login/LoginFormClient.tsx",
+        "bytes": 2810,
+        "sha256": "3927f46b91f506120946368f9abad405048bec7ea20edd41a97f4c425b9e7a09"
+      },
+      {
+        "path": "web/app/login/page.tsx",
+        "bytes": 124,
+        "sha256": "4cb4a65f2570993e432e7347fbe359cfb6d645f3b5016cbb0eeeb48e22a3ea47"
+      },
+      {
+        "path": "web/app/page.tsx",
+        "bytes": 6900,
+        "sha256": "e479cc405052c9ecc05ff4376d2847d752028a65dd0ca2952f317d7f6e2f6338"
+      },
+      {
+        "path": "web/app/products/[id]/page.tsx",
+        "bytes": 2701,
+        "sha256": "013924b8e3703f2463a6ccf4b88cb989fd08bbee7ad0a686682c6720bf27cec6"
+      },
+      {
+        "path": "web/app/products/page.tsx",
+        "bytes": 2848,
+        "sha256": "50afd20f41287b4f78e2bdbfeac3406a5a69cea79a89873b2945ef94e8908f49"
+      },
+      {
+        "path": "web/app/templates/page.tsx",
+        "bytes": 1890,
+        "sha256": "e48ecb75fa4f9dfc4f7d51222280fe31a0b2a7c22d25e026864a5b198fb0cc43"
+      },
+      {
+        "path": "web/components/AppShell.tsx",
+        "bytes": 1376,
+        "sha256": "ab3b79d2b76648a5e7b466e0b0632914f02080d2c63defa346a36f0a8f2659ac"
+      },
+      {
+        "path": "web/components/AuthNav.tsx",
+        "bytes": 1268,
+        "sha256": "4395fb8f8992e89fda15a66a86c9d99540c10adbcb5fe35496f53bbcf75f39b3"
+      },
+      {
+        "path": "web/components/AutomationForm.tsx",
+        "bytes": 5034,
+        "sha256": "d6ddd86560247040c8ac12b7d3cfaa356ee09b512000ae0244c5a822c5af09a8"
+      },
+      {
+        "path": "web/components/CampaignForm.tsx",
+        "bytes": 2561,
+        "sha256": "a220aeaf54c8f8a697bd92731b66d60218e54fe6c1989bd61427b76fbfc40494"
+      },
+      {
+        "path": "web/components/GroupDeleteButton.tsx",
+        "bytes": 852,
+        "sha256": "641a63a27347d7ed5ccf722bf9250efc409463c42ad653cf8ad68529123e0e68"
+      },
+      {
+        "path": "web/components/GroupForm.tsx",
+        "bytes": 2245,
+        "sha256": "8f3c7a5b63319385388f8a29885932314235fd7da4ddc55e39440ba5f1ad486d"
+      },
+      {
+        "path": "web/components/GroupToggle.tsx",
+        "bytes": 766,
+        "sha256": "f3ddd6265754d672296fe21de8d8511413b5b0ab4af50b23fdf585071c881d16"
+      },
+      {
+        "path": "web/components/PriceChart.tsx",
+        "bytes": 1356,
+        "sha256": "20838b6bcfb8235f60a5d8b4873bd941d7c65f776c7550d65bac8b9672300a39"
+      },
+      {
+        "path": "web/components/RunButton.tsx",
+        "bytes": 901,
+        "sha256": "804a2a18315d035124f809b0bac4de402ed3a1d2806cfacd406f8769430260c8"
+      },
+      {
+        "path": "web/components/ScheduleForm.tsx",
+        "bytes": 3126,
+        "sha256": "3218c7b8184fcdba166f96307db12bdc5d583e29e0c111a82d13a9d2324f1fc7"
+      },
+      {
+        "path": "web/components/SyncConversionsButton.tsx",
+        "bytes": 916,
+        "sha256": "d117407884a6f45ac344cf9cdb8d10fa3e270ca6273682a7803f7fdd0cf1e6a7"
+      },
+      {
+        "path": "web/components/TemplateForm.tsx",
+        "bytes": 3194,
+        "sha256": "ce2852a27fac9a87b54c2ca61b6470cc63c5625386cd5c5a6485a41d598606f0"
+      },
+      {
+        "path": "web/lib/api.ts",
+        "bytes": 11535,
+        "sha256": "8e20014a19349da61df2501ab477589798b94c8defa15d47e692c1c425ef2b34"
+      },
+      {
+        "path": "web/middleware.ts",
+        "bytes": 1076,
+        "sha256": "6967fadc1763535b64fdbb0e9dfb7dd4641882fc7e18287be5ecde7fdc71c96e"
+      },
+      {
+        "path": "web/next.config.ts",
+        "bytes": 546,
+        "sha256": "563f733109d4dacbb6f4f40e1d0b68b766f79e3785d860776182c22faf54a90c"
+      },
+      {
+        "path": "web/package.json",
+        "bytes": 464,
+        "sha256": "6784e24cc3ae9dfc3aebe3a1659cabe809a54e497b1e1c88ccc42f49b435dbc4"
+      },
+      {
+        "path": "web/tsconfig.json",
+        "bytes": 563,
+        "sha256": "e5ec54be6ff48c5b7640e721f5ea2e84f21cf3b7015bb5d2ef6753e42037e12d"
+      }
+    ]
+  },
+  "bot-achadinhos": {
+    "commit": "c39ee681e70b67865c9e1be9067d793ca0aa8a54",
+    "files": [
+      {
+        "path": "index.js",
+        "bytes": 7356,
+        "sha256": "3064497c694b2f63704a91f72f26c52365db14761db9964fcd8a8c561be824f8"
+      },
+      {
+        "path": "package-lock.json",
+        "bytes": 42693,
+        "sha256": "88a8633c12ad062949d6943f087c0e39636be007fee16091eb7c4bb3f0f17fe6"
+      },
+      {
+        "path": "package.json",
+        "bytes": 421,
+        "sha256": "c9abdc9f8f1d9732097de91daa88505f184dee1b6d6f5d6bd6e81010fa9d9eca"
+      }
+    ]
+  },
+  "promolinks": {
+    "commit": "0a02b42677c902a7e9fc4e4370c86cabd229532c",
+    "files": [
+      {
+        "path": "db/init/01-schema.sql",
+        "bytes": 4648,
+        "sha256": "cb71e8b38b9640f28d1e57141e6ad487d1b3a7a7bab2fd4c5d4e674184dd3fd3"
+      },
+      {
+        "path": "db/init/02-seed.sql",
+        "bytes": 2887,
+        "sha256": "9d17a65a48f63db9bc59a6697e1037e51ac108947cacf4b1675109116ffafcfd"
+      },
+      {
+        "path": "docker-compose.yml",
+        "bytes": 4510,
+        "sha256": "9332fb658544ebabe9040ae0096022aa3b65d0610733ba0fd490c8012386e81d"
+      },
+      {
+        "path": "n8n/nodes/01-deteccao.js",
+        "bytes": 5451,
+        "sha256": "9caaec2034ca590d84b88662c0f4ac9fb612ef7c26a204c4244054d7c451a80a"
+      },
+      {
+        "path": "n8n/nodes/02-preparar-dedup.js",
+        "bytes": 283,
+        "sha256": "1e468b34a462892e030f24d53b955bad5cc1a22c053ddbb1e3f9304661b35f58"
+      },
+      {
+        "path": "n8n/nodes/03-dedup.sql",
+        "bytes": 1282,
+        "sha256": "9fc7788039805c2febc64d330d54d009d4dae9801d3cc3fb756ea9034b4f6761"
+      },
+      {
+        "path": "n8n/nodes/04-restaurar.js",
+        "bytes": 164,
+        "sha256": "4e2950b97e966a56664e5a3e5d30a292f3c8e9163bb12194c086f490e9681716"
+      },
+      {
+        "path": "n8n/nodes/05-gerar-link-afiliado.js",
+        "bytes": 2981,
+        "sha256": "8875e2d26410a6bd09c28a094639b676a224baa3ce74a56b38fb79572ad41285"
+      },
+      {
+        "path": "n8n/nodes/06-montar-mensagem.js",
+        "bytes": 1008,
+        "sha256": "c57b2a18ae0e764df2468de483e74e8c50a6cf6fe17b766d5038ded235e2486a"
+      },
+      {
+        "path": "scripts/crop_icones.py",
+        "bytes": 1535,
+        "sha256": "a47e11c96009df9261323994120f68dc8dabf54c2118a06381104f5ef8159084"
+      },
+      {
+        "path": "scripts/make_group_pics.py",
+        "bytes": 2487,
+        "sha256": "21e4321a9f898ee558329638362c9e0f1387b223ba0b8bdc3f6f94a5dc3fa345"
+      },
+      {
+        "path": "scripts/make_logo.py",
+        "bytes": 1418,
+        "sha256": "255c6fc9e7ce0a29ce817f7a02ca3506e06d5d3b4010a1b1382c306f935e91a8"
+      },
+      {
+        "path": "scripts/make_logo_capi.py",
+        "bytes": 2041,
+        "sha256": "2c2a813e8c4a1af92237d5dedaf7000f65889c88dddf992856d2a2ef92fb454d"
+      },
+      {
+        "path": "scripts/make_moda_agro.py",
+        "bytes": 1591,
+        "sha256": "18a2ec333b84e886a5071e3899daef162e84836335b1f92b78629d03ad63d452"
+      }
+    ]
+  },
+  "BlueBot": {
+    "commit": "66d708f7c41a459273a3541268d8464407a83dc2",
+    "files": [
+      {
+        "path": "Affiliates/MercadoLivre_affiliate.py",
+        "bytes": 5197,
+        "sha256": "82b8f28bc6f69cb963d7014f202c23ad18ab8af03f69d8bf19058ca33f9721da"
+      },
+      {
+        "path": "Affiliates/__init__.py",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "Affiliates/aliexpress_affiliate.py",
+        "bytes": 5744,
+        "sha256": "bb66d837fec74adbadbb00ec09b8fd80f02d79356b58fd356e99729a3cf453ab"
+      },
+      {
+        "path": "Affiliates/shopee_affiliate.py",
+        "bytes": 4430,
+        "sha256": "3d64b3efdeff36f1c218b2298d54caf95f08b2bcef5feba3eab10ae5733613d9"
+      },
+      {
+        "path": "Whatsapp/server.ts",
+        "bytes": 4554,
+        "sha256": "6255e480a2cde413aa1b3be767758df47056b50846cc70d4298ee912742bf92d"
+      },
+      {
+        "path": "Whatsapp/tsconfig.json",
+        "bytes": 12813,
+        "sha256": "4a35837bc605297b7b9e30bc8b5c37d27614eacbb6445986ffb587b3f4909e95"
+      },
+      {
+        "path": "Whatsapp/types/qrcode-terminal.d.ts",
+        "bytes": 33,
+        "sha256": "4c9a332ebafea3d7fa094e0fd4d2225ad91c34e770c9c4f29688c3cd134bbf2b"
+      },
+      {
+        "path": "bot.py",
+        "bytes": 9095,
+        "sha256": "a410b2a990b18141b523f1d19775188b3ca3ecf2e56c11d81db266b097a7bbbd"
+      },
+      {
+        "path": "package-lock.json",
+        "bytes": 97109,
+        "sha256": "7e2764fb8409aeaf0a1f73b330167d6942bf6d300edf2768f6c41b91f8590b10"
+      },
+      {
+        "path": "package.json",
+        "bytes": 406,
+        "sha256": "9e977b75c1354dfbc2487ffa0de63bee2b2edffe47a3f20cb29e3a8efe2f7d55"
+      }
+    ]
+  },
+  "evolution-api": {
+    "commit": "fa09d37892cdbb1d65a250155d293d92230c5b30",
+    "files": [
+      {
+        "path": ".cursor/rules/cursor.json",
+        "bytes": 4452,
+        "sha256": "3e62ef5c2d23b7f09eb2f84b75ae81e0f47af055262448eb69f98542d4c5355e"
+      },
+      {
+        "path": ".eslintrc.js",
+        "bytes": 1408,
+        "sha256": "62410d31348b014ab144b4ca69d24b9d67d88f158ddd35289ee2792801097f95"
+      },
+      {
+        "path": ".github/ISSUE_TEMPLATE/-en--bug-report.yaml",
+        "bytes": 3421,
+        "sha256": "020b116b3cbbd7efc8770ecc0feb2b7332d9b66374cd2ae477d2a85d336bd5a1"
+      },
+      {
+        "path": ".github/ISSUE_TEMPLATE/-en--feature-request.yaml",
+        "bytes": 2949,
+        "sha256": "0cb6d1fc5896c94b091a12232e2cb70f3d326ceea7a9e712fb3d8c6731201a01"
+      },
+      {
+        "path": ".github/ISSUE_TEMPLATE/-pt--reportar-bug.yaml",
+        "bytes": 3598,
+        "sha256": "d5a095a8678e975bbb772d6721a7af1090e04b0436046911c2d2bb58cedd5be4"
+      },
+      {
+        "path": ".github/ISSUE_TEMPLATE/-pt--solicitar-recurso.yaml",
+        "bytes": 3102,
+        "sha256": "a8caaeff4b8088f78b8e6ec0d58db24c3bdf8be9130d828951eb7d83e07b646e"
+      },
+      {
+        "path": ".github/ISSUE_TEMPLATE/bug_report.yml",
+        "bytes": 2246,
+        "sha256": "773e176b377dcfeed7a4779c36c570b9349344f0fa3afbc4a61b59cb99d6113b"
+      },
+      {
+        "path": ".github/ISSUE_TEMPLATE/feature_request.yml",
+        "bytes": 2556,
+        "sha256": "5719bef6ae4669c1151173e93a653921cc985bb65c0c87b07b4bdea22284cce3"
+      },
+      {
+        "path": ".github/workflows/check_code_quality.yml",
+        "bytes": 838,
+        "sha256": "9b16f651b64d9fc4535bc1d953485855fcf0e6d6c470982e73d41e48229af8ab"
+      },
+      {
+        "path": ".github/workflows/publish_docker_image.yml",
+        "bytes": 1219,
+        "sha256": "8758e55870692abf57d22375b5b713283baf8352c1eaab1342278b711e2c574b"
+      },
+      {
+        "path": ".github/workflows/publish_docker_image_homolog.yml",
+        "bytes": 1184,
+        "sha256": "199976bc2b83aeb987295ad8eb67ffe0af62a6d06b974f125d575189ddc068ee"
+      },
+      {
+        "path": ".github/workflows/publish_docker_image_latest.yml",
+        "bytes": 1180,
+        "sha256": "36a289c909ff27a891808f136339e443c0bfe459e6af4fc565d2907e94e49df8"
+      },
+      {
+        "path": ".github/workflows/security.yml",
+        "bytes": 1222,
+        "sha256": "a77a2a6c649708513b355010903b1a53e57872e40d944244b1898d49e82657be"
+      },
+      {
+        "path": ".prettierrc.js",
+        "bytes": 229,
+        "sha256": "c5095ce4efca904b64c8a20c13b2e019b8831e79ed58f2385901b2d384d29991"
+      },
+      {
+        "path": ".vscode/settings.json",
+        "bytes": 463,
+        "sha256": "84ead507d99837a36bc318054e2bcbb476dc06729b5305f07afb75da3162f2cc"
+      },
+      {
+        "path": "Docker/kafka/docker-compose.yaml",
+        "bytes": 1446,
+        "sha256": "6d41538c898f0963cf33b20f8d95e635ebf367c943ea788bcc1eb03575b2ad1f"
+      },
+      {
+        "path": "Docker/minio/docker-compose.yaml",
+        "bytes": 587,
+        "sha256": "702c80deff1917426511970410fe8e7499735c7bd9926276f1ff5974d09dffc2"
+      },
+      {
+        "path": "Docker/mysql/docker-compose.yaml",
+        "bytes": 427,
+        "sha256": "24455252d87d21003f229a3030b66aaa2729e349b9a24b8e76831f8e8ea96720"
+      },
+      {
+        "path": "Docker/postgres/docker-compose.yaml",
+        "bytes": 767,
+        "sha256": "f62201055097ff467d39d6684a07c47100f3fff7148c8f47b124a6746e7e31cd"
+      },
+      {
+        "path": "Docker/rabbitmq/docker-compose.yaml",
+        "bytes": 501,
+        "sha256": "6dee2d68000940cf04a2429035d31f43f155938f7edfbc2d15ed24d68d634c75"
+      },
+      {
+        "path": "Docker/redis/docker-compose.yaml",
+        "bytes": 357,
+        "sha256": "8eba19431240e3807749b5ebb93a66e2003f748de2554401778a4ed30b28354a"
+      },
+      {
+        "path": "Docker/swarm/evolution_api_v2.yaml",
+        "bytes": 5616,
+        "sha256": "6c4ff47f01459e88e26589b3b659b4e1f72be56192b7af869b9ec07f3559891f"
+      },
+      {
+        "path": "Extras/chatwoot/configurar_admin.json",
+        "bytes": 8659,
+        "sha256": "124f0ed150992b0b059e7f570b97956fe9071aab1489060156af2ebc93c0dd0f"
+      },
+      {
+        "path": "Extras/chatwoot/criador_de_empresas.json",
+        "bytes": 13827,
+        "sha256": "bcb69b97e5151ef03f153b761b780a740fed2cfbbcafaf5293500bd1660dc09a"
+      },
+      {
+        "path": "Extras/chatwoot/criador_de_inbox.json",
+        "bytes": 14676,
+        "sha256": "dabd6a25a43cb2e27d1948813cff118eef52c2cdd69b6b2045fa5f738747e197"
+      },
+      {
+        "path": "LICENSE",
+        "bytes": 12317,
+        "sha256": "b0af8b0d56a9425cbf09111a5778bcad6c522221c4178fdd9fab6513599f36d5"
+      },
+      {
+        "path": "commitlint.config.js",
+        "bytes": 1189,
+        "sha256": "e52b9ea471153719ab7df24845c937a75d99acf30403bc1acb6f98c785582cc8"
+      },
+      {
+        "path": "docker-compose.dev.yaml",
+        "bytes": 605,
+        "sha256": "ac25240743672922e50f73f40a28787fcce761579378326f1b14877a360cd95f"
+      },
+      {
+        "path": "docker-compose.yaml",
+        "bytes": 1673,
+        "sha256": "3c20e6d81b8a35e56723e2170ada88f80d09f01bfce62f2abc2bbfe37dd1563d"
+      },
+      {
+        "path": "manager/dist/assets/index-CO3NSIFj.js",
+        "bytes": 1227617,
+        "sha256": "79c8f4f0ce8bc42a67ff0cf7999682aca3876e80c86b13f7abd6cfd9f57ad79c"
+      },
+      {
+        "path": "package-lock.json",
+        "bytes": 590214,
+        "sha256": "f86969cbdd228dd1391c2e8538873b0ab519d8a12c366258c4e095564ede3b1f"
+      },
+      {
+        "path": "package.json",
+        "bytes": 5276,
+        "sha256": "5006d0ae1cbd0566835a9152840593497565a4eb1b6f2541a5c7a7a8d6e4ad30"
+      },
+      {
+        "path": "prisma/mysql-migrations/20240809105427_init/migration.sql",
+        "bytes": 23397,
+        "sha256": "3e951ed9fe8c30ebb2f93b7d5d58a84a37195aaf7b075e8adc4e4d3a986eed67"
+      },
+      {
+        "path": "prisma/mysql-migrations/20240813153900_add_unique_index_for_remoted_jid_and_instance_in_contacts/migration.sql",
+        "bytes": 12312,
+        "sha256": "87bba6c49668d4e5540f1b466285454427b1a4748b0ab26ccfd71db6369bfe97"
+      },
+      {
+        "path": "prisma/mysql-migrations/20240814173138_add_ignore_jids_chatwoot/migration.sql",
+        "bytes": 12287,
+        "sha256": "446d6e514aa44f483f6806c7f279038073876f0f4ddb2cf57a2e7169bece4ba8"
+      },
+      {
+        "path": "prisma/mysql-migrations/20240814214314_integrations_unification/migration.sql",
+        "bytes": 13912,
+        "sha256": "588f0ec8c6e9ae65c8535ea2779b6031a34474e9b1852171d723798793009ae8"
+      },
+      {
+        "path": "prisma/mysql-migrations/20240821203259_add_postgres_migrations/migration.sql",
+        "bytes": 16895,
+        "sha256": "72f8c98e20cc6da17b45c2db75d3346e8022255d85de5cdfc8a5b6937294d8b6"
+      },
+      {
+        "path": "prisma/mysql-migrations/20240824162012_add_type_on_integration_sessions/migration.sql",
+        "bytes": 13291,
+        "sha256": "5dd1780943efe9dfe2d032182c13d81a4d3c7449f1ec8958d3951f09408e8413"
+      },
+      {
+        "path": "prisma/mysql-migrations/20240825131301_change_to_evolution_bot/migration.sql",
+        "bytes": 15142,
+        "sha256": "7855c328b5d2388ae44a22559ae347e17cbf8376e63f91e82aea91832a6fa8a8"
+      },
+      {
+        "path": "prisma/mysql-migrations/20241001172800_add_message_status/migration.sql",
+        "bytes": 13777,
+        "sha256": "aa03462134bdb796393455a7c62c296586e9da6c40bb46c21d4095e7ac211fb5"
+      },
+      {
+        "path": "prisma/mysql-migrations/20241108101333_fix_message_status_as_string/migration.sql",
+        "bytes": 16488,
+        "sha256": "35ab903ac16e03e805f46b408883680b2ce882cbfa6352cf9d5c06d8385b8a65"
+      },
+      {
+        "path": "prisma/mysql-migrations/20250214181954_add_wavoip_token_column/migration.sql",
+        "bytes": 14628,
+        "sha256": "fa79017c38971214fe63c1f8ba3946c4a5f07f1155f46122738cc0ff58477c3e"
+      },
+      {
+        "path": "prisma/mysql-migrations/20250225180031_add_nats_integration/migration.sql",
+        "bytes": 605,
+        "sha256": "d5d9ac2582f65a04e884643af33351347b0b8adbb8eeac529569e56220c42e5c"
+      },
+      {
+        "path": "prisma/mysql-migrations/20250510035200_add_wavoip_token_to_settings_table/migration.sql",
+        "bytes": 667,
+        "sha256": "f8fdaa4612565eca57035fc56c2684c6238c97d85137394a886e3799aa171d05"
+      },
+      {
+        "path": "prisma/mysql-migrations/20250514232744_add_n8n_table/migration.sql",
+        "bytes": 2357,
+        "sha256": "8e393273f215b120db8cb0f4f765dfc8efd70e3df518157957efb6a5b300e1a2"
+      },
+      {
+        "path": "prisma/mysql-migrations/20250515211815_add_evoai_table/migration.sql",
+        "bytes": 2342,
+        "sha256": "ec7ab1b7b4fa1bf3523ec34aa525478e3b669112bdc3ac1bb09817f8e5a62856"
+      },
+      {
+        "path": "prisma/mysql-migrations/20250516012152_remove_unique_atribute_for_file_name_in_media/migration.sql",
+        "bytes": 66,
+        "sha256": "8f33fff4a13e1f7b22dcb1f8bd422c7f27b5d04007cd9022e6cddf1603a964e7"
+      },
+      {
+        "path": "prisma/mysql-migrations/20250612155048_add_coluns_trypebot_tables/migration.sql",
+        "bytes": 286,
+        "sha256": "d9dd0fe8162800d1eda545cd285a910c216dfaef221535cd5eaaae35590bac85"
+      },
+      {
+        "path": "prisma/mysql-migrations/20250613143000_add_lid_column_to_is_onwhatsapp/migration.sql",
+        "bytes": 76,
+        "sha256": "701f547c2f4daacdf7b3553eb7a4acfda1ffb600d516fd36b8acbb30ee11d0e4"
+      },
+      {
+        "path": "prisma/mysql-migrations/20250918183910_add_kafka_integration/migration.sql",
+        "bytes": 18417,
+        "sha256": "3367e7bdbf497bcb035aa6bbf3f96657ff2390d5f7e18934c854901434be5472"
+      },
+      {
+        "path": "prisma/mysql-schema.prisma",
+        "bytes": 31023,
+        "sha256": "f1c4a9497906585dde580988b00beac272f05012df64dd07a26ce3608307668a"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20240609181238_init/migration.sql",
+        "bytes": 12425,
+        "sha256": "7507eff6b49fad53cdd0b3ace500f529597dfa1a8987afbb9807968a8ee8ef49"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20240610144159_create_column_profile_name_instance/migration.sql",
+        "bytes": 80,
+        "sha256": "914eeefb9eba0dacdbcb7cdbe47567abd957543d6f27c39db4eec6a40c864008"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20240611125754_create_columns_whitelabel_chatwoot/migration.sql",
+        "bytes": 117,
+        "sha256": "50d6920345af06dbd5086959784b7e2b4d163a5b555ff1029e5f81678a454444"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20240611202817_create_columns_debounce_time_typebot/migration.sql",
+        "bytes": 158,
+        "sha256": "b90c49299ed812fb46b71a4f0b9f818b7fc7109c52b1aff227a107236839d93c"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20240712144948_add_business_id_column_to_instances/migration.sql",
+        "bytes": 79,
+        "sha256": "01303057a037f5dc28272ac513b60d5a75be71d1bf727e671ca538db3268fa2e"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20240712150256_create_templates_table/migration.sql",
+        "bytes": 709,
+        "sha256": "34235c250eb1f088c285489ad690b4c045680f1638076436cdc66de0ea382cc2"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20240712155950_adjusts_in_templates_table/migration.sql",
+        "bytes": 51,
+        "sha256": "0ba192ba428c9ab5a9b31d1f7d73603ee47b6192e2f8c590f6d93ade0dbdbccf"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20240712162206_remove_templates_table/migration.sql",
+        "bytes": 256,
+        "sha256": "426256b73f7ea52538dc91a890179c841325a9c387cf02885b81971d582af830"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20240712223655_column_fallback_typebot/migration.sql",
+        "bytes": 355,
+        "sha256": "3496739609829e80daf733baecd3d3e4e279bf318a99adc1ca3aa1c76f893b2f"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20240712230631_column_ignore_jids_typebot/migration.sql",
+        "bytes": 150,
+        "sha256": "bea48f697c0c5db52ade4a3f26c1321e3f5611c80ea50384baa54e58c6b3a79e"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20240713184337_add_media_table/migration.sql",
+        "bytes": 833,
+        "sha256": "1bac56740af5d2d6512b29e7a6e0721d69b2a290400f6660b92b6f2d8b30cd6e"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20240718121437_add_openai_tables/migration.sql",
+        "bytes": 4400,
+        "sha256": "bdd992b253321ca9a9556e30fea5e7760556cb8e80140aec34066301b55dc675"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20240718123923_adjusts_openai_tables/migration.sql",
+        "bytes": 94,
+        "sha256": "8147ec0cc86ac30ea1be05d461559ba5064273a3fcb3227af71ddcd895f5aebe"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20240722173259_add_name_column_to_openai_creds/migration.sql",
+        "bytes": 370,
+        "sha256": "8c2a595975dc2f6dee831983304996e25c37014c48291576e7c8044078bfde32"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20240722173518_add_name_column_to_openai_creds/migration.sql",
+        "bytes": 54,
+        "sha256": "20b3c04d93799c25fa8b2d0a85d10f9280e915a5d7519542492ed85ff082a3c0"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20240723152648_adjusts_in_column_openai_creds/migration.sql",
+        "bytes": 289,
+        "sha256": "7ffb91b84cb7aa17b1f488d580626144cd557ccdfaec6654515545401d1938af"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20240723200254_add_webhookurl_on_message/migration.sql",
+        "bytes": 78,
+        "sha256": "3056f8f1335e8933e4098f005e33cd4821190be2eb76520c0d01e2e13cf6e073"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20240725184147_create_template_table/migration.sql",
+        "bytes": 690,
+        "sha256": "9d6c9b4ffe51483a851f6507f7aefd2fb34f54a7c28961856e3230fda4f87022"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20240725202651_add_webhook_url_template_table/migration.sql",
+        "bytes": 79,
+        "sha256": "94e2edb21107895c77b24402f41cd020c7f74dbb39b9a95664a45e62e2582be9"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20240725221646_modify_token_instance_table/migration.sql",
+        "bytes": 46,
+        "sha256": "d0da588e4204c50bde2e41a615b9301afca072991033545b6f4e3e34e088db87"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20240729115127_modify_trigger_type_openai_typebot_table/migration.sql",
+        "bytes": 56,
+        "sha256": "a80f5c27cd80d088ea69153f8d6f4879406770ffa5a7fd50b28da82bd020322e"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20240729180347_modify_typebot_session_status_openai_typebot_table/migration.sql",
+        "bytes": 1033,
+        "sha256": "c29ccc88930138c50091712466f3f97bff48f6a0f486dcec5b19dc08c3612973"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20240730152156_create_dify_tables/migration.sql",
+        "bytes": 3608,
+        "sha256": "961a8627684fe1e4c7123565db3d16db30768df41881342032f9a2df16145eaf"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20240801193907_add_column_speech_to_text_openai_setting_table/migration.sql",
+        "bytes": 95,
+        "sha256": "b56b053451d564ff6282078fad4fc7bff4aa71e3b0b8d00bf219da4ed1bc4c86"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20240803163908_add_column_description_on_integrations_table/migration.sql",
+        "bytes": 238,
+        "sha256": "2b963cbc826ea024f9a643af2d5d9fcea06717c90ec9bacb255d3836efa06aea"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20240808210239_add_column_function_url_openaibot_table/migration.sql",
+        "bytes": 257,
+        "sha256": "4d2dd947ebb7515c7c278472a10ebab6d5f41a5ef60e15df717a05d457d5d2aa"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20240811021156_add_chat_name_column/migration.sql",
+        "bytes": 69,
+        "sha256": "c8627bad5d72ee4ef774ed32c95a2524517b0c60c49fa67cd4ba9dff7cbdde3b"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20240811183328_add_unique_index_for_remoted_jid_and_instance_in_contacts/migration.sql",
+        "bytes": 440,
+        "sha256": "ee44f0420384d55de6d252fffb8f2cfa88479e5811e14cfe975d8edfcc6957e0"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20240813003116_make_label_unique_for_instance/migration.sql",
+        "bytes": 329,
+        "sha256": "29c330029a48aaee63567e63c4f4e57b7c1f5344162b11fbf61a4dc194547861"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20240814173033_add_ignore_jids_chatwoot/migration.sql",
+        "bytes": 72,
+        "sha256": "428a9148f2a29f773e0c9813149e6d07bf51765e018652aeac0be2141a722b67"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20240814202359_integrations_unification/migration.sql",
+        "bytes": 3471,
+        "sha256": "e1eb8997ac99fd555b8a9241c817b97fa5614124922b4e6b3cb1751e9e2199c7"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20240817110155_add_trigger_type_advanced/migration.sql",
+        "bytes": 60,
+        "sha256": "bc5cd1c7fb4df72e88cb4856c9c49ea340284c9d8f389fe558008a921494ed82"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20240819154941_add_context_to_integration_session/migration.sql",
+        "bytes": 79,
+        "sha256": "1af30cbbccd90152fbb1b99a458978e42428a792b822b4b5f9c9c7fffbf7264f"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20240821120816_bot_id_integration_session/migration.sql",
+        "bytes": 858,
+        "sha256": "a363a9ebc5bb526e504c4e6f71ed7702a5b6d317db6a9981f36c4560f9147fba"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20240821171327_add_generic_bot_table/migration.sql",
+        "bytes": 2040,
+        "sha256": "e31947e6c709ee3a62504980ae9ab1ffbfd9faf0cf9ac389cfd6435734c49902"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20240821194524_add_flowise_table/migration.sql",
+        "bytes": 2037,
+        "sha256": "18dde8e48c49a97f33f5b789ccd919326253c26d43af72c77f6b13d4285ffba8"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20240824161333_add_type_on_integration_sessions/migration.sql",
+        "bytes": 83,
+        "sha256": "0148a09e0e5eedafe5c5169c6351201a5c70ebaa853456693d75a7b82a851dbe"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20240825130616_change_to_evolution_bot/migration.sql",
+        "bytes": 2717,
+        "sha256": "710e7ee3aabf07aa6ee9bf2865c09f75d461efa5724dd83f5a6f324ea1e5e47c"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20240828140837_add_is_on_whatsapp_table/migration.sql",
+        "bytes": 424,
+        "sha256": "d03a8a31df36eb0a07e80cd2a149b6d826e69bb2cb21fbe69943ae5ffba672ad"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20240828141556_remove_name_column_from_on_whatsapp_table/migration.sql",
+        "bytes": 199,
+        "sha256": "e927e00343b622bee7dab1b9b5c9fdd95007bfaf9d705ec52db9ecb05fb3d078"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20240830193533_changed_table_case/migration.sql",
+        "bytes": 576,
+        "sha256": "cf00d8ef2c28cf94aea51e7e2a80ddd65474a4f6c1113abc65dea6cc194c1a57"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20240906202019_add_headers_on_webhook_config/migration.sql",
+        "bytes": 68,
+        "sha256": "1cc60b9c38db62b694f753e2ee4c155e95c66815b5800f6ddb6f7cddec23b1ad"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20241001180457_add_message_status/migration.sql",
+        "bytes": 69,
+        "sha256": "7dff7227c1e013127210ab4f77b91dc24eae14bcd07f21fb27aaa2fa82b23865"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20241006130306_alter_status_on_message_table/migration.sql",
+        "bytes": 132,
+        "sha256": "07449acbac59175f82670f34664c1dcea4d34f9a1710f19bd3396e26868db09e"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20241007164026_add_unread_messages_on_chat_table/migration.sql",
+        "bytes": 93,
+        "sha256": "7e9a7c45f05285e9fea38ccfa4266790a099107605299d81c309e689c06494ef"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20241011085129_create_pusher_table/migration.sql",
+        "bytes": 755,
+        "sha256": "7e3e4686eb8009cbf0f71e8606a442b1c2862673dbc654b3f36f39a36efcb586"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20241011100803_split_messages_and_time_per_char_integrations/migration.sql",
+        "bytes": 1152,
+        "sha256": "270e1e51c7b9d24c0e68708ad167cb5748d591fd194ad422486574a0e83c0b79"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20241017144950_create_index/migration.sql",
+        "bytes": 743,
+        "sha256": "e82282df963a32556a9c8cd5fd908dd5810d4c35f0d7765ab9e844ebad1106a2"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20250116001415_add_wavoip_token_to_settings_table/migration.sql",
+        "bytes": 267,
+        "sha256": "668e44d3cd8caafa8f60f89805e9f80587c1c69b4d52a21dfc79f4b615125b1c"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20250225180031_add_nats_integration/migration.sql",
+        "bytes": 557,
+        "sha256": "17983175f27c61a0ee6aaa42c94d665cabb7e904ee91c33f867c657512210e1a"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20250514232744_add_n8n_table/migration.sql",
+        "bytes": 2180,
+        "sha256": "0a6034359b1cf68820e829d31402032eed0f77586fb1ee590a98f5a6c3e15847"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20250515211815_add_evoai_table/migration.sql",
+        "bytes": 2169,
+        "sha256": "f9ddf352b22e52a1f466d40df95da7bd6f4bf51310c07911d9c990f720e1fe81"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20250516012152_remove_unique_atribute_for_file_name_in_media/migration.sql",
+        "bytes": 46,
+        "sha256": "7a03627d41844a016b28b4194e36eea0e52cd24be0061535fecba4ccbd0e72f4"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20250612155048_add_coluns_trypebot_tables/migration.sql",
+        "bytes": 286,
+        "sha256": "3fca4961d4e7fa8e1a99e3ec6b072d235bec706b7463ab699887be1084e3b656"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20250613143000_add_lid_column_to_is_onwhatsapp/migration.sql",
+        "bytes": 76,
+        "sha256": "36a19fe7711b98d02b450aedb2de8802b5e2e635a1e530cbc42f1d184e89bec3"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20250918182355_add_kafka_integration/migration.sql",
+        "bytes": 563,
+        "sha256": "2b9d50b837a154ee3a74284c130b21fbe10ecddc1159cb29dac74c4ba4cb6a5f"
+      },
+      {
+        "path": "prisma/postgresql-migrations/20251122003044_add_chat_instance_remotejid_unique/migration.sql",
+        "bytes": 471,
+        "sha256": "84053d218d69e85953f7533bbfced9171e762c02c88ab944aaaa75b17f18e161"
+      },
+      {
+        "path": "prisma/postgresql-schema.prisma",
+        "bytes": 31682,
+        "sha256": "ed5ae2ec8e34ceedbf73c49c2e3109e3dc33933a891879066abf113264afeb89"
+      },
+      {
+        "path": "prisma/psql_bouncer-schema.prisma",
+        "bytes": 31701,
+        "sha256": "06605c89a367ae3514a76642f1eccea5462a0bc159c270b7cae2321402c625f2"
+      },
+      {
+        "path": "runWithProvider.js",
+        "bytes": 1666,
+        "sha256": "e0a66767b5a349b74d70584204ade30f8debfc760253070a2507574621eee1f8"
+      },
+      {
+        "path": "src/@types/express.d.ts",
+        "bytes": 135,
+        "sha256": "46b5817c6e825bf5e48b1d2b29ef72adf84e8846bbfa45e935e23b26dda8917b"
+      },
+      {
+        "path": "src/api/abstract/abstract.cache.ts",
+        "bytes": 484,
+        "sha256": "03af13f73135c9655da7640affd75c84994a1efdfc6529187dec226228983782"
+      },
+      {
+        "path": "src/api/abstract/abstract.repository.ts",
+        "bytes": 1917,
+        "sha256": "b0d5252ff597061a81027aa1cbfabe33acbe5f924cdf7f806753c96ce516779a"
+      },
+      {
+        "path": "src/api/abstract/abstract.router.ts",
+        "bytes": 6183,
+        "sha256": "f6479bb6227f8d93796ff00b2d6108026f8d259ae5c1531a4c72ee41af92534f"
+      },
+      {
+        "path": "src/api/controllers/business.controller.ts",
+        "bytes": 669,
+        "sha256": "d3073d443eda835198bbf75461fc9ac4df7410297ec5456a86154ece5604d8f2"
+      },
+      {
+        "path": "src/api/controllers/call.controller.ts",
+        "bytes": 429,
+        "sha256": "07bc4b787457301ecffa1eddfc6207396100052df05d6a50f9a0dfa1052e912a"
+      },
+      {
+        "path": "src/api/controllers/chat.controller.ts",
+        "bytes": 4692,
+        "sha256": "8a0e557d4f898a50d6d1c69986df29f730400e09b03b5b719ce0591bf0b6cc3d"
+      },
+      {
+        "path": "src/api/controllers/group.controller.ts",
+        "bytes": 3368,
+        "sha256": "3335489541fda32f2fe5cf8305190e1deb243d8ec49a9de0e08917039c6db595"
+      },
+      {
+        "path": "src/api/controllers/instance.controller.ts",
+        "bytes": 17118,
+        "sha256": "b0921eac4e202344e9c3100754965f1b97db94faf74b7b2089ac7cca16d5713f"
+      },
+      {
+        "path": "src/api/controllers/label.controller.ts",
+        "bytes": 577,
+        "sha256": "24ce3a43cde2d3bc153a717df9712350269618f42c31d2061d5e80aeeca1d071"
+      },
+      {
+        "path": "src/api/controllers/proxy.controller.ts",
+        "bytes": 2271,
+        "sha256": "b4712b0bb0643f9a26d4269b93efdc75cb0e9188bd8e4c1107edbed25975cccb"
+      },
+      {
+        "path": "src/api/controllers/sendMessage.controller.ts",
+        "bytes": 4135,
+        "sha256": "8962b5b78cef1e6fe5693f271cb0e510a6e2c03047a063c8a23af7b77c8ada00"
+      },
+      {
+        "path": "src/api/controllers/settings.controller.ts",
+        "bytes": 549,
+        "sha256": "203699869bc243414469a0d2382c79f6c9bfd1af54ca42ffb170f9901408be9c"
+      },
+      {
+        "path": "src/api/controllers/template.controller.ts",
+        "bytes": 911,
+        "sha256": "636eb2906e5abc23ebf61ea035b1b105e16e0edc78d35fa1372d6d22907c7b63"
+      },
+      {
+        "path": "src/api/dto/business.dto.ts",
+        "bytes": 206,
+        "sha256": "3094b8f70da0478a6297e0ef684dcfdd8697196686ab6722607e85b7a8f5e4b1"
+      },
+      {
+        "path": "src/api/dto/call.dto.ts",
+        "bytes": 138,
+        "sha256": "cbfd3dfe591c01e9de9b4e76a6a8297055ff79e7e20661f2ba1123003fbf8e09"
+      },
+      {
+        "path": "src/api/dto/chat.dto.ts",
+        "bytes": 2260,
+        "sha256": "511c9ef5940c4302d820b28bc4b8b651d486d4b29618f6835af045c73b860ce5"
+      },
+      {
+        "path": "src/api/dto/chatbot.dto.ts",
+        "bytes": 203,
+        "sha256": "7bc67bcfbc6a7ab207ce37ff0b771057003fe2dcfc884c4be0f82123c64cc113"
+      },
+      {
+        "path": "src/api/dto/group.dto.ts",
+        "bytes": 1043,
+        "sha256": "be0cc3654a9a4b6e526dcbf66f5ece378da40b1a370ced18e93ca28b3c5fa8d9"
+      },
+      {
+        "path": "src/api/dto/instance.dto.ts",
+        "bytes": 1513,
+        "sha256": "8eaa94a823b4e5bcd1e5172e3de1191e0c1f6f355458cf5265afa14d63c875e3"
+      },
+      {
+        "path": "src/api/dto/label.dto.ts",
+        "bytes": 197,
+        "sha256": "5df5166bb02fb6dcbe510e02468634549ae15f973008b526728067b816c8a8b0"
+      },
+      {
+        "path": "src/api/dto/proxy.dto.ts",
+        "bytes": 141,
+        "sha256": "a06a176627f6e93d765db3c442d899e1c73e488ab8a9613a6c847631e085c4ef"
+      },
+      {
+        "path": "src/api/dto/sendMessage.dto.ts",
+        "bytes": 3192,
+        "sha256": "01fe5b32f098acb1e72b9a1fcc21e8d0030353e5922625363310df51ed86da70"
+      },
+      {
+        "path": "src/api/dto/settings.dto.ts",
+        "bytes": 228,
+        "sha256": "7c639d43b0b734cf0aae5a9d3b508e9fd9eb56a6b2b0117b1cfbee2dbaa84b84"
+      },
+      {
+        "path": "src/api/dto/template.dto.ts",
+        "bytes": 411,
+        "sha256": "ca867f30feb6a0b97a0fc19723cf0d460355d610a1794632e90ee629a3f16917"
+      },
+      {
+        "path": "src/api/guards/auth.guard.ts",
+        "bytes": 1655,
+        "sha256": "31bca7e470cef64156c5f56b4d86c370e2bed651943030c1296e4fab6d20d933"
+      },
+      {
+        "path": "src/api/guards/instance.guard.ts",
+        "bytes": 1936,
+        "sha256": "5776c59aa94461445c121d8c776fe2e95148ff99089cd9ae78b937fe133f1856"
+      },
+      {
+        "path": "src/api/guards/telemetry.guard.ts",
+        "bytes": 290,
+        "sha256": "e8394448c18a513bb9c14c8ca7a389d07138889dc02bb6a70bebf3c26aed2716"
+      },
+      {
+        "path": "src/api/integrations/channel/channel.controller.ts",
+        "bytes": 2786,
+        "sha256": "2cfb9244569ead825f004846a257da3a01669e5e44363a7060f001eb81dbaf16"
+      },
+      {
+        "path": "src/api/integrations/channel/channel.router.ts",
+        "bytes": 564,
+        "sha256": "74066e8bca66aca6660bc4e166e06d3a722d6a915dc0c290bdc7270b28991b69"
+      },
+      {
+        "path": "src/api/integrations/channel/evolution/evolution.channel.service.ts",
+        "bytes": 27872,
+        "sha256": "f4e5770b4aabde048828625e6566de0dca35b564794b7e40a254d6c1e0ebdef3"
+      },
+      {
+        "path": "src/api/integrations/channel/evolution/evolution.controller.ts",
+        "bytes": 1183,
+        "sha256": "2d48cc4fbdf27bcd9213e199d6527010cef48d29e5ad3d944a6d78409083ca4e"
+      },
+      {
+        "path": "src/api/integrations/channel/evolution/evolution.router.ts",
+        "bytes": 620,
+        "sha256": "6ce15ec98cce72c870f30019244845e049edfb265c552e9d2d6a98efb7ea1e74"
+      },
+      {
+        "path": "src/api/integrations/channel/meta/meta.controller.ts",
+        "bytes": 2145,
+        "sha256": "c634e40bd875ac9512ba9de98e2f95566615c92e951602d8fd624da6a9b28c20"
+      },
+      {
+        "path": "src/api/integrations/channel/meta/meta.router.ts",
+        "bytes": 919,
+        "sha256": "1cbb0cb851305db130bc3652cf83e64565d87139fd6e9ed33ed766124936c275"
+      },
+      {
+        "path": "src/api/integrations/channel/meta/whatsapp.business.service.ts",
+        "bytes": 59177,
+        "sha256": "11e496792f174408867a6101a113c858292a1e3d0c82409179c695d8bb1bb0ca"
+      },
+      {
+        "path": "src/api/integrations/channel/whatsapp/baileys.controller.ts",
+        "bytes": 2149,
+        "sha256": "56df30a4a2889ba48b59d5db6273d1f4e25a6ff155beb9cc3ac268ce958d6e33"
+      },
+      {
+        "path": "src/api/integrations/channel/whatsapp/baileys.router.ts",
+        "bytes": 4080,
+        "sha256": "b7a588cf0fbe83399af9269bf6d887ef551b582821bbad9cfe497d7982ecfd85"
+      },
+      {
+        "path": "src/api/integrations/channel/whatsapp/baileysMessage.processor.ts",
+        "bytes": 2487,
+        "sha256": "834812a17535a0e68a439d46823e0eb5081565a742826d5f8e42e3e5012c7838"
+      },
+      {
+        "path": "src/api/integrations/channel/whatsapp/voiceCalls/transport.type.ts",
+        "bytes": 2692,
+        "sha256": "91e5a0156d36252f377828ac262c53c140fde64a18363c088c5a54692fb4b81c"
+      },
+      {
+        "path": "src/api/integrations/channel/whatsapp/voiceCalls/useVoiceCallsBaileys.ts",
+        "bytes": 5722,
+        "sha256": "cc5d52142390856bcae79123b01e43628b229c62865f5abd6b9f01dba759fd95"
+      },
+      {
+        "path": "src/api/integrations/channel/whatsapp/whatsapp.baileys.service.ts",
+        "bytes": 176195,
+        "sha256": "d920d4fdd3cae90cb0369ad501774388388f28475135562f6977628efa913d0c"
+      },
+      {
+        "path": "src/api/integrations/chatbot/base-chatbot.controller.ts",
+        "bytes": 29029,
+        "sha256": "02dfdadddca12dd5ab6fe2e3d215e15ae8abc1a78c54c8b7c55c241577b275f8"
+      },
+      {
+        "path": "src/api/integrations/chatbot/base-chatbot.dto.ts",
+        "bytes": 1055,
+        "sha256": "23a7a4d08dade41b95bc5871c9cb73bb883e3b07672d8944a0adc85b4c3d6a71"
+      },
+      {
+        "path": "src/api/integrations/chatbot/base-chatbot.service.ts",
+        "bytes": 12926,
+        "sha256": "58994e6eaa4de7dc5d8cbd8e2405748747e000468eb32100408c1720be699834"
+      },
+      {
+        "path": "src/api/integrations/chatbot/chatbot.controller.ts",
+        "bytes": 5632,
+        "sha256": "e972a5244ee46df3bb5dd4be72475c8d488c890fcf1eaf99eaf4a028c06ce5d5"
+      },
+      {
+        "path": "src/api/integrations/chatbot/chatbot.router.ts",
+        "bytes": 1325,
+        "sha256": "4517024ce692dad93882fd85b734a09666828571a33b53dcebfe617ab4982b03"
+      },
+      {
+        "path": "src/api/integrations/chatbot/chatbot.schema.ts",
+        "bytes": 592,
+        "sha256": "6ad98e93da808f23a209f973a20a8ba0fb906eb82ee737c89466d11771005083"
+      },
+      {
+        "path": "src/api/integrations/chatbot/chatwoot/controllers/chatwoot.controller.ts",
+        "bytes": 2735,
+        "sha256": "44b774e575e16373d2ac4b9b486b7f1c5e8bc2bdd6b57ac46e9c4eb9c723237b"
+      },
+      {
+        "path": "src/api/integrations/chatbot/chatwoot/dto/chatwoot.dto.ts",
+        "bytes": 1154,
+        "sha256": "f41990d6d93739aa635727658755f5b49d510aad4d309683664178cd5b90efc0"
+      },
+      {
+        "path": "src/api/integrations/chatbot/chatwoot/libs/postgres.client.ts",
+        "bytes": 1079,
+        "sha256": "d9bc6516efac76bec0a186e2ed1d6eeeb04599f318400aa60e20117c376194ed"
+      },
+      {
+        "path": "src/api/integrations/chatbot/chatwoot/routes/chatwoot.router.ts",
+        "bytes": 1757,
+        "sha256": "e91bf541773a07e24d167e2ef262d8792bac133dbf98fbf8c4c76d610fd3a58e"
+      },
+      {
+        "path": "src/api/integrations/chatbot/chatwoot/services/chatwoot.service.ts",
+        "bytes": 85989,
+        "sha256": "bb98079db8c0326192a4c11300f6db89ac055b308da7d249719f1d154ede6fd7"
+      },
+      {
+        "path": "src/api/integrations/chatbot/chatwoot/utils/chatwoot-import-helper.ts",
+        "bytes": 22768,
+        "sha256": "adc00824caeaa4fc848236b3839eb53fb263694d4ee3f14a467c30a786fa8c1f"
+      },
+      {
+        "path": "src/api/integrations/chatbot/chatwoot/validate/chatwoot.schema.ts",
+        "bytes": 1576,
+        "sha256": "8d3a6b7390079ad61f6e649ffd368b0beea8b772c4b81f5ea5c4830cfcce0b79"
+      },
+      {
+        "path": "src/api/integrations/chatbot/dify/controllers/dify.controller.ts",
+        "bytes": 3822,
+        "sha256": "d5fa13e661210a237ed4cdbe353a83709b2ad9bb4d73855306e7395d69ca27ef"
+      },
+      {
+        "path": "src/api/integrations/chatbot/dify/dto/dify.dto.ts",
+        "bytes": 331,
+        "sha256": "73e59a15709a5a4f4ea82aad150492b0f45894fc424ebfb8a4ec154e48b8fd80"
+      },
+      {
+        "path": "src/api/integrations/chatbot/dify/routes/dify.router.ts",
+        "bytes": 4602,
+        "sha256": "a24ae19c4ea9d6042bba89e0cdd43f261ee9424f6dbe0fb06ae1f04621795244"
+      },
+      {
+        "path": "src/api/integrations/chatbot/dify/services/dify.service.ts",
+        "bytes": 10305,
+        "sha256": "c603f123512dcf6e665b4665165b3956b458bf18f64e0099a3da1e96849be60c"
+      },
+      {
+        "path": "src/api/integrations/chatbot/dify/validate/dify.schema.ts",
+        "bytes": 3193,
+        "sha256": "5a7c5193539897790fd25d3c2b2f9701a6534f5811dfbd034be29afcc8dd8e83"
+      },
+      {
+        "path": "src/api/integrations/chatbot/evoai/controllers/evoai.controller.ts",
+        "bytes": 3757,
+        "sha256": "251db2262250cf6635858cca34d81f7198380ab8c07ee99beddcdfeda71cb6fb"
+      },
+      {
+        "path": "src/api/integrations/chatbot/evoai/dto/evoai.dto.ts",
+        "bytes": 262,
+        "sha256": "e2e21179ea8842b82e75cee947a84cda3b06bc5228e2fd8ec21ea5c9aed14934"
+      },
+      {
+        "path": "src/api/integrations/chatbot/evoai/routes/evoai.router.ts",
+        "bytes": 4613,
+        "sha256": "03d71b9729729e5da10cf97e49841c3d7c64a3452b7aae08f632745aa47044c8"
+      },
+      {
+        "path": "src/api/integrations/chatbot/evoai/services/evoai.service.ts",
+        "bytes": 6894,
+        "sha256": "837fe9886e541834759dbb4548eeb4493b5c405c0284d02c19bb2fceeee76746"
+      },
+      {
+        "path": "src/api/integrations/chatbot/evoai/validate/evoai.schema.ts",
+        "bytes": 3110,
+        "sha256": "ab822a892a89869a22afd3f1a8a1d5a473f913545e4b823397767fc62e061996"
+      },
+      {
+        "path": "src/api/integrations/chatbot/evolutionBot/controllers/evolutionBot.controller.ts",
+        "bytes": 2943,
+        "sha256": "725400e32ff41c4faf35eee6a3bfa63333149a089131f617d48c135b9a277a65"
+      },
+      {
+        "path": "src/api/integrations/chatbot/evolutionBot/dto/evolutionBot.dto.ts",
+        "bytes": 270,
+        "sha256": "187ff183d5eb74842b29baccb01b0ee213f59545a82095bb24de98b56d5abbe5"
+      },
+      {
+        "path": "src/api/integrations/chatbot/evolutionBot/routes/evolutionBot.router.ts",
+        "bytes": 4927,
+        "sha256": "73c26cc4f95cbc151999d80849fe91bc20710c18cd6dc960699cb4c0886135cb"
+      },
+      {
+        "path": "src/api/integrations/chatbot/evolutionBot/services/evolutionBot.service.ts",
+        "bytes": 5106,
+        "sha256": "de8f32e7278764273bf7bdcc8a19fbae1d291b80d757896aa4168373316adbbd"
+      },
+      {
+        "path": "src/api/integrations/chatbot/evolutionBot/validate/evolutionBot.schema.ts",
+        "bytes": 3132,
+        "sha256": "ab5f8b893b389e14bca274f7ff13b4823d9379c4d43855f44b0db08be8ffe45d"
+      },
+      {
+        "path": "src/api/integrations/chatbot/flowise/controllers/flowise.controller.ts",
+        "bytes": 3650,
+        "sha256": "16c0563232ab6696123819d95a6d76e559d4da34ca6d4409a01cdf4b7354c48b"
+      },
+      {
+        "path": "src/api/integrations/chatbot/flowise/dto/flowise.dto.ts",
+        "bytes": 265,
+        "sha256": "3ec70b6484ac3c36ae287fdcc207147e68b77c09c682d6dedbfea0b7d753d607"
+      },
+      {
+        "path": "src/api/integrations/chatbot/flowise/routes/flowise.router.ts",
+        "bytes": 4732,
+        "sha256": "e5f7ad96648ef096ad91bbb85d76a6ffaa8a2529a81e0473bb6bb6e570a110e3"
+      },
+      {
+        "path": "src/api/integrations/chatbot/flowise/services/flowise.service.ts",
+        "bytes": 4317,
+        "sha256": "bd76e831f20140f6ff4c71504e8a2580ba6f4bf15913dac1318c065935ff4a19"
+      },
+      {
+        "path": "src/api/integrations/chatbot/flowise/validate/flowise.schema.ts",
+        "bytes": 3036,
+        "sha256": "cb84cd776c9bb7cdbd2cf124c42ba9edb069a37a397ef7a68dbe024c3e37fee6"
+      },
+      {
+        "path": "src/api/integrations/chatbot/n8n/controllers/n8n.controller.ts",
+        "bytes": 3982,
+        "sha256": "225e3aa2ff16617c4f356566b148a4c769b85265ec4e28040a71f1c1ee1c4d11"
+      },
+      {
+        "path": "src/api/integrations/chatbot/n8n/dto/n8n.dto.ts",
+        "bytes": 396,
+        "sha256": "79685f810293b1d35b06c6bb1fb3d396af1392ec2694d0a079b6a5d74f3cc34d"
+      },
+      {
+        "path": "src/api/integrations/chatbot/n8n/routes/n8n.router.ts",
+        "bytes": 4527,
+        "sha256": "03099912d6c5a92ff9c5bd0e9e82bef11831e773fd847fb233b3b6b0030d921c"
+      },
+      {
+        "path": "src/api/integrations/chatbot/n8n/services/n8n.service.ts",
+        "bytes": 3092,
+        "sha256": "b275ec8dbb1d2feb80355662c7e6665b1acdaed0d4c0de9f0296030e2ba950d4"
+      },
+      {
+        "path": "src/api/integrations/chatbot/n8n/validate/n8n.schema.ts",
+        "bytes": 3158,
+        "sha256": "1622593d7c0dd37427ae726bf8c012505a6a023be26ccd0f5ba2a37cab7c5caa"
+      },
+      {
+        "path": "src/api/integrations/chatbot/openai/controllers/openai.controller.ts",
+        "bytes": 14368,
+        "sha256": "8904b9d049e7680a0be53e27a7515baad58ed5a478d283d1a6cf8356b3f8d46b"
+      },
+      {
+        "path": "src/api/integrations/chatbot/openai/dto/openai.dto.ts",
+        "bytes": 564,
+        "sha256": "113193b0a24b8cfb0a8c73fb7de93e1363e742e281b73dabb3a29e46d8ac9b96"
+      },
+      {
+        "path": "src/api/integrations/chatbot/openai/routes/openai.router.ts",
+        "bytes": 6339,
+        "sha256": "c392052bcdcc6821aea4caabae0155203c1bf1234c97946e624909cbe4b851b4"
+      },
+      {
+        "path": "src/api/integrations/chatbot/openai/services/openai.service.ts",
+        "bytes": 23150,
+        "sha256": "04ae90405e4d238578876b8e6b0a5ce97cbce8605cacc4cb17164bae87668f0b"
+      },
+      {
+        "path": "src/api/integrations/chatbot/openai/validate/openai.schema.ts",
+        "bytes": 3651,
+        "sha256": "de24f2f43e106bdbe1d5ca2500afb58d0ee1a66f9f1beb21259b71516ce021d7"
+      },
+      {
+        "path": "src/api/integrations/chatbot/typebot/controllers/typebot.controller.ts",
+        "bytes": 9906,
+        "sha256": "7df1e7e06e16cffca012545c9cd0a6aa9f9abffa08276590cc88be7bfaca64d3"
+      },
+      {
+        "path": "src/api/integrations/chatbot/typebot/dto/typebot.dto.ts",
+        "bytes": 409,
+        "sha256": "5b4525e4dc54888315ea4c0c31ac6f739ead326a5a46046664b156997985ee38"
+      },
+      {
+        "path": "src/api/integrations/chatbot/typebot/routes/typebot.router.ts",
+        "bytes": 5126,
+        "sha256": "40e7c49036b56ed8a75c3ce545bf2047e39b9466cb55f808cdf9c5d85e426def"
+      },
+      {
+        "path": "src/api/integrations/chatbot/typebot/services/typebot.service.ts",
+        "bytes": 29880,
+        "sha256": "16e77adf428b22ca4240373e2092f541bc40f502b0a92237af3c731543e6b5cc"
+      },
+      {
+        "path": "src/api/integrations/chatbot/typebot/validate/typebot.schema.ts",
+        "bytes": 2949,
+        "sha256": "94263d237138de2a9fce1d1364c931b594dc03389ed85ecb88eeee7c18dbf797"
+      },
+      {
+        "path": "src/api/integrations/event/event.controller.ts",
+        "bytes": 3821,
+        "sha256": "6506fdab7ffee0f6e753b51da8a300679a6491425880bd2050f35c70f4f9b0e4"
+      },
+      {
+        "path": "src/api/integrations/event/event.dto.ts",
+        "bytes": 1633,
+        "sha256": "2697eeebfcf14fbf33d8320792b85a866575235ba2caf896ed12cc7781788e6f"
+      },
+      {
+        "path": "src/api/integrations/event/event.manager.ts",
+        "bytes": 5661,
+        "sha256": "ac7b8db0ab0c9f911d86f184b6d8ae5a54c75a03fe3c38c1f25a7ae9a8905c14"
+      },
+      {
+        "path": "src/api/integrations/event/event.router.ts",
+        "bytes": 1216,
+        "sha256": "87e00206668cc8766cad0c590162b8ba59f3726f7dc0940688a9060d4a3d6af3"
+      },
+      {
+        "path": "src/api/integrations/event/event.schema.ts",
+        "bytes": 953,
+        "sha256": "d988cff16769e806e193d667fb338eed4bbe162d66c5ffef64177eecd8cf33e3"
+      },
+      {
+        "path": "src/api/integrations/event/kafka/kafka.controller.ts",
+        "bytes": 12264,
+        "sha256": "1a8c9840b5850b343f80cc9b87345b1a059ed639b79ea929290ed2ceab5e87ee"
+      },
+      {
+        "path": "src/api/integrations/event/kafka/kafka.router.ts",
+        "bytes": 1342,
+        "sha256": "66dd0c87713a3770538f40a89cab671d57753465392cdeb6be10ad61365cbeb6"
+      },
+      {
+        "path": "src/api/integrations/event/kafka/kafka.schema.ts",
+        "bytes": 451,
+        "sha256": "8f34b384ddce89bc6d94aa5144dad0b1fb3467a1d94ad87e469e2a9570fe707f"
+      },
+      {
+        "path": "src/api/integrations/event/nats/nats.controller.ts",
+        "bytes": 4936,
+        "sha256": "dc43519645c04c126ba0600a2b4769c5029150ffd5201298c63c4559da41fe2f"
+      },
+      {
+        "path": "src/api/integrations/event/nats/nats.router.ts",
+        "bytes": 1339,
+        "sha256": "9ea5c907d3a28d77aae5a7853122bf5f5d5ed68f39c35a8714c6a94673acd04d"
+      },
+      {
+        "path": "src/api/integrations/event/pusher/pusher.controller.ts",
+        "bytes": 7136,
+        "sha256": "6420ac23a7ab9c7f65b1fcf393e06a62ecb9cbb710a0c9b6fabe3af505a53872"
+      },
+      {
+        "path": "src/api/integrations/event/pusher/pusher.router.ts",
+        "bytes": 1343,
+        "sha256": "3fb8b1e7c6add1f0a6974abcadbfef805ff447cbfb954f95c213a50ac7ede91d"
+      },
+      {
+        "path": "src/api/integrations/event/pusher/pusher.schema.ts",
+        "bytes": 1259,
+        "sha256": "ce756be73a15fd494310565c8d094f9bd1718df9c2d91c2bb67df76fd48943af"
+      },
+      {
+        "path": "src/api/integrations/event/rabbitmq/rabbitmq.controller.ts",
+        "bytes": 13046,
+        "sha256": "13c9dfd29e94beb29b1e7a1aa76848d3aabf0aa32a34339040202c3fe50d5e01"
+      },
+      {
+        "path": "src/api/integrations/event/rabbitmq/rabbitmq.router.ts",
+        "bytes": 1351,
+        "sha256": "eddaa7ba9d8a66c6fb2fcf181b31d5ae5cea2d8749a4957a5ae4a1e79fd13b46"
+      },
+      {
+        "path": "src/api/integrations/event/sqs/sqs.controller.ts",
+        "bytes": 10099,
+        "sha256": "206840778347e276349a74d92721c790038b9cdeb206c1f3a5fa2cfa6f95f65f"
+      },
+      {
+        "path": "src/api/integrations/event/sqs/sqs.router.ts",
+        "bytes": 1336,
+        "sha256": "5674aca4c835e84f7b98ad319743fe35548f94160c901f4f634a84a066eb2d1d"
+      },
+      {
+        "path": "src/api/integrations/event/webhook/webhook.controller.ts",
+        "bytes": 9715,
+        "sha256": "8d7dd73a3d658cca0a827fdf97f674446c33fc8372fa9f89462921215c5df090"
+      },
+      {
+        "path": "src/api/integrations/event/webhook/webhook.router.ts",
+        "bytes": 1455,
+        "sha256": "a3de0c736b808189be6bf3ecaac17e109c390e1a044ed4e361b68ea1858cd7fd"
+      },
+      {
+        "path": "src/api/integrations/event/webhook/webhook.schema.ts",
+        "bytes": 1152,
+        "sha256": "98ffc3eae13557c22b369fe01f30ce4e5e2913c15ff62fe2a9396369a31dbb10"
+      },
+      {
+        "path": "src/api/integrations/event/websocket/websocket.controller.ts",
+        "bytes": 5035,
+        "sha256": "0cdf43100518c8dfbd9ebd053926fae7dc70331babe84a2b7703594d8079e826"
+      },
+      {
+        "path": "src/api/integrations/event/websocket/websocket.router.ts",
+        "bytes": 1354,
+        "sha256": "57e6576964b4e786f52ad992f5e0a9715fb92c0cf76c4b0f3523b77ab28d8e53"
+      },
+      {
+        "path": "src/api/integrations/integration.dto.ts",
+        "bytes": 319,
+        "sha256": "d897079582440600cfba8d0177bee65569cbab7a21c3811cb1bf53303b3cf0ae"
+      },
+      {
+        "path": "src/api/integrations/storage/s3/controllers/s3.controller.ts",
+        "bytes": 539,
+        "sha256": "65a658167338312ae77a65890b6d614a8568f69a06e20de58195baf5fedc7031"
+      },
+      {
+        "path": "src/api/integrations/storage/s3/dto/media.dto.ts",
+        "bytes": 99,
+        "sha256": "aa5da950d6d413e495004b4f32b8d2f2093b0993f2be86d29cb4613a46f4c5ff"
+      },
+      {
+        "path": "src/api/integrations/storage/s3/libs/minio.server.ts",
+        "bytes": 3564,
+        "sha256": "29ac22a53a4835d52e8c72b66f7bfad487cbc2e960a1f5e26b7eeffd4b0b6f65"
+      },
+      {
+        "path": "src/api/integrations/storage/s3/routes/s3.router.ts",
+        "bytes": 1299,
+        "sha256": "110d51e095e883705ee08c3727405f71c7e31be722689db7f9f04c6bc038a268"
+      },
+      {
+        "path": "src/api/integrations/storage/s3/services/s3.service.ts",
+        "bytes": 1411,
+        "sha256": "a510413bb0cb25b9416e6a61b7a31c2bc4ff983f23349c5aa4c4ef135e8db931"
+      },
+      {
+        "path": "src/api/integrations/storage/s3/validate/s3.schema.ts",
+        "bytes": 956,
+        "sha256": "c244ff17ffe77461f49bcf0df6ae6f49a7d23d4b62723f97ada7754169ffb6db"
+      },
+      {
+        "path": "src/api/integrations/storage/storage.router.ts",
+        "bytes": 302,
+        "sha256": "b4e2f428fc5b4a0ea336ed789f7aa9193b84405dea7e0d8847814cf7f3f19392"
+      },
+      {
+        "path": "src/api/provider/sessions.ts",
+        "bytes": 4334,
+        "sha256": "1131edc1a01c0baafbfb4e7dfc7154cf764c8a398c5acd4a277917762bca8612"
+      },
+      {
+        "path": "src/api/repository/repository.service.ts",
+        "bytes": 676,
+        "sha256": "a1daf5dd69bc990353e7f0d613e35774c8aa2b266aa1787333ad415af76e9bbf"
+      },
+      {
+        "path": "src/api/routes/business.router.ts",
+        "bytes": 2166,
+        "sha256": "9d1699ddab6cc04189eda19146e9f240a6a6367180a2a74096161e51bfdfa77c"
+      },
+      {
+        "path": "src/api/routes/call.router.ts",
+        "bytes": 868,
+        "sha256": "f07738aa9da9c67db79d4c106ae44c00c6e491fce5aeac9f216e70deb3d6cf0e"
+      },
+      {
+        "path": "src/api/routes/chat.router.ts",
+        "bytes": 11201,
+        "sha256": "bd9d9e52fc229e25249277c02c8ac0c945e4f1bfa423b75d3bf04d09f525328b"
+      },
+      {
+        "path": "src/api/routes/group.router.ts",
+        "bytes": 7579,
+        "sha256": "14bb1ea88ff9427aa7a7e99b6c6f142cf84ceb9614b2b998317bfe44b58421b0"
+      },
+      {
+        "path": "src/api/routes/index.router.ts",
+        "bytes": 8809,
+        "sha256": "c37858426f87331619ccf75e0b2e002a550dab408895c8b1bcb6ef0be2fcc932"
+      },
+      {
+        "path": "src/api/routes/instance.router.ts",
+        "bytes": 3735,
+        "sha256": "961a89e70ac160ccbf59f3a3027220217cb6401060a37c6841f4ece1d1b27b7f"
+      },
+      {
+        "path": "src/api/routes/label.router.ts",
+        "bytes": 1283,
+        "sha256": "76bfba94e45eceefa76b4e6ebf7a72305aa396a4ee747c373f55a962708d91d0"
+      },
+      {
+        "path": "src/api/routes/proxy.router.ts",
+        "bytes": 1303,
+        "sha256": "06db9eb166ba0fa17bb077a47ad4d1c4ed917a97a563c53ff950290853323906"
+      },
+      {
+        "path": "src/api/routes/sendMessage.router.ts",
+        "bytes": 6892,
+        "sha256": "80dc29951930cb648e6b141e74bef999914a74d8469da3b1cf4ae0b5e8fc7874"
+      },
+      {
+        "path": "src/api/routes/settings.router.ts",
+        "bytes": 1313,
+        "sha256": "d35be175f8be6ccb149e3c2a0ff8663a47301ad0738cddd8ff05226ee0ebfa09"
+      },
+      {
+        "path": "src/api/routes/template.router.ts",
+        "bytes": 3783,
+        "sha256": "04f7d9b57fc6c38537a3ef50c91bc5e709976ac1fe71c028565f1dae0eb9c03f"
+      },
+      {
+        "path": "src/api/routes/view.router.ts",
+        "bytes": 532,
+        "sha256": "26c611db25ec82792bec49adbe58be3ccce6ac2f20c5a5171975fb4f12697569"
+      },
+      {
+        "path": "src/api/server.module.ts",
+        "bytes": 7594,
+        "sha256": "75f2054f60f2e39b4f40ec6d9dcead1db4a48686e9b3c01ace360dccc3cc3c28"
+      },
+      {
+        "path": "src/api/services/auth.service.ts",
+        "bytes": 543,
+        "sha256": "ac3dc32d3d24bc1743a317cbb94e917be171ef5c945dfc81f7e84813487256fb"
+      },
+      {
+        "path": "src/api/services/cache.service.ts",
+        "bytes": 2110,
+        "sha256": "7f576560429d3c0311f2478d228566fe4b80d828ab8e87a6c48fe1775178ca18"
+      },
+      {
+        "path": "src/api/services/channel.service.ts",
+        "bytes": 27288,
+        "sha256": "ab8b495c07906cf66f083186a0fd6f5c4da7847b2e2492e72b28744b1e3491be"
+      },
+      {
+        "path": "src/api/services/monitor.service.ts",
+        "bytes": 15539,
+        "sha256": "f9b3583c5b70a95f402e7594247ecd42a3825a99e2283c75d336833ef2f9ba17"
+      },
+      {
+        "path": "src/api/services/proxy.service.ts",
+        "bytes": 911,
+        "sha256": "ba77ba586fe85bcabaebc60af0bc939da6aa48ec463b36f9b68b1e3a5bb60f43"
+      },
+      {
+        "path": "src/api/services/settings.service.ts",
+        "bytes": 919,
+        "sha256": "5759fc5e9d68a05dbd44ac08a101b85fdacaa5046071eea3fda12b9b270f896c"
+      },
+      {
+        "path": "src/api/services/template.service.ts",
+        "bytes": 7927,
+        "sha256": "f66974334a387b30ecfa8625a912e2d31dfaf3f4273e625da35ddf1389e6d3a0"
+      },
+      {
+        "path": "src/api/types/wa.types.ts",
+        "bytes": 3986,
+        "sha256": "8e4de1dc9b4252cbe3f9858c8c182fbe8c1df467744e34d60ea0827b14719bed"
+      },
+      {
+        "path": "src/cache/cacheengine.ts",
+        "bytes": 924,
+        "sha256": "0269f682d84666ea44dcca0fb43cf1eae4f8df690d8756f0020087db4936e08c"
+      },
+      {
+        "path": "src/cache/localcache.ts",
+        "bytes": 2609,
+        "sha256": "192a6f3e9fb0686fa247050be67e693cf4af7a1611f0574cc30603412751c805"
+      },
+      {
+        "path": "src/cache/rediscache.client.ts",
+        "bytes": 1392,
+        "sha256": "22bb94d835ccf91d3bb4567d55c9e120eeec1d82e860fa004f598e794d389843"
+      },
+      {
+        "path": "src/cache/rediscache.ts",
+        "bytes": 2940,
+        "sha256": "b1126dc9e196558ff4ac781e0104cb52565ca66bbfa12fa8359a22ca671525a8"
+      },
+      {
+        "path": "src/config/env.config.ts",
+        "bytes": 36013,
+        "sha256": "831e0914b12de1fb23b51d814ff0c2aa126486374471feeecd7a9a4b149b84b8"
+      },
+      {
+        "path": "src/config/error.config.ts",
+        "bytes": 498,
+        "sha256": "1ef5c6eae0dfd365c55a8ec7d76a2dd6fe81222e6b136b76fcec8defb0c8dde3"
+      },
+      {
+        "path": "src/config/event.config.ts",
+        "bytes": 381,
+        "sha256": "951a07350fc6e56dc8b9b54f3f9d23b1297dec261367ff61a7cdd9d599d914ef"
+      },
+      {
+        "path": "src/config/logger.config.ts",
+        "bytes": 3652,
+        "sha256": "4556b904d17a8d299a26f454949764e0d2d901795c2685d18376286410ae05a0"
+      },
+      {
+        "path": "src/config/path.config.ts",
+        "bytes": 279,
+        "sha256": "d29d999d5d891575f70ca843d830aab34a627afe35a88fd98373b53bc5b524b1"
+      },
+      {
+        "path": "src/exceptions/400.exception.ts",
+        "bytes": 286,
+        "sha256": "7d703f902f6b26f7e9cd53271e0f6c02d3679f1672d5f64a2e11aafc47092d57"
+      },
+      {
+        "path": "src/exceptions/401.exception.ts",
+        "bytes": 295,
+        "sha256": "1780d5bb7d2f510718f188350a5432f356a21a0cbbc249ee2eeef077a3074e99"
+      },
+      {
+        "path": "src/exceptions/403.exception.ts",
+        "bytes": 281,
+        "sha256": "822b475e4c003b123c0495c226bf7cab7d540a00b28872c48065078bd83f5eec"
+      },
+      {
+        "path": "src/exceptions/404.exception.ts",
+        "bytes": 280,
+        "sha256": "1e64b83c1ad283a692a98d9b216e6dd5f4414e7891322146477514ca77f78797"
+      },
+      {
+        "path": "src/exceptions/500.exception.ts",
+        "bytes": 315,
+        "sha256": "98d147e24018e4210cf7f7e39eead078408f25d194e94e8b8d4f212dd65afd80"
+      },
+      {
+        "path": "src/exceptions/index.ts",
+        "bytes": 165,
+        "sha256": "0da702f406ab374eeae99ba7f8f4d877c8795a5ade45aa2c0373dad2a5792edd"
+      },
+      {
+        "path": "src/main.ts",
+        "bytes": 5217,
+        "sha256": "070d5954999a0894f2a4a11928dfcac0b4818b485cfb08f9c5402468a4f9f306"
+      },
+      {
+        "path": "src/railway.json",
+        "bytes": 401,
+        "sha256": "97c6e51815ecfcc866fa56b0d2a52ab1780560c9e111e5d1c24bf8060f8a4d65"
+      },
+      {
+        "path": "src/utils/advancedOperatorsSearch.ts",
+        "bytes": 1373,
+        "sha256": "7eae336b58605e4ce610facb6903f5c2ff1a11f7ede6bdc6d1c11a0f8d1ebecf"
+      },
+      {
+        "path": "src/utils/createJid.ts",
+        "bytes": 1661,
+        "sha256": "148ccde6e8b22b15e1e319bc2d30ae8e56a1b4179514bd1278438937d95b5540"
+      },
+      {
+        "path": "src/utils/errorResponse.ts",
+        "bytes": 1420,
+        "sha256": "c3d8d9f43c43da2ca8a86742b0f9c3f26852ba0db9616947bfba646703dcde00"
+      },
+      {
+        "path": "src/utils/fetchLatestWaWebVersion.ts",
+        "bytes": 978,
+        "sha256": "1ecf7efbd337a7b590c245055021d80ab4ce1f533b54f6b1f2669e30988db813"
+      },
+      {
+        "path": "src/utils/findBotByTrigger.ts",
+        "bytes": 3092,
+        "sha256": "252ef923c5596afae8beea22d2061b460d0f302d14fcf0d34f9ab67da5512fca"
+      },
+      {
+        "path": "src/utils/getConversationMessage.ts",
+        "bytes": 3244,
+        "sha256": "8bcefcf640961fdacd5f354bac6a869a51276463fef16737945abaa98c0d7307"
+      },
+      {
+        "path": "src/utils/i18n.ts",
+        "bytes": 829,
+        "sha256": "6dc55ff5d8b67a6ae672cc7984e7229e186928922c78e2b320f1f5149438ccce"
+      },
+      {
+        "path": "src/utils/instrumentSentry.ts",
+        "bytes": 382,
+        "sha256": "5033bd0a48fce6bf0aa2c9953fa43ebf3f041c0c7eb2f228903d87a744c29a67"
+      },
+      {
+        "path": "src/utils/makeProxyAgent.ts",
+        "bytes": 3225,
+        "sha256": "285da0a5151bdbd64411dbff35d81e41b4474c30c2b30b8e3b842de3273b1c47"
+      },
+      {
+        "path": "src/utils/onWhatsappCache.ts",
+        "bytes": 7420,
+        "sha256": "ecca4a97a501c63354bdc0588707530bdf1fbb248658f7ae532adf1ec0f3b93e"
+      },
+      {
+        "path": "src/utils/renderStatus.ts",
+        "bytes": 202,
+        "sha256": "f10cfb8e3c06215f5968b1d3c0e0cd76d5953223ef52b9fafeb1bcee20918e89"
+      },
+      {
+        "path": "src/utils/sendTelemetry.ts",
+        "bytes": 852,
+        "sha256": "a71dad883e21ab33661eb1d444301fe94eddcad37628399d56450bf0be1493e0"
+      },
+      {
+        "path": "src/utils/server-up.ts",
+        "bytes": 625,
+        "sha256": "0cb1f284ee42bf6a610f1c27f7056a6030f7f9561f693eee956b9fce885f370a"
+      },
+      {
+        "path": "src/utils/translations/en.json",
+        "bytes": 1700,
+        "sha256": "98b42f095236308c66f08ea22add757de9d98ba6d4f8dae8a8a88d5c021526d4"
+      },
+      {
+        "path": "src/utils/translations/es.json",
+        "bytes": 1805,
+        "sha256": "a9f973782da53e633f029b7a37ce0bed4242beab3045beb40d1c4155466e3094"
+      },
+      {
+        "path": "src/utils/translations/pt-BR.json",
+        "bytes": 1794,
+        "sha256": "405da859d0425594c606099698da423cdbff1f2d54121c00409e1a133d93b59f"
+      },
+      {
+        "path": "src/utils/use-multi-file-auth-state-prisma.ts",
+        "bytes": 5819,
+        "sha256": "c2eb4ddc996a0a5a4589f3c0ce2932f4384c9fe9d7a1e56240722a84c0e81d3b"
+      },
+      {
+        "path": "src/utils/use-multi-file-auth-state-provider-files.ts",
+        "bytes": 7176,
+        "sha256": "e52082b3c4efe6644333131acabeb1c4aaab23afccfe66016a48e4e08fd91563"
+      },
+      {
+        "path": "src/utils/use-multi-file-auth-state-redis-db.ts",
+        "bytes": 2618,
+        "sha256": "26dafe2f207568bc82559734f2cab5029cb7977b05ebd86c977c7ba59b93ca92"
+      },
+      {
+        "path": "src/validate/business.schema.ts",
+        "bytes": 347,
+        "sha256": "a964f3a2c1d9ab5c99caec490e75a71ce0d68e15301cb261416d7dd040aafa94"
+      },
+      {
+        "path": "src/validate/chat.schema.ts",
+        "bytes": 7851,
+        "sha256": "b763ec4800634a5d72e2d008a16a422b14b37af02e77882496f8836d27a93aef"
+      },
+      {
+        "path": "src/validate/group.schema.ts",
+        "bytes": 4582,
+        "sha256": "13b1500032bf37570ebd657d4d2678273443ca9a928418de3b7f3b39abf42714"
+      },
+      {
+        "path": "src/validate/instance.schema.ts",
+        "bytes": 6056,
+        "sha256": "54e01ac9f07133a5e4c0b442675dd92ecba6efe64d84d1ce1bcf27bd00647a0e"
+      },
+      {
+        "path": "src/validate/label.schema.ts",
+        "bytes": 912,
+        "sha256": "b4d4d713e5e03b1191b8ddaafe1472e90b4037bd27b1d7ef1ecafffc09c603a7"
+      },
+      {
+        "path": "src/validate/message.schema.ts",
+        "bytes": 11430,
+        "sha256": "5b3b4187d2133b43062e1235ccccdf0e7acd84b345872533bb1d7cd1b035a594"
+      },
+      {
+        "path": "src/validate/proxy.schema.ts",
+        "bytes": 884,
+        "sha256": "7cabbd462be98b1dad88f0c74dd64c6df7de0f2c2d130b927f3db322683ecc36"
+      },
+      {
+        "path": "src/validate/settings.schema.ts",
+        "bytes": 1085,
+        "sha256": "e7a70d320094d0961223f54bb4ebe97f74ad6f42a3d2f82f694966129c6696e9"
+      },
+      {
+        "path": "src/validate/template.schema.ts",
+        "bytes": 949,
+        "sha256": "64595d6f0bc228d60158dc07c21522d8056ca386e10daed331286a4e6c9a5b30"
+      },
+      {
+        "path": "src/validate/templateDelete.schema.ts",
+        "bytes": 715,
+        "sha256": "e1c0b8386e24d6d9a774fd2b57d3a6199fa37493e524032fd576a512f3d2d893"
+      },
+      {
+        "path": "src/validate/templateEdit.schema.ts",
+        "bytes": 894,
+        "sha256": "614f7cf32e33bdce5fd503a0ec251a0ddbf16f90768be500f54c68019608469a"
+      },
+      {
+        "path": "src/validate/validate.schema.ts",
+        "bytes": 516,
+        "sha256": "7dbec0431e75f92fddd905d4d32fb2368b00ce51413a1adb74da99a064773857"
+      },
+      {
+        "path": "tsconfig.json",
+        "bytes": 971,
+        "sha256": "b81e9dfe410a5574087a5b96a1131a0ea36f5275efafb6443f5e7fd466b6d31a"
+      },
+      {
+        "path": "tsup.config.ts",
+        "bytes": 409,
+        "sha256": "8dcf7870fa19296de99262472f60846aa1a9523bb9cd8c64cb5fb70f13b98ef5"
+      }
+    ]
+  }
+}

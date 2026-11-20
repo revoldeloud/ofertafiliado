@@ -1,3 +1,11 @@
+## Atualização vigente — 19/11/2026
+
+A migração 0004 foi aplicada e o ledger `d1_migrations` registra 0001–0004 após conferência do esquema antigo. Para esta instalação, use `npx wrangler d1 migrations apply DB --remote`; não reaplique arquivos ALTER manualmente. Consulte `docs/evidence/release-2026-11-19.json` para versões e bookmark anterior à migração. A restauração não foi exercitada e reverter Worker não restaura o banco.
+
+O workflow verifica PRs/pushes; produção exige dispatch manual em main. Deploy externo nesta revisão foi autorizado pelo proprietário e preservou os bindings existentes. Nunca gere uma nova ENCRYPTION_KEY em uma instalação existente sem rotação planejada. Os comandos de criação de secrets abaixo servem para instalação inicial, não para substituir os valores atuais.
+
+WhatsApp requer servidor Evolution persistente existente, instância, pareamento e configuração de EVOLUTION_ALLOWED_ORIGINS. `keep_vars` preserva variáveis operacionais nos próximos deploys Wrangler. Consulte `infra/evolution/README.md`. Mercado Livre requer tokens/permissões e não dispõe de geração automática de links homologada nesta entrega.
+
 # DEPLOY.md — Colocar em produção (executar manualmente)
 
 Nada aqui é executado automaticamente. Revise antes de cada comando.
@@ -39,3 +47,4 @@ O frontend acessa a API por service binding (`API` → `central-afiliados-api`);
 
 ## 6. Reversão
 Desative o cron e pause tudo em Configurações → "Pausar tudo agora". Reimplante a versão anterior com `npx wrangler rollback`. O 0002 é aditivo (não remove colunas); restaure o backup apenas se necessário.
+

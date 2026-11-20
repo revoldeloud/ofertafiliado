@@ -19,9 +19,14 @@ function validate(input) {
   if (!Number.isInteger(interval) || interval < 15 || interval > 1440) fail('INVALID_CAMPAIGN', 400);
   if (min === undefined || max === undefined || dest === undefined || typeof auto !== 'boolean') fail('INVALID_CAMPAIGN', 400);
   if (min !== null && max !== null && min > max) fail('INVALID_CAMPAIGN', 400);
-  return { name, niche, keywords, marketplace: input.marketplace, interval_minutes: interval, min_price: min, max_price: max, exclude_keywords: exclude, destination_id: dest, auto_approve: auto ? 1 : 0 };
+  const category_id = input.category_id == null || input.category_id === '' ? null : input.category_id;
+  if (category_id !== null && (typeof category_id !== 'string' || !/^(?:MLB)?\d{1,12}$/.test(category_id))) fail('INVALID_CAMPAIGN', 400);
+  const bounded = (v, max) => v == null || v === '' ? null : typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= max ? v : undefined;
+  const min_discount = bounded(input.min_discount, 100), min_commission = bounded(input.min_commission, 1), min_rating = bounded(input.min_rating, 5);
+  if ([min_discount,min_commission,min_rating].includes(undefined)) fail('INVALID_CAMPAIGN', 400);
+  return { category_id, min_discount, min_commission, min_rating, name, niche, keywords, marketplace: input.marketplace, interval_minutes: interval, min_price: min, max_price: max, exclude_keywords: exclude, destination_id: dest, auto_approve: auto ? 1 : 0 };
 }
-const fields = 'id,name,marketplace,niche,keywords,status,interval_minutes,min_price,max_price,exclude_keywords,destination_id,auto_approve,last_run_at,created_at';
+const fields = 'id,name,marketplace,niche,keywords,status,interval_minutes,min_price,max_price,exclude_keywords,destination_id,auto_approve,last_run_at,created_at,search_page,category_id,min_discount,min_commission,min_rating,last_run_status,last_run_error';
 const destGuard = '(? IS NULL OR EXISTS (SELECT 1 FROM destinations WHERE id=? AND organization_id=?))';
 const getOne = (db, org, id) => db.prepare(`SELECT ${fields} FROM campaigns WHERE organization_id=? AND id=?`).bind(org, id).first();
 
@@ -42,8 +47,8 @@ export async function createCampaign(db, identity, org, input) {
   await checkDestination(db, org, d.destination_id);
   const id = crypto.randomUUID();
   const result = await db.batch([
-    db.prepare(`INSERT INTO campaigns(id,organization_id,name,marketplace,niche,keywords,interval_minutes,min_price,max_price,exclude_keywords,destination_id,auto_approve) SELECT ?,?,?,?,?,?,?,?,?,?,?,? WHERE ${WRITER} AND ${destGuard} AND (? = 0 OR ${OWNER})`)
-      .bind(id, org, d.name, d.marketplace, d.niche, d.keywords, d.interval_minutes, d.min_price, d.max_price, d.exclude_keywords, d.destination_id, d.auto_approve, identity.userId, org, d.destination_id, d.destination_id, org, d.auto_approve, identity.userId, org),
+    db.prepare(`INSERT INTO campaigns(id,organization_id,name,marketplace,niche,keywords,interval_minutes,min_price,max_price,exclude_keywords,destination_id,auto_approve,category_id,min_discount,min_commission,min_rating) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE ${WRITER} AND ${destGuard} AND (? = 0 OR ${OWNER})`)
+      .bind(id, org, d.name, d.marketplace, d.niche, d.keywords, d.interval_minutes, d.min_price, d.max_price, d.exclude_keywords, d.destination_id, d.auto_approve, d.category_id, d.min_discount, d.min_commission, d.min_rating, identity.userId, org, d.destination_id, d.destination_id, org, d.auto_approve, identity.userId, org),
     auditIfChanged(db, org, identity.userId, 'campaign.created', 'campaign', id),
   ]);
   if (!result[0].meta.changes) fail('FORBIDDEN', 403);
@@ -56,8 +61,8 @@ export async function updateCampaign(db, identity, org, id, input) {
   if (d.auto_approve) await requireRole(db, identity, org, 'owner');
   await checkDestination(db, org, d.destination_id);
   const results = await db.batch([
-    db.prepare(`UPDATE campaigns SET name=?,marketplace=?,niche=?,keywords=?,interval_minutes=?,min_price=?,max_price=?,exclude_keywords=?,destination_id=?,auto_approve=?,status=CASE WHEN status='active' THEN 'draft' ELSE status END WHERE organization_id=? AND id=? AND ${WRITER} AND ${destGuard} AND (? = 0 OR ${OWNER})`)
-      .bind(d.name, d.marketplace, d.niche, d.keywords, d.interval_minutes, d.min_price, d.max_price, d.exclude_keywords, d.destination_id, d.auto_approve, org, id, identity.userId, org, d.destination_id, d.destination_id, org, d.auto_approve, identity.userId, org),
+    db.prepare(`UPDATE campaigns SET name=?,marketplace=?,niche=?,keywords=?,interval_minutes=?,min_price=?,max_price=?,exclude_keywords=?,destination_id=?,auto_approve=?,category_id=?,min_discount=?,min_commission=?,min_rating=?,search_page=1,last_run_error=NULL,status=CASE WHEN status='active' THEN 'draft' ELSE status END WHERE organization_id=? AND id=? AND ${WRITER} AND ${destGuard} AND (? = 0 OR ${OWNER})`)
+      .bind(d.name, d.marketplace, d.niche, d.keywords, d.interval_minutes, d.min_price, d.max_price, d.exclude_keywords, d.destination_id, d.auto_approve, d.category_id, d.min_discount, d.min_commission, d.min_rating, org, id, identity.userId, org, d.destination_id, d.destination_id, org, d.auto_approve, identity.userId, org),
     auditIfChanged(db, org, identity.userId, 'campaign.updated', 'campaign', id),
   ]);
   if (!results[0].meta.changes) fail('NOT_FOUND', 404);
@@ -81,16 +86,17 @@ export async function activateCampaign(db, identity, org, id) {
   await requireRole(db, identity, org, 'write');
   const before = await getOne(db, org, id);
   if (!before) fail('NOT_FOUND', 404);
-  const sql = `UPDATE campaigns SET status='active' WHERE organization_id=? AND id=? AND status='draft' AND marketplace='shopee' AND destination_id IS NOT NULL
+  const sql = `UPDATE campaigns SET status='active' WHERE organization_id=? AND id=? AND status='draft' AND marketplace IN ('shopee','mercado_livre') AND destination_id IS NOT NULL
     AND EXISTS (SELECT 1 FROM destinations d WHERE d.id=campaigns.destination_id AND d.organization_id=campaigns.organization_id AND d.enabled=1 AND d.verified_at IS NOT NULL)
-    AND EXISTS (SELECT 1 FROM connections c WHERE c.organization_id=campaigns.organization_id AND c.provider='shopee' AND c.status='verified') AND ${WRITER}`;
+    AND EXISTS (SELECT 1 FROM connections c WHERE c.organization_id=campaigns.organization_id AND c.provider=campaigns.marketplace AND c.status='verified') AND ${WRITER}`;
   const r = await db.batch([db.prepare(sql).bind(org, id, identity.userId, org), auditIfChanged(db, org, identity.userId, 'campaign.activated', 'campaign', id)]);
   if (r[0].meta.changes) return getOne(db, org, id);
   if (before.status !== 'draft') fail('INVALID_STATE', 409);
-  if (before.marketplace !== 'shopee') fail('UNSUPPORTED_MARKETPLACE', 422);
+  if (!['shopee','mercado_livre'].includes(before.marketplace)) fail('UNSUPPORTED_MARKETPLACE', 422);
   const dest = before.destination_id && await db.prepare('SELECT enabled,verified_at FROM destinations WHERE id=? AND organization_id=?').bind(before.destination_id, org).first();
   if (!dest || !dest.enabled || !dest.verified_at) fail('DESTINATION_NOT_READY', 422);
-  const conn = await db.prepare("SELECT status FROM connections WHERE organization_id=? AND provider='shopee'").bind(org).first();
+  const conn = await db.prepare("SELECT status FROM connections WHERE organization_id=? AND provider=?").bind(org,before.marketplace).first();
   if (!conn || conn.status !== 'verified') fail('CONNECTION_NOT_READY', 424);
   fail('FORBIDDEN', 403);
 }
+
