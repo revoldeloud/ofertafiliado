@@ -132,6 +132,16 @@ test('Modelo persistente: isolamento, campos obrigatórios, preço/cupom ausente
  await saveTemplate(c.db,c.alice,'a',{body:DEFAULT_TEMPLATE});assert.equal((await getTemplate(c.db,c.alice,'a')).custom,true);assert.equal((await getTemplate(c.db,c.bob,'b')).custom,false);
  const text=renderMessage({title:'<script>SSD</script>',price_amount:90,affiliate_url:'https://s.shopee.com.br/a',fetched_at:'2026-11-13 12:00:00'},DEFAULT_TEMPLATE);
  assert.ok(!text.includes('De:'));assert.ok(!text.includes('Cupom:'));assert.ok(!text.includes('Desconto:'));assert.ok(text.includes('&lt;script&gt;'));assert.ok(text.includes('#publicidade'));assert.ok(!whatsappText(text).includes('<s>'));
+ assert.ok(!text.includes('Consultado em'));assert.ok(!text.includes('preço e disponibilidade podem mudar'));
+ const history={title:'SSD 1TB',price_amount:90,previous_price_amount:120,previous_price_observed_at:'2026-11-12 12:00:00',affiliate_url:'https://s.shopee.com.br/a',fetched_at:'2026-11-13 12:00:00'};
+ const historical=renderMessage(history,DEFAULT_TEMPLATE);
+ assert.match(historical,/De: <s>R\$ 120,00<\/s>/);
+ assert.match(whatsappText(historical),/De: ~R\$ 120,00~/);
+ assert.ok(!historical.includes('Consultado em'));
+ assert.equal((historical.match(/#publicidade/g)||[]).length,1);
+ const standard=renderMessage(history);
+ assert.match(standard,/De \(monitorado\):<\/b> <s>R\$ 120,00<\/s>/);
+ assert.ok(!standard.includes('Consultado em'));
 });
 
 test('Entrega incerta bloqueia nova criação duplicada e consome intervalo antes de outro produto',async()=>{
