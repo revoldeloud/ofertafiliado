@@ -94,24 +94,23 @@ test('Shopee exibe erro HTTP 400 sem confirmação de sucesso', async () => {
   assert.ok(!ui.text().includes('Credenciais salvas e verificadas'));
 });
 
-test('catálogo é explícito, não envia filtros e permite próxima página', async () => {
+test('busca exige palavra-chave e mantém os termos na próxima página', async () => {
   const ui = await boot((m, p, b) => {
     if (p === '/v1/me') return [200, me()];
-    if (p.endsWith('/offers')) return [200, { items: [] }];
     if (p.endsWith('/offers/search')) return [200, { items: [], hasNextPage: b.page === 1 }];
     return [404, {}];
   });
   await ui.click('Buscar ofertas');
-  const mode = await ui.waitFor(() => ui.byLabel('Tipo de busca'), 'modo');
-  ui.type(mode, 'catalog');
-  await ui.waitFor(() => ui.byLabel('Nicho (opcional)').disabled, 'filtros desabilitados');
+  assert.equal(ui.byLabel('Tipo de busca'), undefined);
+  assert.equal(ui.btn('Buscar ofertas').disabled, true);
+  ui.type(ui.byLabel('Palavras-chave'), 'SSD');
   await ui.click('Buscar ofertas');
   await ui.waitFor(() => ui.btn('Próxima') && !ui.btn('Próxima').disabled, 'paginação');
   await ui.click('Próxima');
   await ui.waitFor(() => ui.text().includes('Página 2'), 'segunda página');
   const searches = ui.calls.filter((c) => c.path.endsWith('/offers/search'));
   assert.deepEqual(searches.map((c) => c.body.page), [1, 2]);
-  assert.ok(searches.every((c) => c.body.mode === 'catalog' && c.body.keywords === undefined && c.body.niche === undefined));
+  assert.ok(searches.every((c) => c.body.mode === 'search' && c.body.keywords === 'SSD'));
 });
 
 test('configurações removem membro aceito sem oferecer remoção do proprietário', async () => {
