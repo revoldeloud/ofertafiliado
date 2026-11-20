@@ -5,7 +5,7 @@ import { requireRole } from './guards.mjs';
 import { auditNow } from './audit.mjs';
 import { getCredentials, markConnectionError } from './connections.mjs';
 import { searchShopee } from './adapters/shopee.mjs';
-import { isOfferRelevant, offerRelevance } from './relevance.mjs';
+import { isOfferStrictlyRelevant, offerRelevance } from './relevance.mjs';
 
 const fold = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 /** Filtros determinísticos por regra da campanha (preço e exclusões). */
@@ -79,7 +79,7 @@ export async function runMlSearch(env, deps, org, query) {
     } finally { await env.DB.prepare('DELETE FROM token_refresh_locks WHERE organization_id=? AND claim_id=?').bind(org,claim).run(); }
     found = await searchMl(env,deps,creds.access_token,query);
   }
-  const items = query.relevanceQuery ? found.items.filter(o=>isOfferRelevant(o.title,query.relevanceQuery)) : found.items;
+  const items = query.relevanceQuery ? found.items.filter(o=>isOfferStrictlyRelevant(o.title,query.relevanceQuery)) : found.items;
   return {...found,items:await persistOffers(env.DB,org,items)};
 }
 /** Busca real via adaptador oficial; ofertas persistidas com origem e horário da coleta. */
@@ -87,7 +87,7 @@ export async function runShopeeSearch(env, deps, org, { keyword, limit = 20, pag
   const creds = await getCredentials(env, org, 'shopee');
   try {
     const found = await searchShopee({ env, deps, appId: creds.app_id, secret: creds.secret, keyword, page, limit, sortType, categoryId });
-    const relevant = relevanceQuery ? found.items.filter((o) => isOfferRelevant(o.title, relevanceQuery)) : found.items;
+    const relevant = relevanceQuery ? found.items.filter((o) => isOfferStrictlyRelevant(o.title, relevanceQuery)) : found.items;
     return { items: await persistOffers(env.DB, org, relevant), skipped: found.skipped + found.items.length - relevant.length, hasNextPage: found.hasNextPage };
   } catch (e) {
     if (e && e.code === 'PROVIDER_UNAUTHORIZED') await env.DB.batch([markConnectionError(env.DB, org, 'shopee', 'PROVIDER_UNAUTHORIZED')]);
@@ -101,13 +101,12 @@ export async function searchOffers(env, deps, identity, org, input) {
   const mode = i.mode === undefined ? 'search' : i.mode;
   if (!['search', 'catalog'].includes(mode)) fail('INVALID_QUERY', 400);
   const niche = typeof i.niche === 'string' ? i.niche.trim() : '';
-  const keywords = typeof i.keywords === 'string' ? i.keywords.trim() : '';
-  // Termos específicos prevalecem sobre a categoria ampla. Concatenar ambos
-  // confundia o produto pesquisado e não garantia relevância dos resultados.
-  const keyword = keywords || niche;
+  const rawKeywords = typeof i.keywords === 'string' ? i.keywords.trim() : '';
+  const keywordTerms = [...new Set(rawKeywords.split(',').map(x=>x.trim()).filter(Boolean))];
+  const keyword = keywordTerms.join(' ');
   const limit = i.limit === undefined ? 20 : i.limit;
   const page = i.page === undefined ? 1 : i.page;
-  if ((mode === 'search' ? keyword.length < 2 || keyword.length > 150 : niche.length > 0 || keywords.length > 0)
+  if ((mode === 'search' ? !keywordTerms.length || keyword.length < 2 || keyword.length > 150 : niche.length > 0 || rawKeywords.length > 0)
     || !Number.isInteger(limit) || limit < 1 || limit > 30
     || !Number.isInteger(page) || page < 1 || page > 50) fail('INVALID_QUERY', 400);
   const filters = {};
