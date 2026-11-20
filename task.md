@@ -9,7 +9,8 @@ Esta seção e `docs/AUDIT_2026-11-19.md` são a referência atual; caixas abaix
 - [x] L/S — Evolution externa: QR, estado, grupos, autorização, texto/imagem, origem permitida, limites, pausa e não reenvio incerto.
 - [x] L/S — Modelos persistentes por organização, tokens e escape, dados ausentes omitidos e formatação dos canais.
 - [x] L/S — UI pt-BR, fontes/destinos, fotos, limites e diagnóstico; segurança preservada.
-- [x] S — 127 testes backend/segurança, 19 da interface, sintaxe, typecheck/build, dois E2E workerd/D1 e audit npm de produção. Provedores simulados.
+- [x] S — 128 testes backend/segurança, 19 da interface, sintaxe, typecheck/build, dois E2E workerd/D1 e audit npm de produção. Provedores simulados.
+- [x] P — Em 20/11 às 09:51 (Brasília), identificado limite do Telegram de 20 envios por janela móvel de 24 horas: 20 já aceitos, 8 aprovados aguardando. Limite do destino ajustado para 96, com intervalo mínimo de 15 minutos preservado; às 09:55, novo envio aceito pelo Telegram, total 32. Corrigida prioridade para drenar a fila autoaprovada antes de coletar mais ofertas; teste local passou. Observar a drenagem em ciclos posteriores.
 - [x] P — Observado ciclo real Shopee → fila → Telegram em 19/11 às 23:35 (Brasília): cursor avançou para página 2 e jobs enviados passaram de 11 para 12, sem erro; confirma aceite do provedor, não leitura.
 - [x] P — Migração 0004 aplicada; API/frontend publicados com 100% do tráfego, bindings preservados e API sem workers.dev público. Versões e hashes em `docs/evidence/release-2026-11-19.json`; isso não comprova as novas integrações reais.
 - [ ] P — Homologar WhatsApp: faltam servidor Evolution persistente, API key, instância pareada e grupo autorizado. Nenhum serviço pago contratado.
