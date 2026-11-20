@@ -22,7 +22,7 @@ export default function Channels({ ctx }: { ctx: Ctx }) {
   const run = (fn: () => Promise<unknown>, msg = '') => act.run(async () => { setOk(''); const result = await fn() as { status?: string; last_error?: string } | undefined; reloadAll(); if (result?.status === 'error') throw new ApiError(result.last_error ?? 'PROVIDER_FAILURE', 422); setOk(msg); });
   const dest = (id: string, a: string, method = 'POST') => run(() => api(method, `${ctx.base}/destinations/${id}${a}`), '');
   return <>
-    <Heading eyebrow="CONEXÕES / CANAIS" title="Canais de publicação" text="O bot só publica em canais e grupos onde é administrador. O token fica cifrado no servidor e nunca é exibido." />
+    <Heading eyebrow="CONEXÕES / CANAIS" title="Canais de publicação" text="O bot do Telegram precisa de permissão de publicação. Para WhatsApp, use somente grupos autorizados. As chaves ficam cifradas no servidor." />
     {act.error && <div className="mt-4"><Notice kind="error">{act.error}</Notice></div>}{ok && <div className="mt-4"><Notice kind="ok">{ok}</Notice></div>}
     <Card className="mt-6"><div className="flex items-center justify-between"><h2 className="font-semibold">Telegram Bot</h2><Badge status={tg?.status ?? 'not_configured'} /></div>
       {tg?.last_error && <p className="mt-2 text-[11px] text-red-300">{errorText(tg.last_error)}</p>}{tg?.last_verified_at && <p className="mt-2 text-[11px] text-slate-500">Verificado em {fmtDate(tg.last_verified_at)}</p>}
