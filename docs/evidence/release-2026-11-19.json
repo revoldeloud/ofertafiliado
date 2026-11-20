@@ -14,10 +14,24 @@
     "build": true,
     "production_dependency_vulnerabilities": 0
   },
-  "deployment_status": "migration_applied_pending_worker_upload",
+  "deployment_status": "published",
   "limitations": [
     "Evolution host and real pairing missing",
     "Mercado Livre credentials and permissions missing; affiliate generation not homologated",
     "Authenticated visual/mobile QA blocked by Access login"
-  ]
+  ],
+  "source_commit": "002f32dc59b920be4f80c2de96ba50fc04b3aa1b",
+  "published_at_utc": "2026-11-20T02:30:02Z",
+  "versions": {
+    "central-afiliados-api": "93923b87-6f2f-40e8-8dc5-26d97654d86e",
+    "ofertafiliado": "ed1a7eb5-bbdd-4bf4-98cd-fe56567d8249"
+  },
+  "traffic_percent": 100,
+  "bindings_preserved": true,
+  "api_public_subdomain": false,
+  "frontend_public_subdomain": true,
+  "api_bundle_sha256": "b741bcf40fc927d1b4b57d491df82f37c5b4e543165cfc39a7e5e9ca659a0967",
+  "frontend_bundle_sha256": "b730cd2320194948622a4a8561a79c237280094b0ad6950dbc5e649d2f024b5c",
+  "live_browser_result": "Cloudflare Access sign-in page; no authenticated visual QA",
+  "terminal_http_result": 403
 }
