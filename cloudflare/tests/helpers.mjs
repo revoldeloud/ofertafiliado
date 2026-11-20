@@ -36,7 +36,7 @@ export function makeWorld() {
       token: TOKEN, botId: 777, calls: [], sent: [], queue: [],
       chats: { '@canalofertas': { id: -1001234567890, type: 'channel', title: 'Canal Ofertas', member: { status: 'administrator', can_post_messages: true } } },
     },
-    shopee: { calls: [], status: 200, errors: null, nodes: [] },
+    shopee: { calls: [], status: 200, errors: null, nodes: [], shortLink: 'https://shopee.com.br/short', results: {} },
   };
 }
 export const node = (id, extra = {}) => ({
@@ -69,6 +69,10 @@ export function makeFetch(world) {
       world.shopee.calls.push({ headers: init.headers, body: init.body });
       if (world.shopee.status !== 200) return json(world.shopee.status, {});
       if (world.shopee.errors) return json(200, { errors: world.shopee.errors });
+      const query=JSON.parse(init.body).query;
+      if (query.includes('generateShortLink(input:')) return json(200, { data: { generateShortLink: { shortLink: world.shopee.shortLink, longLink:'https://shopee.com.br/track' } } });
+      const tool=query.match(/(?:query|mutation)\s*\{\s*(shopOfferV2|shopeeOfferV2|conversionReport|validatedReport|listItemFeeds|getItemFeedData|generateBatchShortLink)\b/);
+      if(tool){const key=tool[1];return json(200,{data:{[key]:world.shopee.results[key]??(key==='generateBatchShortLink'?{total:0,successCount:0,links:[]}:{nodes:[],pageInfo:{page:1,limit:20,hasNextPage:false,scrollId:null}})}});}
       return json(200, { data: { productOfferV2: { nodes: world.shopee.nodes, pageInfo: { hasNextPage: false } } } });
     }
     throw new Error('host inesperado: ' + url.hostname);
