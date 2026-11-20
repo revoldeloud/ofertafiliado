@@ -322,6 +322,20 @@ test('ferramentas Shopee continuam o cursor oficial ao avançar página',async()
  const calls=ui.calls.filter(x=>x.path.endsWith('/shopee-tools'));assert.equal(calls[1].body.scrollId,'cursor-2');
 });
 
+test('ofertas de lojas avançam pela página quando a Shopee não devolve cursor',async()=>{
+ let pages=0;
+ const ui=await boot((m,p)=>{
+  if(p==='/v1/me')return [200,me()];
+  if(p.endsWith('/connections'))return [200,{items:[{provider:'shopee',status:'verified'}]}];
+  if(p.endsWith('/shopee-tools'))return [200,++pages===1?{nodes:[],pageInfo:{page:1,limit:20,hasNextPage:true,scrollId:null}}:{nodes:[],pageInfo:{page:2,limit:20,hasNextPage:false,scrollId:null}}];
+  return [404,{}];
+ });
+ await ui.click('1 · Conectar lojas');await ui.waitFor(()=>ui.text().includes('Outras ferramentas oficiais da Shopee'),'ferramentas');
+ await ui.click('Consultar Shopee');await ui.waitFor(()=>ui.btn('Próxima página'),'paginação por página');
+ await ui.click('Próxima página');await ui.waitFor(()=>ui.calls.filter(x=>x.path.endsWith('/shopee-tools')).length===2,'segunda consulta');
+ assert.equal(ui.calls.filter(x=>x.path.endsWith('/shopee-tools'))[1].body.page,2);
+});
+
 
 test('resultados antigos não aparecem em nova busca que recebe erro da Shopee', async () => {
   let searches = 0;
