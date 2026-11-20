@@ -30,10 +30,14 @@ const numberArg = (input, key, args, required = false) => {
   if (!int(input[key])) fail('INVALID_QUERY',400);
   args.push(`${key}: ${Number(input[key])}`);
 };
-function pageArgs(input, args, max = 50) {
+function pageArgs(input, args, max = 50, withPage = false) {
   const limit = input.limit == null ? 20 : Number(input.limit);
   if (!Number.isInteger(limit) || limit < 1 || limit > max) fail('INVALID_QUERY',400);
   args.push(`limit: ${limit}`);
+  if (withPage && input.page != null) {
+    if (!int(input.page, 1, 1000)) fail('INVALID_QUERY', 400);
+    args.push(`page: ${Number(input.page)}`);
+  }
   if (input.scrollId) args.push(`scrollId: ${JSON.stringify(clean(input.scrollId,1024))}`);
 }
 const REPORT_FIELDS = `clickTime purchaseTime conversionId shopeeCommissionCapped sellerCommission totalCommission netCommission mcnManagementFeeRate mcnManagementFee mcnContractId linkedMcnName buyerType utmContent device productType referrer campaignPartnerName campaignType orders { orderId shopType orderStatus items { shopId shopName completeTime promotionId modelId itemId itemName itemPrice displayItemStatus actualAmount refundAmount qty imageUrl itemTotalCommission itemSellerCommission itemSellerCommissionRate itemShopeeCommissionCapped itemShopeeCommissionRate itemNotes globalCategoryLv1Name globalCategoryLv2Name globalCategoryLv3Name fraudStatus fraudReason attributionType channelType campaignPartnerName campaignType } }`;
@@ -48,12 +52,12 @@ function operationQuery(input) {
       args.push(`shopType: [${input.shopType.join(',')}]`);
     }
     if (input.isKeySeller != null) { if(typeof input.isKeySeller!=='boolean')fail('INVALID_QUERY',400); args.push(`isKeySeller: ${input.isKeySeller}`); }
-    pageArgs(input,args); const q=`query { shopOfferV2(${args.join(',')}) { nodes { commissionRate imageUrl offerLink originalLink shopId shopName periodStartTime periodEndTime ratingStar shopType remainingBudget sellerCommCoveRatio bannerInfo { count banners { fileName imageHeight imageWidth imageSize imageUrl } } } pageInfo { page limit hasNextPage scrollId } } }`;
+    pageArgs(input,args,50,true); const q=`query { shopOfferV2(${args.join(',')}) { nodes { commissionRate imageUrl offerLink originalLink shopId shopName periodStartTime periodEndTime ratingStar shopType remainingBudget sellerCommCoveRatio bannerInfo { count banners { fileName imageHeight imageWidth imageSize imageUrl } } } pageInfo { page limit hasNextPage scrollId } } }`;
     return { q, key:'shopOfferV2' };
   }
   if (input.operation === 'shopeeOfferV2') {
     stringArg(input,'keyword',args,120); numberArg(input,'sortType',args); if(input.sortType!=null && ![1,2].includes(Number(input.sortType)))fail('INVALID_QUERY',400);
-    pageArgs(input,args); const q=`query { shopeeOfferV2(${args.join(',')}) { nodes { commissionRate imageUrl offerLink originalLink offerName offerType categoryId collectionId periodStartTime periodEndTime } pageInfo { page limit hasNextPage scrollId } } }`;
+    pageArgs(input,args,50,true); const q=`query { shopeeOfferV2(${args.join(',')}) { nodes { commissionRate imageUrl offerLink originalLink offerName offerType categoryId collectionId periodStartTime periodEndTime } pageInfo { page limit hasNextPage scrollId } } }`;
     return { q,key:'shopeeOfferV2' };
   }
   if (input.operation === 'conversionReport') {
@@ -76,7 +80,7 @@ function operationQuery(input) {
     return {q:`query { listItemFeeds${a} { feeds { datafeedId referenceId datafeedName description totalCount date feedMode } } }`,key:'listItemFeeds'};
   }
   if (input.operation === 'getItemFeedData') {
-    const feed=clean(input.datafeedId,128); if(!/^[A-Za-z0-9_-]+_(FULL|DELTA)_\d{8}$/.test(feed))fail('INVALID_QUERY',400);
+    const feed=clean(input.datafeedId,128); if(!/^[A-Za-z0-9_-]+_(FULL|DELTA)_(?:\d{8}|\d{4}-\d{2}-\d{2})$/.test(feed))fail('INVALID_QUERY',400);
     const offset=input.offset==null?0:Number(input.offset), limit=input.limit==null?500:Number(input.limit);
     if(!Number.isInteger(offset)||offset<0||!Number.isInteger(limit)||limit<1||limit>500)fail('INVALID_QUERY',400);
     const q=`query { getItemFeedData(datafeedId: ${JSON.stringify(feed)}, offset: ${offset}, limit: ${limit}) { rows { columns updateType } pageInfo { offset limit totalCount hasMore } } }`;
