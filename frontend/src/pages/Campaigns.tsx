@@ -4,6 +4,7 @@ import { api } from '../api';
 import { useResource } from '../hooks';
 import { Heading, Card, Btn, Empty, Field, Modal, Notice, Badge, inputClass, useAction } from '../ui';
 import { fmtDate, errorText } from '../messages';
+import { KeywordInput } from '../KeywordInput';
 
 type Draft = { category_id: string; min_discount: string; min_commission: string; min_rating: string; name: string; marketplace: string; niche: string; keywords: string; exclude_keywords: string; min_price: string; max_price: string; interval_minutes: string; destination_id: string; auto_approve: boolean };
 const blank: Draft = { category_id: '', min_discount: '', min_commission: '', min_rating: '', name: '', marketplace: 'shopee', niche: '', keywords: '', exclude_keywords: '', min_price: '', max_price: '', interval_minutes: '60', destination_id: '', auto_approve: false };
@@ -21,7 +22,7 @@ function Form({ ctx, editing, dests, close, saved }: { ctx: Ctx; editing: Campai
   const canActivate = destinationReady && editing?.status !== 'paused';
   const willAutoPublish = ctx.isOwner && d.auto_approve;
   const submit = () => act.run(async () => {
-    const name = d.name.trim() || 'Ofertas de ' + d.niche.trim();
+    const name = d.name.trim() || 'Ofertas de ' + (d.niche.trim() || d.keywords.trim());
     const campaign = await api<Campaign>(editing ? 'PATCH' : 'POST', ctx.base + '/campaigns' + (editing ? '/' + editing.id : ''), toBody({ ...d, name }));
     if (canActivate && campaign.status === 'draft') {
       try {
@@ -48,11 +49,12 @@ function Form({ ctx, editing, dests, close, saved }: { ctx: Ctx; editing: Campai
         </div>
         {d.marketplace === 'mercado_livre' && <Notice kind="warn">A busca requer API autorizada. Links de afiliado precisam ser gerados no painel oficial e vinculados às ofertas; produtos sem link autorizado não são publicados.</Notice>}
         <div className="mt-4">
-          <Field label="Nicho de produtos">
-            <input className={inputClass} value={d.niche} onChange={set('niche')} list="niches-suggestions" required minLength={2} maxLength={100} placeholder="Ex.: Informática" />
+          <Field label="Nicho (opcional)">
+            <input className={inputClass} value={d.niche} onChange={set('niche')} list="niches-suggestions" maxLength={100} placeholder="Ex.: Informática" />
           </Field>
           <datalist id="niches-suggestions"><option value="Informática" /><option value="Casa e cozinha" /><option value="Eletrônicos" /><option value="Beleza" /><option value="Moda" /></datalist>
-          <p className="mt-2 text-[11px] text-slate-500">Exemplos: informática, cozinha, ferramentas, beleza. Você pode digitar qualquer nicho.</p>
+          <p className="mt-2 text-[11px] text-slate-500">O nicho ajuda a organizar. Apenas as palavras-chave determinam quais produtos aparecem.</p>
+          <div className="mt-3"><Field label="Palavras-chave" hint="Obrigatório: digite uma palavra ou frase e pressione vírgula ou Enter para adicionar outra. Os resultados devem conter todas as palavras digitadas."><KeywordInput value={d.keywords} onChange={keywords=>setD(prev=>({...prev,keywords}))} placeholder="Ex.: SSD" /></Field></div>
         </div>
       </div>
 
@@ -101,7 +103,6 @@ function Form({ ctx, editing, dests, close, saved }: { ctx: Ctx; editing: Campai
         {advanced && <div id="campaign-advanced" className="mt-3 space-y-3 rounded-xl border border-line bg-[#0b111a] p-3">
           <Field label="Nome da automação" hint="Opcional: se ficar em branco, usaremos o nicho."><input className={inputClass} value={d.name} onChange={set('name')} maxLength={100} placeholder="Ofertas de informática" /></Field>
           <Field label="Marketplace"><select className={inputClass} value={d.marketplace} onChange={set('marketplace')}><option value="shopee">Shopee</option><option value="mercado_livre">Mercado Livre</option></select></Field>
-          <Field label="Palavras-chave" hint="Opcional; refine a busca por produtos específicos."><input className={inputClass} value={d.keywords} onChange={set('keywords')} maxLength={500} placeholder="Ex.: SSD, memória, notebook" /></Field>
           <Field label="Excluir (separe por vírgula)"><input className={inputClass} value={d.exclude_keywords} onChange={set('exclude_keywords')} maxLength={500} placeholder="usado, réplica" /></Field>
           <div className="grid grid-cols-2 gap-3"><Field label="Preço mín. (R$)"><input className={inputClass} inputMode="decimal" value={d.min_price} onChange={set('min_price')} /></Field><Field label="Preço máx. (R$)"><input className={inputClass} inputMode="decimal" value={d.max_price} onChange={set('max_price')} /></Field></div>
           <Field label="Categoria (ID opcional)"><input className={inputClass} value={d.category_id} onChange={set('category_id')} placeholder={d.marketplace === 'shopee' ? 'ID numérico Shopee' : 'Ex.: MLB1648'} /></Field>
@@ -112,7 +113,7 @@ function Form({ ctx, editing, dests, close, saved }: { ctx: Ctx; editing: Campai
       </div>
 
       {canActivate && <p className="text-xs leading-5 text-slate-400">Ao salvar, a automação será ativada. {willAutoPublish ? 'Ofertas elegíveis poderão ser enviadas automaticamente.' : 'As publicações vão para a fila de aprovação.'}</p>}
-      <div className="flex flex-wrap justify-end gap-2"><Btn onClick={close}>Cancelar</Btn><Btn type="submit" kind="primary" disabled={act.busy || d.niche.trim().length < 2} busy={act.busy}>{editing?.status === 'paused' ? 'Salvar alterações' : canActivate ? (editing?.status === 'active' ? 'Salvar alterações' : 'Salvar e ativar') : 'Salvar rascunho'}</Btn></div>
+      <div className="flex flex-wrap justify-end gap-2"><Btn onClick={close}>Cancelar</Btn><Btn type="submit" kind="primary" disabled={act.busy || !d.keywords.split(',').some(k=>k.trim().length>=2)} busy={act.busy}>{editing?.status === 'paused' ? 'Salvar alterações' : canActivate ? (editing?.status === 'active' ? 'Salvar alterações' : 'Salvar e ativar') : 'Salvar rascunho'}</Btn></div>
     </form>
   </Modal>;
 }
