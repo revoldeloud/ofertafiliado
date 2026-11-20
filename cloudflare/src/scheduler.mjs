@@ -40,7 +40,10 @@ export async function discoverForCampaign(env, deps, campaign) {
     ]); return status;
   };
   const pending=await db.prepare("SELECT count(*) AS n FROM publication_jobs WHERE campaign_id=? AND status IN ('pending_approval','approved','running')").bind(campaign.id).first();
-  if (pending.n>=MAX_PENDING_PER_CAMPAIGN) return finish('backlog_full');
+  // Auto-aprovadas aguardando envio têm prioridade sobre novas descobertas.
+  // Sem isso, uma oferta recém-criada pode ser enviada em todo cron enquanto
+  // as antigas ficam adiadas pelo limite do destino até vencerem.
+  if (pending.n>=MAX_PENDING_PER_CAMPAIGN || (campaign.auto_approve===1 && pending.n>0)) return finish('backlog_full');
   try {
     const keyword=campaign.keywords?.trim() || campaign.niche;
     let needsLink=false;
