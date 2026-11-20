@@ -18,7 +18,7 @@ const M: Record<string, string> = {
   RATE_LIMITED: 'Limite de requisições do provedor atingido. Tente mais tarde.', UNSUPPORTED: 'Recurso não suportado oficialmente nesta versão.',
   DESTINATION_NO_PERMISSION: 'O bot precisa ser administrador com permissão de postar.', DESTINATION_TYPE_UNSUPPORTED: 'Use um canal ou grupo (não conversas privadas).',
   DESTINATION_EXISTS: 'Este destino já está cadastrado.', DESTINATION_NOT_VERIFIED: 'Destino ainda não verificado.', DESTINATION_DISABLED: 'O destino está desativado.', DESTINATION_NOT_READY: 'A campanha precisa de um destino verificado e habilitado.',
-  CONNECTION_CHANGED: 'Token alterado. Reverifique e habilite este destino.', CONNECTION_DELETED: 'Conexão removida. Conecte o bot novamente.',
+  CONNECTION_CHANGED: 'Credenciais alteradas. Reverifique a conexão e os destinos vinculados.', CONNECTION_DELETED: 'Conexão removida. Conecte o bot novamente.',
   CONNECTION_NOT_READY: 'Verifique a conexão Shopee antes de ativar.', UNSUPPORTED_MARKETPLACE: 'Somente Shopee pode ser ativada nesta versão.',
   PUBLISHING_PAUSED: 'As publicações estão pausadas. O proprietário precisa retomar antes do teste.',
   CAMPAIGN_PAUSED: 'A campanha está pausada.', DUPLICATE: 'Esta oferta já foi enfileirada ou enviada para este destino recentemente.', LINK_NOT_VERIFIED: 'Link de afiliado não verificado pela fonte; não pode ser publicado.',

@@ -77,16 +77,18 @@ const errorCode = (e) => String(e instanceof TelegramError ? e.code : (e && e.co
 export async function verifyConnection(env, deps, identity, org, provider) {
   await requireRole(env.DB, identity, org, 'owner');
   if (!PROVIDERS.includes(provider)) fail('NOT_FOUND', 404);
+  const expected = await env.DB.prepare('SELECT encrypted_credentials FROM connections WHERE organization_id=? AND provider=?').bind(org,provider).first();
   let status = 'verified', error = null;
   try { await probe(env, deps, org, provider); } catch (e) {
     if (e && e.code === 'NOT_CONFIGURED') throw e;
     status = 'error'; error = errorCode(e);
   }
   const now = ts(deps.now());
-  await env.DB.batch([
-    env.DB.prepare(`UPDATE connections SET status=?,last_verified_at=?,last_error=? WHERE organization_id=? AND provider=? AND ${OWNER}`).bind(status, status === 'verified' ? now : null, error, org, provider, identity.userId, org),
+  const result = await env.DB.batch([
+    env.DB.prepare(`UPDATE connections SET status=?,last_verified_at=?,last_error=? WHERE organization_id=? AND provider=? AND encrypted_credentials=? AND ${OWNER}`).bind(status, status === 'verified' ? now : null, error, org, provider, expected?.encrypted_credentials ?? null, identity.userId, org),
     auditIfChanged(env.DB, org, identity.userId, `connection.${status}`, 'connection', provider),
   ]);
+  if(!result[0].meta.changes) { await requireRole(env.DB,identity,org,'owner'); fail('CONNECTION_CHANGED',409); }
   return { provider, status, last_error: error };
 }
 export async function saveConnection(env, deps, identity, org, provider, input) {

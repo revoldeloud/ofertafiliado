@@ -9,7 +9,7 @@ Esta seção e `docs/AUDIT_2026-11-19.md` são a referência atual; caixas abaix
 - [x] L/S — Evolution externa: QR, estado, grupos, autorização, texto/imagem, origem permitida, limites, pausa e não reenvio incerto.
 - [x] L/S — Modelos persistentes por organização, tokens e escape, dados ausentes omitidos e formatação dos canais.
 - [x] L/S — UI pt-BR, fontes/destinos, fotos, limites e diagnóstico; segurança preservada.
-- [x] S — 125 testes backend/segurança, 19 da interface, sintaxe, typecheck/build, dois E2E workerd/D1 e audit npm de produção. Provedores simulados.
+- [x] S — 126 testes backend/segurança, 19 da interface, sintaxe, typecheck/build, dois E2E workerd/D1 e audit npm de produção. Provedores simulados.
 - [x] P — Migração 0004 aplicada; API/frontend publicados com 100% do tráfego, bindings preservados e API sem workers.dev público. Versões e hashes em `docs/evidence/release-2026-11-19.json`; isso não comprova as novas integrações reais.
 - [ ] P — Homologar WhatsApp: faltam servidor Evolution persistente, API key, instância pareada e grupo autorizado. Nenhum serviço pago contratado.
 - [ ] P — Homologar Mercado Livre: conexão não cadastrada no D1 inspecionado; requer token/permissões. Geração automática de links de afiliado sem contrato autorizado comprovado.

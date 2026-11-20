@@ -142,3 +142,11 @@ test('Entrega incerta bloqueia nova criação duplicada e consome intervalo ante
  const other=await queueJob(c.env,c.deps,{org:'a',campaignId:s.campaign.id,destinationId:s.destination.id,offerId:s.offers[1].id,approved:true});
  assert.equal(await dispatchJob(c.env,c.deps,other.id),'deferred');assert.equal(c.world.telegram.sent.length,0);
 });
+
+test('Reverificação não marca nova credencial como verificada a partir de resposta antiga',async()=>{
+ const c=makeCtx();await saveConnection(c.env,c.deps,c.alice,'a','telegram',{bot_token:c.world.telegram.token});
+ const original=c.deps.fetch;c.deps.fetch=async(...args)=>{c.db.raw.exec("UPDATE connections SET encrypted_credentials='replacement-ciphertext',status='configured' WHERE organization_id='a' AND provider='telegram'");return original(...args);};
+ const {verifyConnection}=await import('../src/connections.mjs');
+ await reject(verifyConnection(c.env,c.deps,c.alice,'a','telegram'),'CONNECTION_CHANGED');
+ assert.equal(c.db.raw.prepare("SELECT status FROM connections WHERE provider='telegram'").get().status,'configured');
+});
