@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { searchShopee, normalizeNode } from '../src/adapters/shopee.mjs';
+import { searchShopee, normalizeNode, generateShopeeShortLink } from '../src/adapters/shopee.mjs';
 import { classify, canPost, verifyDestination } from '../src/adapters/telegram.mjs';
 import { makeWorld, makeFetch, node, TOKEN, SHOPEE, reject } from './helpers.mjs';
 
@@ -14,6 +14,20 @@ test('Shopee: assinatura SHA256(appId+timestamp+corpo+segredo) e cabeçalho conf
   assert.ok(m); assert.equal(m[1], SHOPEE.appId);
   assert.equal(m[3], await sha(`${m[1]}${m[2]}${c.body}${SHOPEE.secret}`));
   assert.ok(!c.body.includes(SHOPEE.secret));
+});
+test('Shopee: gera link curto oficial, assina a mutação e rejeita URL ou resposta fora da allowlist', async () => {
+  const { world, env, deps } = mk();
+  const url = await generateShopeeShortLink({ env, deps, appId: SHOPEE.appId, secret: SHOPEE.secret,
+    originUrl: 'https://shopee.com.br/product/1/22', subIds: ['whatsapp', 'ofertas'] });
+  assert.equal(url, world.shopee.shortLink);
+  const request = world.shopee.calls[0], query = JSON.parse(request.body).query;
+  assert.match(query, /generateShortLink/);
+  assert.ok(query.includes(`originUrl: ${JSON.stringify('https://shopee.com.br/product/1/22')}`));
+  assert.match(query, /subIds: \["whatsapp", "ofertas"\]/);
+  assert.equal(request.headers.authorization.startsWith('SHA256 Credential='), true);
+  await reject(generateShopeeShortLink({ env, deps, appId: SHOPEE.appId, secret: SHOPEE.secret, originUrl: 'https://evil.example/a' }), 'INVALID_QUERY');
+  world.shopee.shortLink = 'https://evil.example/track';
+  await reject(generateShopeeShortLink({ env, deps, appId: SHOPEE.appId, secret: SHOPEE.secret, originUrl: 'https://shopee.com.br/p/1' }), 'PROVIDER_FAILURE');
 });
 test('Shopee: normaliza sem inventar dados; descarta links fora da allowlist e itens sem preço', async () => {
   const { world, env, deps } = mk();
