@@ -6,7 +6,8 @@
 - [x] “De” riscado somente com preço anterior maior observado anteriormente; não deduzir preço a partir do desconto.
 - [x] Fixar a digitação de palavras-chave abaixo das etiquetas, sem deslocamento lateral nem espaço inicial.
 - [x] Build, 21 testes de interface e 128 testes de backend passaram localmente. Mensagens enfileiradas anteriormente preservam texto congelado.
-- [ ] Publicar API/frontend e conferir a próxima mensagem real em produção.
+- [x] API `d37b2b3b-a525-4973-96b1-4b08bd4868fc` e frontend `357b24f9-260d-4019-af18-97e70aa638ae` publicados com 100% do tráfego; bindings e cron `*/5 * * * *` preservados. Interface autenticada conferida: texto digitado permanece alinhado abaixo das etiquetas e o modelo salvo ainda inclui `De: {preco_anterior}`.
+- [ ] Observar uma nova mensagem real após o deploy para comprovar o rodapé removido no provedor. Mensagens anteriores ou já enfileiradas preservam o texto antigo.
 
 
 ## Palavras-chave obrigatórias e nicho opcional — 20/11/2026
