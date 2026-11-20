@@ -32,6 +32,29 @@ async function boot(handler) {
 const me = (role = 'owner') => ({ user: { id: 'u1', email: 'dono@example.test' }, memberships: [{ organization_id: 'o1', organization_name: 'Minha Org', role, publishing_enabled: 1 }] });
 const overview = { organization: { id: 'o1', name: 'Minha Org', publishing_enabled: 1 }, role: 'owner', campaigns: { draft: 1, active: 0, paused: 0 }, offers: 3, destinations: { total: 1, enabled: 1 }, jobs: { pending_approval: 2, sent: 5 }, sent_last_7d: 5, connections: [{ provider: 'shopee', status: 'verified' }] };
 
+test('WhatsApp aceita instância desconectada para permitir vinculação por QR', async () => {
+  let saved = false;
+  const ui = await boot((m, p) => {
+    if (p === '/v1/me') return [200, me()];
+    if (p.endsWith('/connections') && m === 'GET') return [200, { items: saved ? [{provider:'evolution',status:'error',last_error:'EVOLUTION_DISCONNECTED'}] : [] }];
+    if (p.endsWith('/connections/evolution') && m === 'PUT') { saved = true; return [200, {status:'error',last_error:'EVOLUTION_DISCONNECTED'}]; }
+    if (p.endsWith('/whatsapp/qr')) return [200, {state:'connecting',qr:'data:image/png;base64,aGVsbG8='}];
+    return [404, {}];
+  });
+  await ui.click('2 · Conectar grupos');
+  ui.type(await ui.waitFor(() => ui.byLabel('URL HTTPS da Evolution'), 'formulário WhatsApp'), 'https://evolution.example.test');
+  ui.type(ui.byLabel('Chave da Evolution'), 'test-evolution-key');
+  ui.type(ui.byLabel('Nome da instância existente'), 'ofertafiliado');
+  ui.byLabel('Entendo os riscos').click();
+  await sleep(25);
+  assert.equal(ui.q('form:has(input[type="url"])').checkValidity(), true, JSON.stringify([...ui.q('form:has(input[type="url"])').elements].map(e=>[e.name,e.value,e.validity?.valid])));
+  ui.q('form:has(input[type="url"]) button[type="submit"]').click();
+  await ui.waitFor(() => ui.text().includes('Instância salva.'), 'orientação de QR');
+  await ui.click('Conectar / atualizar QR Code');
+  await ui.waitFor(() => ui.q('img[alt="QR Code para conectar WhatsApp"]'), 'QR visível');
+  assert.equal(ui.calls.filter(c=>c.path.endsWith('/whatsapp/qr')).length,1);
+});
+
 test('Shopee remove espaços externos e não confirma reverificação que falhou', async () => {
   let saved = false;
   const ui = await boot((m, p) => {
@@ -41,7 +64,7 @@ test('Shopee remove espaços externos e não confirma reverificação que falhou
     if (p.endsWith('/connections/shopee/verify')) return [200, { status: 'error', last_error: 'SHOPEE_SYSTEM_ERROR' }];
     return [404, {}];
   });
-  await ui.click('Marketplaces');
+  await ui.click('1 · Conectar lojas');
   const app = await ui.waitFor(() => ui.byLabel('App ID'), 'formulário Shopee');
   ui.type(app, ' app12345 '); ui.type(ui.byLabel('Secret'), ' test-secret ');
   await ui.click('Salvar e verificar');
@@ -60,7 +83,7 @@ test('Shopee exibe erro HTTP 400 sem confirmação de sucesso', async () => {
     if (p.endsWith('/connections/shopee')) return [400, { code: 'INVALID_CREDENTIALS' }];
     return [404, {}];
   });
-  await ui.click('Marketplaces');
+  await ui.click('1 · Conectar lojas');
   ui.type(await ui.waitFor(() => ui.byLabel('App ID'), 'App ID'), 'app12345');
   ui.type(ui.byLabel('Secret'), 'test-secret');
   await ui.click('Salvar e verificar');
@@ -75,10 +98,10 @@ test('catálogo é explícito, não envia filtros e permite próxima página', a
     if (p.endsWith('/offers/search')) return [200, { items: [], hasNextPage: b.page === 1 }];
     return [404, {}];
   });
-  await ui.click('Ofertas');
-  const mode = await ui.waitFor(() => ui.byLabel('Modo de consulta'), 'modo');
+  await ui.click('Buscar ofertas');
+  const mode = await ui.waitFor(() => ui.byLabel('Tipo de busca'), 'modo');
   ui.type(mode, 'catalog');
-  await ui.waitFor(() => ui.byLabel('Nicho').disabled, 'filtros desabilitados');
+  await ui.waitFor(() => ui.byLabel('Nicho (opcional)').disabled, 'filtros desabilitados');
   await ui.click('Buscar ofertas');
   await ui.waitFor(() => ui.btn('Próxima') && !ui.btn('Próxima').disabled, 'paginação');
   await ui.click('Próxima');
@@ -113,7 +136,7 @@ test('credencial recusada não exibe confirmação de conexão verificada', asyn
     if (p.endsWith('/connections/telegram')) return [200, { status: 'error', last_error: 'PROVIDER_UNAUTHORIZED' }];
     return [404, {}];
   });
-  await ui.click('Canais');
+  await ui.click('2 · Conectar grupos');
   const input = await ui.waitFor(() => ui.byLabel('Token do bot'), 'campo');
   ui.type(input, '999999999:' + 'Z'.repeat(35));
   await ui.click('Salvar e verificar');
@@ -125,7 +148,7 @@ test('credencial recusada não exibe confirmação de conexão verificada', asyn
 test('carrega a visão geral com dados reais da API e envia o cabeçalho anti-CSRF', async () => {
   const ui = await boot((m, p) => (p === '/v1/me' ? [200, me()] : p.endsWith('/overview') ? [200, overview] : [404, {}]));
   await ui.waitFor(() => ui.text().includes('Sua operação, em um só lugar') && ui.text().includes('Minha Org'), 'overview');
-  assert.ok(ui.text().includes('Enviadas (7 dias)') && ui.text().includes('Conectar a Shopee'));
+  assert.ok(ui.text().includes('Enviadas (7 dias)') && ui.text().includes('Conectar uma loja'));
   assert.ok(ui.calls.every((c) => c.headers['x-requested-with'] === 'ofertafiliado'));
   assert.ok(ui.text().includes('dono@example.test') && ui.text().includes('Proprietário'));
 });
@@ -144,7 +167,7 @@ test('criar campanha: valida via API, envia corpo tipado e atualiza a lista; ati
     if (p.endsWith('/c1/activate')) { items[0].status = 'active'; return [200, items[0]]; }
     return [404, {}];
   });
-  await ui.click('Automações');
+  await ui.click('3 · Criar automação');
   await ui.waitFor(() => ui.text().includes('Nenhuma automação ainda'), 'vazio');
   await ui.click('＋ Nova automação');
   const dlg = await ui.waitFor(() => ui.q('[role=dialog]'), 'modal');
@@ -164,16 +187,16 @@ test('criar campanha: valida via API, envia corpo tipado e atualiza a lista; ati
 });
 test('erro da API é exibido em português, sem vazar códigos crus', async () => {
   const ui = await boot((m, p) => (p === '/v1/me' ? [200, me()] : p.endsWith('/campaigns') && m === 'GET' ? [200, { items: [] }] : p.endsWith('/destinations') ? [200, { items: [] }] : p.endsWith('/campaigns') ? [400, { code: 'INVALID_CAMPAIGN' }] : [404, {}]));
-  await ui.click('Automações'); await ui.click('＋ Nova automação');
+  await ui.click('3 · Criar automação'); await ui.click('＋ Nova automação');
   ui.type(await ui.waitFor(() => ui.byLabel('Nicho de produtos'), 'form'), 'cc');
   await ui.click('Salvar rascunho');
   await ui.waitFor(() => ui.text().includes('Dados da campanha inválidos'), 'erro traduzido');
 });
 test('leitor (viewer) não vê ações de escrita nem credenciais', async () => {
   const ui = await boot((m, p) => (p === '/v1/me' ? [200, me('viewer')] : p.endsWith('/campaigns') ? [200, { items: [{ id: 'c1', name: 'Camp', marketplace: 'shopee', niche: 'n', keywords: '', status: 'draft', interval_minutes: 60, destination_id: null, auto_approve: 0, last_run_at: null, exclude_keywords: '' }] }] : p.endsWith('/destinations') ? [200, { items: [] }] : p.endsWith('/connections') ? [200, { items: [] }] : [404, {}]));
-  await ui.click('Automações'); await ui.waitFor(() => ui.text().includes('Camp'), 'lista');
+  await ui.click('3 · Criar automação'); await ui.waitFor(() => ui.text().includes('Camp'), 'lista');
   for (const l of ['＋ Nova automação', 'Ativar', 'Pausar', 'Editar']) assert.equal(ui.btn(l), undefined, l);
-  await ui.click('Marketplaces'); await ui.waitFor(() => ui.text().includes('Somente o proprietário gerencia credenciais'), 'viewer sem credenciais');
+  await ui.click('1 · Conectar lojas'); await ui.waitFor(() => ui.text().includes('Somente o proprietário gerencia credenciais'), 'viewer sem credenciais');
   assert.equal(ui.q('input[type=password]'), null);
 });
 test('fila: aprovar e enviar agora; reprocessar entrega incerta exige confirmação e envia o flag', async () => {
@@ -187,7 +210,7 @@ test('fila: aprovar e enviar agora; reprocessar entrega incerta exige confirmaç
     return [404, {}];
   });
   ui.w.confirm = () => { confirmed++; return true; };
-  await ui.click('Publicações'); await ui.waitFor(() => ui.text().includes('R$ 29,90'), 'texto aprovado visível');
+  await ui.click('Envios e aprovações'); await ui.waitFor(() => ui.text().includes('R$ 29,90'), 'texto aprovado visível');
   assert.ok(ui.text().includes('Entrega incerta'));
   await ui.click('Aprovar e enviar agora');
   assert.deepEqual(ui.calls.find((c) => c.path.endsWith('/j1/approve')).body, { send_now: true });
@@ -204,7 +227,7 @@ test('credenciais: campos sensíveis são password, limpos após salvar, e o tok
     if (p.endsWith('/connections/telegram') && m === 'PUT') { saved = true; return [200, { provider: 'telegram', status: 'verified' }]; }
     return [404, {}];
   });
-  await ui.click('Canais');
+  await ui.click('2 · Conectar grupos');
   const input = await ui.waitFor(() => ui.byLabel('Token do bot'), 'campo'); assert.equal(input.type, 'password');
   ui.type(input, TOKEN); await ui.click('Salvar e verificar');
   await ui.waitFor(() => ui.text().includes('Token salvo e verificado'), 'ok');
@@ -217,7 +240,7 @@ test('menu móvel abre e fecha; navegação marca a página atual', async () => 
   assert.ok(ui.q('aside').className.includes('-translate-x-full'));
   await ui.click('Abrir menu'); assert.ok(!ui.q('aside').className.includes('-translate-x-full') || ui.q('aside').className.includes('translate-x-0'));
   await ui.click('Fechar menu'); assert.ok(ui.q('aside').className.includes('-translate-x-full'));
-  assert.equal(ui.q('[aria-current=page]').textContent.includes('Visão geral'), true);
+  assert.equal(ui.q('[aria-current=page]').textContent.includes('Início'), true);
 });
 
 test('automação simples: salva uma vez com nome gerado, mantém campos técnicos recolhidos e nunca ativa sem destino', async () => {
@@ -228,7 +251,7 @@ test('automação simples: salva uma vez com nome gerado, mantém campos técnic
     if (p.endsWith('/campaigns') && m === 'POST') return [201, { ...b, id: 'auto1', status: 'draft' }];
     return [404, {}];
   });
-  await ui.click('Automações');
+  await ui.click('3 · Criar automação');
   await ui.click('＋ Nova automação');
   const dlg = await ui.waitFor(() => ui.q('[role=dialog]'), 'formulário simplificado');
   assert.equal(ui.byLabel('Palavras-chave'), undefined, 'filtros avançados iniciam fechados');
@@ -257,7 +280,7 @@ test('resultados antigos não aparecem em nova busca que recebe erro da Shopee',
       : [502, { code: 'SHOPEE_SYSTEM_ERROR' }];
     return [404, {}];
   });
-  await ui.click('Ofertas');
+  await ui.click('Buscar ofertas');
   ui.type(await ui.waitFor(() => ui.byLabel('Palavras-chave'), 'campo de busca'), 'SSD');
   await ui.click('Buscar ofertas');
   await ui.waitFor(() => ui.text().includes('SSD SATA 1TB'), 'primeiro resultado');
@@ -278,7 +301,7 @@ test('erro na próxima página mantém resultados da última página válida', a
       : [502, { code: 'SHOPEE_SYSTEM_ERROR' }];
     return [404, {}];
   });
-  await ui.click('Ofertas');
+  await ui.click('Buscar ofertas');
   ui.type(await ui.waitFor(() => ui.byLabel('Palavras-chave'), 'busca'), 'SSD');
   await ui.click('Buscar ofertas');
   await ui.waitFor(() => ui.text().includes('SSD SATA 1TB'), 'produto');
@@ -295,17 +318,17 @@ test('editor de modelos persiste texto e não apresenta sucesso quando API falha
   if(p.endsWith('/message-template'))return m==='GET' ? [200,{body:'📦 {nome}\nPor {preco_atual}\n{link}',tokens:[],custom:false}] : [200,{body:b.body}];
   return [404,{}];
  });
- await ui.click('Modelos de mensagem');const el=await ui.waitFor(()=>ui.byLabel('Mensagem padrão'),'editor');
+ await ui.click('Modelo da mensagem');const el=await ui.waitFor(()=>ui.byLabel('Mensagem padrão'),'editor');
  await ui.waitFor(()=>el.value.includes('{nome}'),'modelo carregado');ui.type(el,'Oferta de hoje: {nome}\n{preco_atual}\n{link}');await ui.click('Salvar modelo');
  await ui.waitFor(()=>ui.text().includes('Modelo salvo.'),'salvo');assert.ok(ui.calls.some(c=>c.method==='PUT' && c.body.body.includes('Oferta de hoje')));
 });
 test('Mercado Livre usa marketplace selecionado e informa limitação de afiliados',async()=>{
  const ui=await boot((m,p)=>{if(p==='/v1/me')return [200,me()];if(p.endsWith('/offers/search'))return [200,{items:[],hasNextPage:false}];return [404,{}];});
- await ui.click('Ofertas');const select=await ui.waitFor(()=>ui.byLabel('Marketplace'),'marketplace');ui.type(select,'mercado_livre');ui.type(ui.byLabel('Palavras-chave'),'SSD');await ui.click('Buscar ofertas');
+ await ui.click('Buscar ofertas');const select=await ui.waitFor(()=>ui.byLabel('Loja'),'marketplace');ui.type(select,'mercado_livre');ui.type(ui.byLabel('Palavras-chave'),'SSD');await ui.click('Buscar ofertas');
  await ui.waitFor(()=>ui.calls.some(c=>c.path.endsWith('/offers/search')),'consulta');assert.equal(ui.calls.find(c=>c.path.endsWith('/offers/search')).body.marketplace,'mercado_livre');assert.ok(ui.text().includes('A geração automática de links não está disponível'));
 });
 test('WhatsApp QR e listagem usam API real da aplicação, sem simular conexão na interface',async()=>{
  const ui=await boot((m,p)=>{if(p==='/v1/me')return [200,me()];if(p.endsWith('/connections'))return [200,{items:[{provider:'evolution',status:'error',last_error:'EVOLUTION_DISCONNECTED'}]}];if(p.endsWith('/destinations'))return [200,{items:[]}];if(p.endsWith('/whatsapp/qr'))return [200,{state:'connecting',qr:'data:image/png;base64,aGVsbG8='}];if(p.endsWith('/whatsapp/groups'))return [200,[{id:'120363123456@g.us',title:'Grupo autorizado'}]];return [404,{}];});
- await ui.click('Canais');await ui.click('Conectar / atualizar QR Code');await ui.waitFor(()=>ui.q('img[alt="QR Code para conectar WhatsApp"]'),'QR');await ui.click('Listar meus grupos');await ui.waitFor(()=>ui.text().includes('Grupo autorizado'),'grupos');
+ await ui.click('2 · Conectar grupos');await ui.click('Conectar / atualizar QR Code');await ui.waitFor(()=>ui.q('img[alt="QR Code para conectar WhatsApp"]'),'QR');await ui.click('Listar meus grupos');await ui.waitFor(()=>ui.text().includes('Grupo autorizado'),'grupos');
  assert.ok(ui.text().includes('não oficial'));assert.ok(ui.calls.some(c=>c.method==='POST' && c.path.endsWith('/whatsapp/qr')));
 });
