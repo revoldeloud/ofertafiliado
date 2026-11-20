@@ -1,5 +1,12 @@
 # Revisão vigente — 20/11/2026 (Brasília)
 
+## Clareza do painel — 20/11/2026
+
+- [x] Ordenar o menu por preparação (loja, grupo, automação), acompanhamento e ajustes; identificar IA como planejamento.
+- [x] Mostrar próxima etapa com atalho, explicar contagem de ofertas versus envios e facilitar a leitura da fila no celular.
+- [x] Adicionar atalhos móveis para início, ofertas, automações e envios; organizar o formulário de busca por loja, tipo e termos.
+- [x] Compilação TypeScript e 20 verificações da interface passaram localmente. Publicação remota e validação visual do site ainda precisam de evidência separada.
+
 Esta seção e `docs/AUDIT_2026-11-19.md` são a referência atual; caixas abaixo preservam histórico. L = implementado, S = testes simulados/E2E local, P = produção comprovada.
 
 - [x] Auditar código ativo, docs, schema e produção por leitura, preservando autenticação, RBAC e D1.
