@@ -3,6 +3,7 @@ import { dispatchJob } from './dispatch.mjs';
 import { runShopeeSearch, runMlSearch, filterOffers, rankOffers } from './offers.mjs';
 import { queueJob, isDuplicate } from './publications.mjs';
 import { DomainError } from './errors.mjs';
+import { isOfferStrictlyRelevant } from './relevance.mjs';
 
 const STUCK_AFTER = 10 * MINUTE, MAX_PENDING_PER_CAMPAIGN = 10;
 
@@ -45,7 +46,8 @@ export async function discoverForCampaign(env, deps, campaign) {
   // as antigas ficam adiadas pelo limite do destino até vencerem.
   if (pending.n>=MAX_PENDING_PER_CAMPAIGN || (campaign.auto_approve===1 && pending.n>0)) return finish('backlog_full');
   try {
-    const keyword=campaign.keywords?.trim() || campaign.niche;
+    const keyword=[...new Set((campaign.keywords||'').split(',').map(x=>x.trim()).filter(Boolean))].join(' ');
+    if (!keyword || keyword.length > 150) return finish('failed','INVALID_KEYWORDS');
     let needsLink=false;
     for(let attempt=0;attempt<2;attempt++) {
       const query={keyword,relevanceQuery:keyword,page,limit:30,categoryId:campaign.category_id || null,sortType:1};
@@ -56,7 +58,7 @@ export async function discoverForCampaign(env, deps, campaign) {
         await db.prepare("INSERT INTO audit_events(id,organization_id,actor_id,action,resource_type,resource_id) VALUES(?,?,NULL,'campaign.search_retry_without_sort','campaign',?)").bind(crypto.randomUUID(),campaign.organization_id,campaign.id).run();
         found=await runShopeeSearch(env,deps,campaign.organization_id,{...query,sortType:null});
       }
-      const fresh=rankOffers(filterOffers(found.items,campaign));
+      const fresh=rankOffers(filterOffers(found.items.filter(o=>isOfferStrictlyRelevant(o.title,keyword)),campaign));
       for(const offer of fresh) {
         if(!['source_provided','user_authorized'].includes(offer.affiliate_link_status)){needsLink=true;continue;}
         if(await isDuplicate(db,campaign.organization_id,campaign.destination_id,offer.id,now))continue;
