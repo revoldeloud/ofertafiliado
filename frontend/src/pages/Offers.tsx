@@ -55,14 +55,15 @@ export default function Offers({ ctx }: { ctx: Ctx }) {
   return <>
     <Heading eyebrow="OPERAÇÃO / OFERTAS" title="Descoberta de ofertas" text="Resultados das APIs dos marketplaces, com origem e horário da coleta. Nada é estimado ou inventado." />
     <Card className="mt-6">
-      <Field label="Marketplace"><select className={inputClass} value={marketplace} onChange={e=>{setMarketplace(e.target.value);reset();}}><option value="shopee">Shopee</option><option value="mercado_livre">Mercado Livre</option></select></Field>
-      <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); search(); }}>
-        <div className="w-48"><Field label="Modo de consulta"><select className={inputClass} value={mode} onChange={(e) => { setMode(e.target.value as 'search' | 'catalog'); reset(); }}><option value="search">Por palavras-chave</option><option value="catalog">Catálogo sem filtros</option></select></Field></div>
-        <div className="w-40"><Field label="Nicho"><input disabled={mode === 'catalog'} className={inputClass} value={form.niche} onChange={(e) => { setForm({ ...form, niche: e.target.value }); reset(); }} placeholder="ex.: cozinha" /></Field></div>
-        <div className="min-w-[200px] flex-1"><Field label="Palavras-chave"><input disabled={mode === 'catalog'} className={inputClass} value={form.keywords} onChange={(e) => { setForm({ ...form, keywords: e.target.value }); reset(); }} placeholder="ex.: panela antiaderente" /></Field></div>
+      <h2 className="text-sm font-semibold">Encontre produtos</h2><p className="mt-1 text-xs text-slate-400">Escolha a loja e digite o que procura. Esta busca não altera suas automações.</p>
+      <form className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(140px,1fr)_minmax(160px,1fr)_minmax(140px,1fr)_minmax(220px,2fr)_auto] lg:items-end" onSubmit={(e) => { e.preventDefault(); search(); }}>
+        <Field label="Loja"><select className={inputClass} value={marketplace} onChange={e=>{setMarketplace(e.target.value);reset();}}><option value="shopee">Shopee</option><option value="mercado_livre">Mercado Livre</option></select></Field>
+        <Field label="Tipo de busca"><select className={inputClass} value={mode} onChange={(e) => { setMode(e.target.value as 'search' | 'catalog'); reset(); }}><option value="search">Por palavras-chave</option><option value="catalog">Catálogo sem filtros</option></select></Field>
+        <Field label="Nicho (opcional)"><input disabled={mode === 'catalog'} className={inputClass} value={form.niche} onChange={(e) => { setForm({ ...form, niche: e.target.value }); reset(); }} placeholder="Ex.: cozinha" /></Field>
+        <Field label="Palavras-chave"><input disabled={mode === 'catalog'} className={inputClass} value={form.keywords} onChange={(e) => { setForm({ ...form, keywords: e.target.value }); reset(); }} placeholder="Ex.: panela antiaderente" /></Field>
         <Btn type="submit" kind="primary" busy={act.busy} disabled={!ctx.canWrite || (mode === 'search' && `${form.niche}${form.keywords}`.trim().length < 2)}>Buscar ofertas</Btn>
       </form>
-      {mode === 'catalog' && <p className="mt-3 text-xs text-amber-200">Catálogo geral da Shopee, sem filtro de nicho ou palavra-chave. Esta opção não altera a descoberta automática das campanhas.</p>}
+      {mode === 'catalog' && <p className="mt-3 text-xs text-amber-200">Catálogo geral de {marketplace === 'shopee' ? 'Shopee' : 'Mercado Livre'}, sem filtros. Esta opção não altera a descoberta automática das campanhas.</p>}
       {mode === 'search' && <p className="mt-3 text-[11px] text-slate-500">A busca utiliza palavras-chave específicas (se preenchidas) e mostra somente produtos com títulos relacionados. Resultados fora do tema são ocultados.</p>}
       <p className="mt-3 text-[10px] text-slate-500">Mercado Livre: busca com acesso autorizado à API; vincule links gerados no painel oficial. A geração automática de links não está disponível.</p>
     </Card>
