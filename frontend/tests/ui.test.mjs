@@ -43,8 +43,11 @@ test('WhatsApp aceita instância desconectada para permitir vinculação por QR'
   });
   await ui.click('2 · Conectar grupos');
   ui.type(await ui.waitFor(() => ui.byLabel('URL HTTPS da Evolution'), 'formulário WhatsApp'), 'https://evolution.example.test');
+  await sleep(25);
   ui.type(ui.byLabel('Chave da Evolution'), 'test-evolution-key');
+  await sleep(25);
   ui.type(ui.byLabel('Nome da instância existente'), 'ofertafiliado');
+  await sleep(25);
   ui.byLabel('Entendo os riscos').click();
   await sleep(25);
   assert.equal(ui.q('form:has(input[type="url"])').checkValidity(), true, JSON.stringify([...ui.q('form:has(input[type="url"])').elements].map(e=>[e.name,e.value,e.validity?.valid])));
