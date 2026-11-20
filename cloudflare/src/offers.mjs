@@ -4,7 +4,7 @@ import { fail } from './errors.mjs';
 import { requireRole } from './guards.mjs';
 import { auditNow } from './audit.mjs';
 import { getCredentials, markConnectionError } from './connections.mjs';
-import { searchShopee } from './adapters/shopee.mjs';
+import { searchShopee, generateShopeeShortLink } from './adapters/shopee.mjs';
 import { isOfferStrictlyRelevant, offerRelevance } from './relevance.mjs';
 
 const fold = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -53,8 +53,16 @@ export async function persistOffers(db, org, items) {
   const rows = await db.prepare(`SELECT ${COLS} FROM offers WHERE organization_id=? AND marketplace=? AND external_id IN (${ids.map(() => '?').join(',')})`).bind(org, items[0].marketplace, ...ids).all();
   const priceMax = new Map(items.map((o) => [o.external_id, o.price_max]));
   const byId = new Map(rows.results.map((r) => [r.external_id, r]));
+  const sourceById = new Map(items.map((o)=>[o.external_id,o]));
   return items.map((o) => byId.get(o.external_id)).filter(Boolean)
-    .map((r) => ({ ...r, price_max: priceMax.get(r.external_id) ?? null }));
+    .map((r) => {
+      const source=sourceById.get(r.external_id);
+      return { ...r, price_max: priceMax.get(r.external_id) ?? null,
+        sales:source.sales??null,shop_id:source.shop_id??null,shop_name:source.shop_name??null,
+        seller_commission_rate:source.seller_commission_rate??null,shopee_commission_rate:source.shopee_commission_rate??null,
+        commission_amount:source.commission_amount??null,product_category_ids:source.product_category_ids??[],shop_type:source.shop_type??[],
+        offer_period_start:source.offer_period_start??null,offer_period_end:source.offer_period_end??null,coupon_code:source.coupon_code??null };
+    });
 }
 export async function runMlSearch(env, deps, org, query) {
   let creds = await getCredentials(env,org,'mercado_livre');
@@ -83,10 +91,11 @@ export async function runMlSearch(env, deps, org, query) {
   return {...found,items:await persistOffers(env.DB,org,items)};
 }
 /** Busca real via adaptador oficial; ofertas persistidas com origem e horário da coleta. */
-export async function runShopeeSearch(env, deps, org, { keyword, limit = 20, page = 1, relevanceQuery = null, sortType = null, categoryId = null }) {
+export async function runShopeeSearch(env, deps, org, { keyword, limit = 20, page = 1, relevanceQuery = null, sortType = null, categoryId = null,
+  listType = null, matchId = null, itemId = null, shopId = null, isAMSOffer = null, isKeySeller = null }) {
   const creds = await getCredentials(env, org, 'shopee');
   try {
-    const found = await searchShopee({ env, deps, appId: creds.app_id, secret: creds.secret, keyword, page, limit, sortType, categoryId });
+    const found = await searchShopee({ env, deps, appId: creds.app_id, secret: creds.secret, keyword, page, limit, sortType, categoryId, listType, matchId, itemId, shopId, isAMSOffer, isKeySeller });
     const relevant = relevanceQuery ? found.items.filter((o) => isOfferStrictlyRelevant(o.title, relevanceQuery)) : found.items;
     return { items: await persistOffers(env.DB, org, relevant), skipped: found.skipped + found.items.length - relevant.length, hasNextPage: found.hasNextPage };
   } catch (e) {
@@ -134,7 +143,9 @@ export async function searchOffers(env, deps, identity, org, input) {
     const providerPage = Math.floor((page - 1) / 2) + 1;
     const offset = ((page - 1) % 2) * limit;
     found = await runShopeeSearch(env, deps, org, {
-      keyword, limit: providerLimit, page: providerPage, relevanceQuery: keyword, sortType: 1, categoryId,
+      keyword, limit: providerLimit, page: providerPage, relevanceQuery: keyword, sortType: i.sort_type ?? 1, categoryId,
+      listType:i.list_type ?? null,matchId:i.match_id ?? null,itemId:i.item_id ?? null,shopId:i.shop_id ?? null,
+      isAMSOffer:i.is_ams_offer ?? null,isKeySeller:i.is_key_seller ?? null,
     });
     // Mantém a relevância da ordem retornada pela API: o maior desconto não
     // deve colocar um produto sem relação à frente de produtos pertinentes.
@@ -152,5 +163,19 @@ export async function searchOffers(env, deps, identity, org, input) {
 export async function listOffers(db, identity, org) {
   await requireRole(db, identity, org);
   return (await db.prepare(`SELECT ${COLS} FROM offers WHERE organization_id=? ORDER BY fetched_at DESC,id LIMIT 100`).bind(org).all()).results;
+}
+
+/** Encurta um link de produto Shopee já persistido e autorizado pela API. */
+export async function shortenShopeeOffer(env, deps, identity, org, id) {
+  await requireRole(env.DB, identity, org, 'write');
+  const offer = await env.DB.prepare(`SELECT product_url,affiliate_url FROM offers WHERE id=? AND organization_id=? AND marketplace='shopee'`).bind(id, org).first();
+  if (!offer?.product_url) fail('NOT_FOUND', 404);
+  const creds = await getCredentials(env, org, 'shopee');
+  const url = await generateShopeeShortLink({ env, deps, appId: creds.app_id, secret: creds.secret, originUrl: offer.product_url });
+  await env.DB.batch([
+    env.DB.prepare(`UPDATE offers SET affiliate_url=?,affiliate_link_status='source_provided' WHERE id=? AND organization_id=? AND marketplace='shopee'`).bind(url, id, org),
+    auditNow(env.DB, org, identity.userId, 'offers.shopee_short_link_generated', 'offer', id),
+  ]);
+  return { affiliate_url: url, affiliate_link_status: 'source_provided' };
 }
 
