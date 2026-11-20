@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { searchOffers, filterOffers, rankOffers, listOffers } from '../src/offers.mjs';
+import { searchOffers, filterOffers, rankOffers, listOffers, shortenShopeeOffer } from '../src/offers.mjs';
 import { saveConnection } from '../src/connections.mjs';
 import { makeCtx, count, reject, node, SHOPEE } from './helpers.mjs';
 
@@ -33,6 +33,17 @@ test('busca real persiste ofertas com origem/horário e faz upsert sem duplicar'
   assert.equal(lower.previous_price_amount, 29.9);
   assert.equal(lower.previous_price_observed_at, '2026-11-13 12:00:00');
   assert.equal(count(c.db, 'offer_price_observations'), 3);
+});
+test('link curto Shopee usa URL do produto persistida, atualiza link autorizado e respeita organização/papel', async () => {
+  const c = makeCtx(); await ready(c); c.world.shopee.nodes = [node(1)];
+  const [offer] = (await searchOffers(c.env, c.deps, c.alice, 'a', { marketplace: 'shopee', keywords: 'panela' })).items;
+  const result = await shortenShopeeOffer(c.env, c.deps, c.alice, 'a', offer.id);
+  assert.equal(result.affiliate_url, c.world.shopee.shortLink);
+  assert.equal((await listOffers(c.db, c.viewer, 'a'))[0].affiliate_url, c.world.shopee.shortLink);
+  const body = JSON.parse(c.world.shopee.calls.at(-1).body).query;
+  assert.ok(body.includes(offer.product_url));
+  await reject(shortenShopeeOffer(c.env, c.deps, c.viewer, 'a', offer.id), 'FORBIDDEN');
+  await reject(shortenShopeeOffer(c.env, c.deps, c.bob, 'b', offer.id), 'NOT_FOUND');
 });
 test('ofertas ficam isoladas por organização', async () => {
   const c = makeCtx(); await ready(c); c.world.shopee.nodes = [node(1)];

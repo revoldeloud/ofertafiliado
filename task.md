@@ -88,6 +88,24 @@ Não declarar a missão integral finalizada enquanto persistirem estes bloqueios
 
 # task.md — Plano de execução rastreável
 
+## Shopee: recursos úteis da Open API — 2026-11-20
+
+- [x] Implementar a mutação oficial `generateShortLink`, assinatura SHA256, validação de origem/retorno e persistência do link curto por oferta; adicionar botão na pesquisa e usar o link salvo para compartilhar/enfileirar.
+- [x] Integrar no backend e no painel as operações oficiais `shopOfferV2`, `shopeeOfferV2`, `conversionReport`, `validatedReport`, `listItemFeeds`, `getItemFeedData` e `generateBatchShortLink`, com validação de entrada, credenciais cifradas e cursor retornado.
+- [x] Expandir `productOfferV2` para as opções documentadas de tipo de lista, loja/item/categoria, AMS/Key Seller, ordenação 1–5 e campos de venda, comissão, loja e período da oferta.
+- [x] Expor filtros avançados de `productOfferV2` na tela de ofertas e incluir botão de próxima página para cursores dos relatórios, campanhas, lojas e feeds.
+- [x] Capturar o contrato oficial no Explorer: `productOfferV2` não contém campo de cupom; feeds expõem colunas de dados em formato JSON variável. Evidência dos esquemas e decisões em `docs/evidence/shopee-api-contract-2026-11-20.md`.
+- [x] Cobrir assinatura, parâmetros, hosts permitidos, erros, controle de acesso e isolamento com testes locais simulados.
+- [x] Interface e modelo de mensagem exibem `coupon_code` quando esse dado existe no registro; nunca inferem cupom pelo nome/desconto.
+- [x] Leitura de feed reconhece apenas colunas explicitamente chamadas `couponCode`/`coupon_code`/`voucherCode`/`voucher_code` e expõe o valor retornado; a própria Shopee brasileira ainda precisa fornecer um feed real para comprovar se essas colunas existem.
+- [ ] A consulta ativa não seleciona nem persiste cupom: o contrato documentado acessível para `productOfferV2` não tem campo de cupom. Por isso nenhuma oferta atual pode comprovar cupom; manter explicitamente indisponível até confirmar campo oficial no contrato brasileiro.
+- [ ] Homologar `generateShortLink` com credencial ativa da Shopee e confirmar formato de resposta no contrato brasileiro; chamadas nesta revisão foram simuladas.
+- [ ] O contrato público acessível lista `productOfferV2` mas não documenta campo de cupom nessa operação. Sem campo oficial/valor retornado, a busca atual não captura cupons; não adicionar campo GraphQL especulativo que possa invalidar a consulta.
+- [ ] `productOfferV2` não fornece cupom e nenhuma resposta real do feed foi homologada ainda. Não mostrar ou publicar cupom até a Shopee devolver um campo/coluna de cupom identificável.
+- [x] Verificação local: 133 testes backend e 24 testes de interface passaram; build, typecheck e sintaxe passaram.
+- [x] E2E local: após contornar apenas neste ambiente a falha do Node `uv_interface_addresses`, passaram o fluxo Worker+D1 e o fluxo frontend+service binding+API+D1. O ajuste de rede não altera o Worker de produção.
+- [ ] Validar o botão em sessão autenticada, confirmar mutação/resposta em conta Shopee real e publicar/observar o resultado. Nenhum deploy ou teste de link real está comprovado nesta revisão.
+
 ## Diagnóstico de conexão Shopee — 2026-11-16
 
 - [x] Tratar respostas GraphQL da Shopee em HTTP 400, além de HTTP 200, sem exibir mensagens brutas que possam conter credenciais.

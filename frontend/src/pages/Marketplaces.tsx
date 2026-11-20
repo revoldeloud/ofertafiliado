@@ -4,6 +4,7 @@ import { api, ApiError } from '../api';
 import { useResource } from '../hooks';
 import { Heading, Card, Btn, Field, Notice, Badge, inputClass, useAction } from '../ui';
 import { errorText, fmtDate } from '../messages';
+import ShopeeApiTools from './ShopeeApiTools';
 
 export default function Marketplaces({ ctx }: { ctx: Ctx }) {
   const conns = useResource<{ items: Connection[] }>(`${ctx.base}/connections`, ctx.version);
@@ -28,6 +29,7 @@ export default function Marketplaces({ ctx }: { ctx: Ctx }) {
     {ctx.isOwner && <form className="mt-4 grid gap-3 sm:grid-cols-2" onSubmit={e=>{e.preventDefault();run(async()=>{const result=await api('PUT',`${ctx.base}/connections/mercado_livre`,ml);setMl({access_token:'',refresh_token:'',client_id:'',client_secret:''});return result;},'Conexão Mercado Livre verificada.');}}>
     {(['access_token','refresh_token','client_id','client_secret'] as const).map(k=><Field key={k} label={({access_token:'Access Token',refresh_token:'Refresh Token (para renovação)',client_id:'App ID (para renovação)',client_secret:'Client Secret (para renovação)'})[k]}><input className={inputClass} type={k==='client_id' ? 'text' : 'password'} autoComplete="off" value={ml[k]} onChange={e=>setMl({...ml,[k]:e.target.value})} required={k==='access_token'} /></Field>)}
     <div className="flex flex-wrap gap-2 sm:col-span-2"><Btn type="submit" kind="primary" busy={act.busy} disabled={!ml.access_token.trim()}>Salvar e verificar Mercado Livre</Btn>{mlConn && <><Btn busy={act.busy} onClick={()=>run(()=>api('POST',`${ctx.base}/connections/mercado_livre/verify`),'Conexão verificada.')}>Reverificar</Btn><Btn kind="danger" onClick={()=>{if(window.confirm('Remover conexão Mercado Livre?'))run(()=>api('DELETE',`${ctx.base}/connections/mercado_livre`),'Conexão removida.');}}>Remover</Btn></>}</div></form>}</Card>
+    <ShopeeApiTools ctx={ctx} />
   </>;
 }
 

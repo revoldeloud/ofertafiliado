@@ -7,6 +7,7 @@ import * as campaigns from './campaigns.mjs';
 import * as connections from './connections.mjs';
 import * as destinations from './destinations.mjs';
 import * as offers from './offers.mjs';
+import { runShopeeTool } from './shopee-tools.mjs';
 import * as pubs from './publications.mjs';
 import { dispatchJob } from './dispatch.mjs';
 import { runScheduler } from './scheduler.mjs';
@@ -53,6 +54,8 @@ route('POST', `${O}/destinations/:id/test`, (c) => destinations.testDestination(
 
 route('POST', `${O}/offers/search`, async (c) => offers.searchOffers(c.env, c.deps, c.identity, c.p.org, await readJson(c.request)));
 route('GET', `${O}/offers`, async (c) => ({ items: await offers.listOffers(c.env.DB, c.identity, c.p.org) }));
+route('POST', `${O}/offers/:id/shopee-short-link`, (c) => offers.shortenShopeeOffer(c.env, c.deps, c.identity, c.p.org, c.p.id));
+route('POST', `${O}/shopee-tools`, async (c) => runShopeeTool(c.env,c.deps,c.identity,c.p.org,await readJson(c.request)));
 
 route('GET', `${O}/publications`, async (c) => ({ items: await pubs.listJobs(c.env.DB, c.identity, c.p.org, c.url.searchParams.get('status')) }));
 route('POST', `${O}/publications`, async (c) => pubs.createJob(c.env, c.deps, c.identity, c.p.org, await readJson(c.request)), 201);
