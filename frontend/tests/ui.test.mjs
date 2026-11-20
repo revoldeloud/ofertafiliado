@@ -273,6 +273,55 @@ test('automação simples: salva uma vez com nome gerado, mantém campos técnic
   assert.equal(ui.calls.some((c) => c.path.endsWith('/activate')), false);
 });
 
+test('oferta Shopee gera e mostra o link curto retornado pela API', async () => {
+  const item = { id: 's1', marketplace: 'shopee', title: 'SSD 1TB', price_amount: 99.9, fetched_at: '2026-11-20 12:00:00',
+    product_url: 'https://shopee.com.br/product/1/22', affiliate_url: 'https://s.shopee.com.br/original', affiliate_link_status: 'source_provided' };
+  const ui = await boot((m, p) => {
+    if (p === '/v1/me') return [200, me()];
+    if (p.endsWith('/offers/search')) return [200, { items: [item], hasNextPage: false }];
+    if (p.endsWith('/shopee-short-link')) return [200, { affiliate_url: 'https://s.shopee.com.br/curto', affiliate_link_status: 'source_provided' }];
+    return [404, {}];
+  });
+  await ui.click('Buscar ofertas');
+  ui.type(await ui.waitFor(() => ui.byLabel('Palavras-chave'), 'palavra-chave'), 'SSD');
+  await ui.click('Buscar ofertas');
+  await ui.waitFor(() => ui.text().includes('SSD 1TB'), 'oferta');
+  await ui.click('Gerar link curto');
+  await ui.waitFor(() => ui.text().includes('https://s.shopee.com.br/curto'), 'link gerado exibido');
+  assert.ok(ui.calls.some((c) => c.method === 'POST' && c.path.endsWith('/offers/s1/shopee-short-link')));
+});
+
+test('ferramentas extras consultam campanhas da Shopee pela API oficial conectada',async()=>{
+  const ui=await boot((m,p,b)=>{
+    if(p==='/v1/me')return [200,me()];
+    if(p.endsWith('/connections'))return [200,{items:[{provider:'shopee',status:'verified'}]}];
+    if(p.endsWith('/shopee-tools'))return [200,{nodes:[{offerName:'Campanha oficial',offerType:1}],pageInfo:{hasNextPage:false}}];
+    return [404,{}];
+  });
+  await ui.click('1 · Conectar lojas');
+  await ui.waitFor(()=>ui.text().includes('Outras ferramentas oficiais da Shopee'),'ferramentas Shopee');
+  ui.type(ui.byLabel('Recurso'),'shopeeOfferV2');
+  ui.type(ui.byLabel('Nome da campanha (opcional)'),'Ofertas de verão');
+  await ui.click('Consultar Shopee');
+  await ui.waitFor(()=>ui.text().includes('Campanha oficial'),'resultado da API');
+  const call=ui.calls.find(x=>x.path.endsWith('/shopee-tools'));
+  assert.equal(call.body.operation,'shopeeOfferV2');assert.equal(call.body.keyword,'Ofertas de verão');
+});
+
+test('ferramentas Shopee continuam o cursor oficial ao avançar página',async()=>{
+ let pages=0;
+ const ui=await boot((m,p)=>{
+  if(p==='/v1/me')return [200,me()];
+  if(p.endsWith('/connections'))return [200,{items:[{provider:'shopee',status:'verified'}]}];
+  if(p.endsWith('/shopee-tools'))return [200,++pages===1?{nodes:[{offerName:'Página 1'}],pageInfo:{hasNextPage:true,scrollId:'cursor-2'}}:{nodes:[{offerName:'Página 2'}],pageInfo:{hasNextPage:false,scrollId:null}}];
+  return [404,{}];
+ });
+ await ui.click('1 · Conectar lojas');await ui.waitFor(()=>ui.text().includes('Outras ferramentas oficiais da Shopee'),'ferramentas');
+ ui.type(ui.byLabel('Recurso'),'shopeeOfferV2');await ui.click('Consultar Shopee');await ui.waitFor(()=>ui.text().includes('cursor-2'),'cursor inicial');
+ await ui.click('Próxima página');await ui.waitFor(()=>ui.text().includes('Página 2'),'próxima página');
+ const calls=ui.calls.filter(x=>x.path.endsWith('/shopee-tools'));assert.equal(calls[1].body.scrollId,'cursor-2');
+});
+
 
 test('resultados antigos não aparecem em nova busca que recebe erro da Shopee', async () => {
   let searches = 0;
