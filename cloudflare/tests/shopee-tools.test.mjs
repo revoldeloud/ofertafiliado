@@ -15,9 +15,9 @@ test('Shopee APIs de ofertas de lojas/campanhas usam campos oficiais e preservam
   assert.ok(q.includes('shopId: 42')&&q.includes('shopType: [1,2]')&&q.includes('isKeySeller: true'));
   assert.ok(q.includes('keyword: "Loja \\"X\\""')&&q.includes('bannerInfo')&&q.includes('sellerCommCoveRatio'));
   c.world.shopee.results.shopeeOfferV2={nodes:[],pageInfo:{page:1,limit:20,hasNextPage:false,scrollId:null}};
-  await runShopeeTool(c.env,c.deps,c.alice,'a',{operation:'shopeeOfferV2',keyword:'verão',sortType:2,scrollId:'abc'});
+  await runShopeeTool(c.env,c.deps,c.alice,'a',{operation:'shopeeOfferV2',keyword:'verão',sortType:2,page:2,scrollId:'abc'});
   q=JSON.parse(c.world.shopee.calls.at(-1).body).query;
-  assert.ok(q.includes('sortType: 2')&&q.includes('scrollId: "abc"')&&q.includes('collectionId'));
+  assert.ok(q.includes('sortType: 2')&&q.includes('page: 2')&&q.includes('scrollId: "abc"')&&q.includes('collectionId'));
 });
 
 test('Shopee relatórios aceitam filtros documentados, moedas/campos de comissão e validação obrigatória',async()=>{
@@ -37,13 +37,13 @@ test('Shopee relatórios aceitam filtros documentados, moedas/campos de comissã
 
 test('Shopee feeds lista os metadados, pagina os dados até 500 e gera 50 links curtos em lote',async()=>{
   const c=makeCtx(); await ready(c);
-  c.world.shopee.results.listItemFeeds={feeds:[{datafeedId:'1_FULL_20261120',totalCount:600,feedMode:'FULL'}]};
+  c.world.shopee.results.listItemFeeds={feeds:[{datafeedId:'1_FULL_2026-11-20',totalCount:600,feedMode:'FULL'}]};
   const feeds=await runShopeeTool(c.env,c.deps,c.alice,'a',{operation:'listItemFeeds',feedMode:'FULL'});
   assert.equal(feeds.feeds.length,1);
   let q=JSON.parse(c.world.shopee.calls.at(-1).body).query;
   assert.ok(q.includes('feedMode: FULL')&&q.includes('datafeedId'));
   c.world.shopee.results.getItemFeedData={rows:[{columns:'{"couponCode":"VOLTEI10","currentPrice":12.3}',updateType:'NEW'}],pageInfo:{offset:500,limit:500,totalCount:600,hasMore:true}};
-  const page=await runShopeeTool(c.env,c.deps,c.alice,'a',{operation:'getItemFeedData',datafeedId:'1_FULL_20261120',offset:500});
+  const page=await runShopeeTool(c.env,c.deps,c.alice,'a',{operation:'getItemFeedData',datafeedId:'1_FULL_2026-11-20',offset:500});
   assert.equal(page.pageInfo.hasMore,true);
   assert.equal(page.rows[0].coupon_code,'VOLTEI10','só converte em cupom um campo real e identificado no feed');
   q=JSON.parse(c.world.shopee.calls.at(-1).body).query;
