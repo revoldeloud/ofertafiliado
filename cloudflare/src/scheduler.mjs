@@ -66,7 +66,15 @@ export async function discoverForCampaign(env, deps, campaign) {
       if(!found.hasNextPage)break;
     }
     return finish(needsLink ? 'awaiting_affiliate_link' : 'no_candidates');
-  } catch(e){return finish('failed',e instanceof DomainError ? e.code : 'INTERNAL_ERROR');}
+  } catch(e){
+    // A persistent provider error on a deep page must not pin the campaign there forever.
+    // Retry the same keyword from page one on the next scheduled run and keep the failure visible.
+    if (campaign.marketplace==='shopee' && e.code==='SHOPEE_SYSTEM_ERROR' && page>1) {
+      page=1;
+      await db.prepare("INSERT INTO audit_events(id,organization_id,actor_id,action,resource_type,resource_id) VALUES(?,?,NULL,'campaign.search_cursor_reset_after_provider_error','campaign',?)").bind(crypto.randomUUID(),campaign.organization_id,campaign.id).run();
+    }
+    return finish('failed',e instanceof DomainError ? e.code : 'INTERNAL_ERROR');
+  }
 }
 export async function runDiscovery(env, deps, limit = 5) {
   const due = await env.DB.prepare(`SELECT c.* FROM campaigns c
