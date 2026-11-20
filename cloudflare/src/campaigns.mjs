@@ -8,14 +8,15 @@ const text = (value, max) => typeof value === 'string' && value.trim().length >=
 const price = (v) => (v === undefined || v === null || v === '' ? null : (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v < 1e7 ? v : undefined));
 function validate(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) fail('INVALID_CAMPAIGN', 400);
-  const name = text(input.name, 100), niche = text(input.niche, 100);
-  const keywords = typeof input.keywords === 'string' && input.keywords.length <= 500 ? input.keywords.trim() : null;
+  const keywords = typeof input.keywords === 'string' && input.keywords.length <= 150 ? input.keywords.trim() : null;
+  const niche = typeof input.niche === 'string' && input.niche.length <= 100 ? input.niche.trim() : null;
+  const name = text(input.name, 100);
   const exclude = input.exclude_keywords === undefined ? '' : (typeof input.exclude_keywords === 'string' && input.exclude_keywords.length <= 500 ? input.exclude_keywords.trim() : null);
   const interval = input.interval_minutes === undefined ? 60 : input.interval_minutes;
   const min = price(input.min_price), max = price(input.max_price);
   const dest = input.destination_id === undefined || input.destination_id === null ? null : (typeof input.destination_id === 'string' && input.destination_id.length > 0 && input.destination_id.length <= 64 ? input.destination_id : undefined);
   const auto = input.auto_approve === undefined ? false : input.auto_approve;
-  if (!name || !niche || keywords === null || exclude === null || !['shopee', 'mercado_livre'].includes(input.marketplace)) fail('INVALID_CAMPAIGN', 400);
+  if (!name || niche === null || niche.length > 100 || !keywords || keywords.split(',').every(x=>!x.trim()) || exclude === null || !['shopee', 'mercado_livre'].includes(input.marketplace)) fail('INVALID_CAMPAIGN', 400);
   if (!Number.isInteger(interval) || interval < 15 || interval > 1440) fail('INVALID_CAMPAIGN', 400);
   if (min === undefined || max === undefined || dest === undefined || typeof auto !== 'boolean') fail('INVALID_CAMPAIGN', 400);
   if (min !== null && max !== null && min > max) fail('INVALID_CAMPAIGN', 400);
