@@ -15,7 +15,7 @@ Esta seção e `docs/AUDIT_2026-11-19.md` são a referência atual; caixas abaix
 - [ ] P — Homologar WhatsApp: faltam servidor Evolution persistente, API key, instância pareada e grupo autorizado. Nenhum serviço pago contratado.
 - [ ] P — Homologar Mercado Livre: conexão não cadastrada no D1 inspecionado; requer token/permissões. Geração automática de links de afiliado sem contrato autorizado comprovado.
 - [x] P — Login Cloudflare Access e QA visual desktop: dashboard, Shopee, paginação 1→2, modelos, canais e marketplaces conferidos em 20/11; busca manual SSD devolveu produtos e links da fonte.
-- [x] P — Em 20/11, 31 jobs Telegram aceitos com IDs do provedor. Erro 10000 persistente da Shopee observado na página 30; correção de reinício do cursor publicada sem esconder a falha. Aguardar ciclo real seguinte para observar recuperação.
+- [x] P — Em 20/11, 31 jobs Telegram aceitos com IDs do provedor. Erro 10000 persistente da Shopee observado na página 30; correção de reinício do cursor publicada sem esconder a falha. Às 09:25 (Brasília), o ciclo seguinte voltou a consultar a página 30, enfileirou oferta e limpou o erro. A rota de reinício após outra falha persistente foi testada localmente; não ocorreu nesse ciclo real.
 - [ ] P — QA visual em celular real permanece pendente.
 - [ ] P — Restauração de backup, carga, LGPD/exportação/exclusão, IA/RAG e piloto de entrega/leitura fora desta revisão.
 
