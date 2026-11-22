@@ -115,3 +115,9 @@ O texto aprovado é gravado no job (`message_text`) a partir do registro verific
 A API oficial respondeu intermitentemente com GraphQL `10000` em buscas por palavra-chave, inclusive durante homologação real anterior. Repetir a mesma consulta uma vez, após 250 ms, com nova assinatura. Se o erro persistir, devolver `SHOPEE_SYSTEM_ERROR` (502) sem substituir a consulta por catálogo. Não repetir 429, 401/403, falhas de rede ou outros erros. O limite evita uma sequência de requisições ao provedor e preserva a origem dos resultados.
 
 
+
+## ADR — 2026-11-22 — Runtime Web Workers sem compatibilidade Node
+
+**Problema:** o E2E workerd falhou antes de iniciar a sessão Baileys porque `nodejs_compat` expunha `process.getBuiltinModule`; o loader opcional do pacote então chamava `createRequire(import.meta.url)` com URL indefinida no bundle Worker. O entrypoint `@oxidezap/baileyrs/host` suporta os recursos nativos do Worker sem os módulos Node.
+
+**Decisão:** remover `nodejs_compat` do Worker e usar o fallback portátil do pacote, preservando apenas APIs Web/Cloudflare. A compilação Wrangler continua passando. O workflow de release executa deploy de produção após a verificação obrigatória em push para `main`, além do acionamento manual.
