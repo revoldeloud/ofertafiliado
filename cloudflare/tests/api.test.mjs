@@ -109,3 +109,24 @@ test('envio WhatsApp via API recusa JID sem destino autorizado ativo', async () 
   const r=await call('POST','/v1/orgs/a/whatsapp/send',{jid:'12345@g.us',text:'não autorizado'});
   assert.equal(r.status,403); assert.equal(r.body.code,'DESTINATION_NOT_AUTHORIZED');
 });
+
+test('pareamento por telefone exige dono e consentimento; envia número só ao Durable Object', async () => {
+  const c = makeCtx(); const calls = [];
+  c.env.WHATSAPP_SESSIONS = {
+    idFromName: (name) => name,
+    get: (id) => ({ fetch: async (url, init) => {
+      calls.push({ id, url, body: init.body && JSON.parse(init.body) });
+      return Response.json({ state: 'waiting_for_pairing_code', pairing_code: '1234-5678' });
+    } }),
+  };
+  const alice = api(c), oscar = api(c, 'oscar@example.test');
+  assert.equal((await oscar('POST', '/v1/orgs/a/whatsapp/pair', { phone_number: '+5511999999999', unofficial_risk_accepted: true })).status, 403);
+  assert.equal((await alice('POST', '/v1/orgs/a/whatsapp/pair', { phone_number: '+5511999999999', unofficial_risk_accepted: false })).body.code, 'WHATSAPP_RISK_ACK_REQUIRED');
+  assert.equal((await alice('POST', '/v1/orgs/a/whatsapp/pair', { phone_number: 'abc', unofficial_risk_accepted: true })).body.code, 'INVALID_PHONE_NUMBER');
+  assert.equal(calls.length, 0);
+  const result = await alice('POST', '/v1/orgs/a/whatsapp/pair', { phone_number: '+55 (11) 99999-9999', unofficial_risk_accepted: true });
+  assert.equal(result.status, 200); assert.equal(result.body.pairing_code, '1234-5678');
+  assert.deepEqual(calls[0].body, { phone_number: '5511999999999' });
+  assert.equal(c.db.raw.prepare("SELECT count(*) n FROM audit_events WHERE action='whatsapp.pairing_code.requested'").get().n, 1);
+  assert.equal(c.db.raw.prepare("SELECT count(*) n FROM audit_events WHERE resource_id LIKE '%99999%'").get().n, 0);
+});

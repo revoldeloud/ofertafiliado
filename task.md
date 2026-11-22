@@ -108,6 +108,19 @@ Não declarar a missão integral finalizada enquanto persistirem estes bloqueios
 
 # task.md — Plano de execução rastreável
 
+## Correção do QR e pareamento por telefone — 22/11/2026
+
+- [x] P — Logs de produção confirmaram `SERVER_ERROR` na rota `/whatsapp/qr`: o armazenamento de autenticação não implementava `commitPatch`, callback atômico exigido pela versão Baileys instalada.
+- [x] L/S — Implementar no SQLite do Durable Object o contrato completo de seis callbacks, com transações e cifra AES-GCM por sessão/organização; cobrir mutações, índices e tokens de estado.
+- [x] L/S — Implementar solicitação de código de pareamento pelo número com código do país, consentimento explícito, permissão de proprietário e auditoria sem persistir o telefone; aceitar seleção de telefone mesmo após QR já iniciado.
+- [x] L/S — Adicionar UI com entrada de telefone, instruções para digitar o código em Aparelhos conectados e manter o fluxo QR.
+- [x] S — Backend: 139 testes aprovados; interface: 27 testes aprovados; bundle Cloudflare compila em dry-run com Durable Object e D1.
+- [ ] P — Publicar a correção e validar `/health`/versão ativa e logs de produção.
+- [ ] P — Parear uma conta real e confirmar código, reconexão e envio somente a grupo autorizado. Código/QR simulado em testes não equivale a pareamento real; depende da ação do proprietário dentro do painel.
+- [ ] S — E2E local Wrangler bloqueado neste executor por `uv_interface_addresses returned Unknown system error 1`; executar no CI hospedado.
+
+Não declarar integração real WhatsApp homologada até o pareamento e envio com conta autorizada serem observados.
+
 ## Shopee: recursos úteis da Open API — 2026-11-20
 
 - [x] Implementar a mutação oficial `generateShortLink`, assinatura SHA256, validação de origem/retorno e persistência do link curto por oferta; adicionar botão na pesquisa e usar o link salvo para compartilhar/enfileirar.

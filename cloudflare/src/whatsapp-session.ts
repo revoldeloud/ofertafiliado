@@ -1,9 +1,9 @@
 import { DurableObject } from 'cloudflare:workers';
 import type { HostStoreCallbacks, HostWASocket } from '@oxidezap/baileyrs/host';
-import { encryptSecret, decryptSecret } from './secrets.mjs';
+import { createWhatsAppStore } from './whatsapp-store.mjs';
 
 type Env = Record<string, unknown>;
-type State = { state: 'stopped' | 'connecting' | 'waiting_for_qr' | 'connected' | 'logged_out' | 'closed'; qr?: string; error?: string };
+type State = { state: 'stopped' | 'connecting' | 'waiting_for_qr' | 'waiting_for_pairing_code' | 'connected' | 'logged_out' | 'closed'; qr?: string; pairing_code?: string; error?: string };
 const MAX_RECONNECT_ATTEMPTS = 8;
 
 let wasmInitialized = false;
@@ -15,6 +15,8 @@ export class WhatsAppSession extends DurableObject<Env> {
   private startPromise?: Promise<void>;
   private retryAt = 0;
   private disconnecting = false;
+  private pairingPhone?: string;
+  private pairingCodeRequested = false;
 
   private async scheduleRetry() {
     const attempts=(await this.ctx.storage.get<number>('wa:retry-count')??0)+1;
@@ -26,30 +28,21 @@ export class WhatsAppSession extends DurableObject<Env> {
   }
 
   private store(): HostStoreCallbacks {
-    const storage = this.ctx.storage;
-    const env=this.env;
-    const aad=(namespace:string,key:string)=>`wa-session:${this.ctx.id.toString()}:${namespace}:${key}`;
-    const encode=(value:Uint8Array)=>{let out='';for(const byte of value)out+=String.fromCharCode(byte);return btoa(out);};
-    const decode=(value:string)=>Uint8Array.from(atob(value),char=>char.charCodeAt(0));
-    const put=async(namespace:string,key:string,value:Uint8Array)=>storage.put(`${namespace}:${key}`,await encryptSecret(env,encode(value),aad(namespace,key)));
-    const get=async(namespace:string,key:string)=>{
-      const value=await storage.get<string>(`${namespace}:${key}`);
-      if(!value)return null;
-      return decode((await decryptSecret(env,value,aad(namespace,key))).value);
-    };
-    return {
-      async get(namespace, key) { return get(namespace,key); },
-      async set(namespace, key, value) { await put(namespace,key,value); },
-      async delete(namespace, key) { await storage.delete(`${namespace}:${key}`); },
-      async setMany(namespace, entries) { const values=await Promise.all(entries.map(async([key,value])=>[`${namespace}:${key}`,await encryptSecret(env,encode(value),aad(namespace,key))])); await storage.put(Object.fromEntries(values)); },
-      async getMany(namespace, keys) {
-        return (await Promise.all(keys.map(async key=>[key,await get(namespace,key)] as const))).flatMap(([key,value])=>value?[[key,value] as [string,Uint8Array]]:[]);
-      },
-      async listKeys(namespace, prefix = '') {
-        const values = await storage.list({ prefix: `${namespace}:${prefix}` });
-        return [...values.keys()].map(key => key.slice(namespace.length + 1));
-      }
-    };
+    return createWhatsAppStore(this.ctx.storage, this.env, this.ctx.id.toString()) as HostStoreCallbacks;
+  }
+
+  private async requestPairingCode(socket: HostWASocket) {
+    if (!this.pairingPhone || this.pairingCodeRequested) return;
+    this.pairingCodeRequested = true;
+    this.status = { state: 'connecting' };
+    try {
+      const code = await socket.requestPairingCode(this.pairingPhone);
+      this.status = { state: 'waiting_for_pairing_code', pairing_code: code };
+    } catch (error) {
+      this.status = { state: 'closed', error: 'WHATSAPP_PAIRING_CODE_FAILED' };
+      console.error(JSON.stringify({ level: 'error', msg: 'whatsapp_pairing_code_failed', name: error instanceof Error ? error.name : typeof error }));
+      await this.scheduleRetry();
+    }
   }
 
   private async start(pair: boolean) {
@@ -57,7 +50,7 @@ export class WhatsAppSession extends DurableObject<Env> {
     const pending = this.open(pair).catch(async error => {
       this.status = { state: 'closed', error: 'WHATSAPP_SESSION_START_FAILED' };
       await this.scheduleRetry();
-      throw error;
+      console.error(JSON.stringify({ level: 'error', msg: 'whatsapp_session_start_failed', name: error instanceof Error ? error.name : typeof error }));
     });
     this.startPromise = pending;
     try { await pending; } finally { if (this.startPromise === pending) this.startPromise = undefined; }
@@ -71,7 +64,10 @@ export class WhatsAppSession extends DurableObject<Env> {
     const socket = host.default({ auth, logger: undefined });
     this.socket = socket;
     socket.ev.on('connection.update', async ({ connection, qr, lastDisconnect }) => {
-      if (qr) this.status = { state: 'waiting_for_qr', qr: await qrcodeApi.default.toDataURL(qr) };
+      if (qr && this.pairingPhone) {
+        await this.requestPairingCode(socket);
+      }
+      else if (qr) this.status = { state: 'waiting_for_qr', qr: await qrcodeApi.default.toDataURL(qr) };
       else if (connection === 'open') { this.status = { state: 'connected' }; this.retryAt = 0; await this.ctx.storage.delete(['wa:retry-count','wa:retry-at']); }
       else if (connection === 'connecting') this.status = { state: 'connecting' };
       else if (connection === 'close') {
@@ -97,7 +93,25 @@ export class WhatsAppSession extends DurableObject<Env> {
 
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
-    if (url.pathname === '/start' && request.method === 'POST') { this.disconnecting=false; await this.ctx.storage.delete(['wa:retry-count','wa:retry-at']); this.retryAt=0; await this.start(true); return Response.json(this.status); }
+    if (url.pathname === '/start' && request.method === 'POST') { this.disconnecting=false; this.pairingPhone=undefined;this.pairingCodeRequested=false; await this.ctx.storage.delete(['wa:retry-count','wa:retry-at']); this.retryAt=0; await this.start(true); return Response.json(this.status); }
+    if (url.pathname === '/pair' && request.method === 'POST') {
+      let body: { phone_number?: unknown };
+      try { const parsed: unknown = await request.json(); if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return Response.json({ error: 'INVALID_PHONE_NUMBER' }, { status: 400 }); body = parsed as { phone_number?: unknown }; } catch { return Response.json({ error: 'INVALID_PHONE_NUMBER' }, { status: 400 }); }
+      const phone = typeof body.phone_number === 'string' ? body.phone_number.replace(/\D/g, '') : '';
+      if (!/^[1-9]\d{7,14}$/.test(phone)) return Response.json({ error: 'INVALID_PHONE_NUMBER' }, { status: 400 });
+      if (this.status.state === 'connected') return Response.json({ error: 'WHATSAPP_ALREADY_CONNECTED' }, { status: 409 });
+      this.pairingPhone = phone;
+      this.pairingCodeRequested = false;
+      this.disconnecting = false;
+      await this.ctx.storage.delete(['wa:retry-count','wa:retry-at']);
+      this.retryAt=0;
+      if (this.socket && this.status.state !== 'connected') {
+        await this.requestPairingCode(this.socket);
+        return Response.json(this.status);
+      }
+      await this.start(true);
+      return Response.json(this.status);
+    }
     if (url.pathname === '/status' && request.method === 'GET') {
       const attempts=await this.ctx.storage.get<number>('wa:retry-count')??0;
       this.retryAt=await this.ctx.storage.get<number>('wa:retry-at')??this.retryAt;
@@ -133,6 +147,8 @@ export class WhatsAppSession extends DurableObject<Env> {
     }
     if (url.pathname === '/disconnect' && request.method === 'POST') {
       this.disconnecting=true;
+      this.pairingPhone=undefined;
+      this.pairingCodeRequested=false;
       this.socket?.end(new Error('Session disconnected by owner'));
       this.socket = undefined;
       await this.ctx.storage.deleteAll();
