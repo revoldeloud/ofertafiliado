@@ -1,6 +1,6 @@
 ## ADR — 19/11/2026 — Integração incremental autorizada
 
-Preservar Workers/D1/Access/React; adaptadores Mercado Livre e Evolution independentes, sem copiar fontes sem licença explícita. D1/Cron resolvem cursor, modelos e filas, sem n8n/PostgreSQL no núcleo. Evolution requer servidor persistente externo e aviso no painel. Rede/5xx/envio sem ID não têm fallback nem retry cego; entrega incerta consome intervalo/quota e impede recriação duplicada.
+Preservar Workers/D1/Access/React; adaptadores Mercado Livre e canal WhatsApp independentes, sem copiar fontes sem licença explícita. D1/Cron resolvem cursor, modelos e filas, sem n8n/PostgreSQL no núcleo. WhatsApp usa Baileys não oficial em Durable Object, com consentimento explícito, sessão cifrada e aviso no painel. Rede/5xx/envio sem ID não têm fallback nem retry cego; entrega incerta consome intervalo/quota e impede recriação duplicada.
 
 Mercado Livre usa token/refresh cifrado e lease contra renovação concorrente. 403 não é contornado. Sem contrato autorizado de geração de links homologado, permitir vínculo declarado do painel oficial sem afirmar atribuição de comissão. Não inventar preço/cupom.
 

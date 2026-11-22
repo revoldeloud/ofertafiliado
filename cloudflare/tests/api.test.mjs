@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createHandler } from '../src/index.mjs';
+import { createHandler } from '../src/handler.mjs';
 import { makeCtx, setup, TOKEN, SHOPEE, node } from './helpers.mjs';
 
 const H = { 'x-requested-with': 'ofertafiliado', 'content-type': 'application/json' };
@@ -102,4 +102,10 @@ test('scheduled(): executa o agendador sem lançar exceções', async () => {
   const c = makeCtx(); const s = await setup(c, { activate: true, campaign: { auto_approve: true } });
   const waits = []; await createHandler(c.deps).scheduled({}, c.env, { waitUntil: (p) => waits.push(p) }); await Promise.all(waits);
   assert.equal(c.world.telegram.sent.length, 1); void s;
+});
+
+test('envio WhatsApp via API recusa JID sem destino autorizado ativo', async () => {
+  const c=makeCtx(); const call=api(c);
+  const r=await call('POST','/v1/orgs/a/whatsapp/send',{jid:'12345@g.us',text:'não autorizado'});
+  assert.equal(r.status,403); assert.equal(r.body.code,'DESTINATION_NOT_AUTHORIZED');
 });

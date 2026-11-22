@@ -51,7 +51,7 @@ Esta seção e `docs/AUDIT_2026-11-19.md` são a referência atual; caixas abaix
 - [x] L/S — Cursor persistente, filtros de preço/desconto/comissão/nota/categoria e diagnóstico por execução.
 - [x] L/S — Mercado Livre: catálogo autorizado, paginação/categoria, erros, refresh cifrado com lease concorrente e vínculo declarado de link do painel oficial.
 - [x] L/S — Mercado Livre OAuth: authorization-code oficial, state único com expiração e vínculo a dono/organização, callback HTTPS fixo por `PUBLIC_APP_ORIGIN`, segredo temporário cifrado e tokens salvos cifrados; removida entrada manual de access/refresh tokens.
-- [x] L/S — Evolution externa: QR, estado, grupos, autorização, texto/imagem, origem permitida, limites, pausa e não reenvio incerto.
+- [x] Histórico — Evolution externa: QR, estado, grupos, autorização, texto/imagem, origem permitida, limites, pausa e não reenvio incerto. Substituída nesta revisão por sessão Baileys dentro do Durable Object Cloudflare.
 - [x] L/S — Modelos persistentes por organização, tokens e escape, dados ausentes omitidos e formatação dos canais.
 - [x] L/S — UI pt-BR, fontes/destinos, fotos, limites e diagnóstico; segurança preservada.
 - [x] S — 128 testes backend/segurança, 19 da interface, sintaxe, typecheck/build, dois E2E workerd/D1 e audit npm de produção. Provedores simulados.
@@ -59,7 +59,7 @@ Esta seção e `docs/AUDIT_2026-11-19.md` são a referência atual; caixas abaix
 - [x] P — Correção da fila e texto explicativo do painel publicados com 100% do tráfego: API `a9a1157c-a510-4e13-87aa-0c5dc11d6cd3`, frontend `d62a06a6-5888-4c18-a825-318922abbb0b`. Bindings de segurança e D1 preservados.
 - [x] P — Observado ciclo real Shopee → fila → Telegram em 19/11 às 23:35 (Brasília): cursor avançou para página 2 e jobs enviados passaram de 11 para 12, sem erro; confirma aceite do provedor, não leitura.
 - [x] P — Migração 0004 aplicada; API/frontend publicados com 100% do tráfego, bindings preservados e API sem workers.dev público. Versões e hashes em `docs/evidence/release-2026-11-19.json`; isso não comprova as novas integrações reais.
-- [ ] P — Homologar WhatsApp: faltam servidor Evolution persistente, API key, instância pareada e grupo autorizado. Nenhum serviço pago contratado.
+- [ ] P — Homologar WhatsApp Cloudflare: requer aplicar a migração do Durable Object, configurar a chave de cifra, parear via QR e testar envio/reconexão em grupo autorizado. Sem homologação real ainda.
 - [ ] P — Homologar Mercado Livre: conexão não cadastrada no D1 inspecionado; requer token/permissões. Geração automática de links de afiliado sem contrato autorizado comprovado.
 - [ ] P — Configurar `PUBLIC_APP_ORIGIN`, cadastrar a URI exata no Developer Center e concluir autorização/verificação real do Mercado Livre; teste local não comprova scopes nem disponibilidade das APIs.
 - [x] P — Login Cloudflare Access e QA visual desktop: dashboard, Shopee, paginação 1→2, modelos, canais e marketplaces conferidos em 20/11; busca manual SSD devolveu produtos e links da fonte.

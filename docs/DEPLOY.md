@@ -4,7 +4,7 @@ A migração 0004 foi aplicada e o ledger `d1_migrations` registra 0001–0004 a
 
 O workflow verifica PRs/pushes; produção exige dispatch manual em main. Deploy externo nesta revisão foi autorizado pelo proprietário e preservou os bindings existentes. Nunca gere uma nova ENCRYPTION_KEY em uma instalação existente sem rotação planejada. Os comandos de criação de secrets abaixo servem para instalação inicial, não para substituir os valores atuais.
 
-WhatsApp requer servidor Evolution persistente existente, instância, pareamento e configuração de EVOLUTION_ALLOWED_ORIGINS. `keep_vars` preserva variáveis operacionais nos próximos deploys Wrangler. Consulte `infra/evolution/README.md`. Mercado Livre requer tokens/permissões e não dispõe de geração automática de links homologada nesta entrega.
+WhatsApp usa Baileys no Durable Object Cloudflare; nenhum servidor externo ou URL Evolution é necessário. A publicação do binding e da migração `v1-whatsapp-sessions` requer Wrangler. A sessão exige o segredo `ENCRYPTION_KEY` já configurado. O proprietário deve aceitar o risco não oficial, ler o QR e autorizar cada grupo. Alarmes tentam reconectar, mas a disponibilidade contínua não é garantida. Mercado Livre requer tokens/permissões e não dispõe de geração automática de links homologada nesta entrega.
 
 OAuth Mercado Livre está publicado nesta instalação em 22/11/2026: `PUBLIC_APP_ORIGIN` usa `https://ofertafiliado.deverestystudio.workers.dev` e `0005_mercado_livre_oauth.sql` consta no ledger D1. URI fixa: `https://ofertafiliado.deverestystudio.workers.dev/v1/oauth/mercado_livre/callback`; cadastre-a exatamente no Developer Center. Para instalações novas, configure antes a origem HTTPS do frontend em `PUBLIC_APP_ORIGIN`, aplique a migração versionada e publique API/frontend. Nunca derive o callback do cabeçalho Host.
 
@@ -45,7 +45,7 @@ cd ../frontend && npm ci && npm run build && npx wrangler deploy
 O frontend acessa a API por service binding (`API` → `central-afiliados-api`); a API não fica exposta publicamente. O cron `*/5 * * * *` aciona descoberta e envios.
 
 ## 5. Primeiro uso
-1. Entrar (Access) com o e-mail de `OWNER_EMAILS`. 2. Marketplaces → credenciais Shopee → verificar. 3. Canais → token do bot → adicionar o canal (bot administrador) → habilitar → "Enviar teste". 4. Campanhas → criar → ativar. 5. Aprovar a primeira publicação na aba Publicações.
+1. Entrar (Access) com o e-mail de `OWNER_EMAILS`. 2. Marketplaces → credenciais Shopee → verificar. 3. WhatsApp → aceitar o aviso, gerar QR e parear; atualizar o estado até conectar; listar e autorizar apenas grupos que consentiram. 4. Canais → configurar Telegram se necessário, habilitar destino e usar "Enviar teste". 5. Campanhas → criar → ativar. 6. Aprovar a primeira publicação na aba Publicações.
 
 ## 6. Reversão
 Desative o cron e pause tudo em Configurações → "Pausar tudo agora". Reimplante a versão anterior com `npx wrangler rollback`. O 0002 é aditivo (não remove colunas); restaure o backup apenas se necessário.

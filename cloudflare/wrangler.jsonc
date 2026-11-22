@@ -3,6 +3,7 @@
   "name": "central-afiliados-api",
   "main": "src/index.mjs",
   "compatibility_date": "2026-11-13",
+  "compatibility_flags": ["nodejs_compat"],
   // Acessível apenas via service binding do frontend (que fica atrás do Cloudflare Access).
   "workers_dev": false,
   "preview_urls": false,
@@ -16,7 +17,10 @@
     { "binding": "DB", "database_name": "central-afiliados-prod", "database_id": "207c28be-a5a2-44bb-9589-cf6e98a732ef", "migrations_dir": "migrations" }
   ],
   "keep_vars": true,
-  "vars": { "ENVIRONMENT": "production" }
+  "vars": { "ENVIRONMENT": "production" },
+  "rules": [{ "type": "CompiledWasm", "globs": ["**/*.wasm"], "fallthrough": false }],
+  "durable_objects": { "bindings": [{ "name": "WHATSAPP_SESSIONS", "class_name": "WhatsAppSession" }] },
+  "migrations": [{ "tag": "v1-whatsapp-sessions", "new_sqlite_classes": ["WhatsAppSession"] }]
   // Segredos (wrangler secret put): ACCESS_TEAM_DOMAIN, ACCESS_AUD, OWNER_EMAILS, ENCRYPTION_KEY
 }
 

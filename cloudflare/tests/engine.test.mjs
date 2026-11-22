@@ -2,7 +2,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeCtx, setup, reject, count, node } from './helpers.mjs';
 import { saveConnection, getCredentials } from '../src/connections.mjs';
-import { evolutionOrigin, evolutionQr, sendEvolution, evolutionGroups } from '../src/adapters/evolution.mjs';
 import { normalizeMl } from '../src/adapters/mercadolivre.mjs';
 import { addDestination, updateDestination, testDestination } from '../src/destinations.mjs';
 import { createCampaign, activateCampaign } from '../src/campaigns.mjs';
@@ -13,78 +12,8 @@ import { runDiscovery } from '../src/scheduler.mjs';
 import { getTemplate, saveTemplate, DEFAULT_TEMPLATE } from '../src/templates.mjs';
 import { renderMessage, whatsappText } from '../src/template.mjs';
 import { setAffiliateLink } from '../src/affiliate-links.mjs';
-const EV={base_url:'https://evolution.example.test',instance:'ofertafiliado',api_key:'test-evolution-key',unofficial_risk_accepted:true};
-const GROUP='120363123456789@g.us';
-const response=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json'}});
-function evolution(c){
- c.env.EVOLUTION_ALLOWED_ORIGINS=EV.base_url;
- const fallback=c.deps.fetch, calls=[];
- c.deps.fetch=async(url,init)=>{
-  if(!String(url).startsWith(EV.base_url))return fallback(url,init);
-  calls.push({url,init});
-  if(String(url).includes('connectionState'))return response({instance:{state:'open'}});
-  if(String(url).includes('fetchAllGroups'))return response([{id:GROUP,subject:'Grupo autorizado'},{id:'bad',subject:'bad'}]);
-  if(String(url).includes('/instance/connect'))return response({base64:'data:image/png;base64,aGVsbG8='});
-  return response({key:{id:'evo-message-1'}});
- };
- return calls;
-}
-test('Evolution exige origem HTTPS permitida, opt-in e proprietário; nunca expõe chave',async()=>{
- const c=makeCtx();evolution(c);
- await reject(saveConnection(c.env,c.deps,c.oscar,'a','evolution',EV),'FORBIDDEN');
- await reject(saveConnection(c.env,c.deps,c.alice,'a','evolution',{...EV,unofficial_risk_accepted:false}),'INVALID_CREDENTIALS');
- assert.throws(()=>evolutionOrigin(c.env,'https://evil.example'),e=>e.code==='EVOLUTION_ORIGIN_NOT_ALLOWED');
- assert.throws(()=>evolutionOrigin(c.env,'http://evolution.example.test'),e=>e.code==='EVOLUTION_ORIGIN_NOT_ALLOWED');
- const r=await saveConnection(c.env,c.deps,c.alice,'a','evolution',EV);assert.equal(r.status,'verified');
- assert.ok(!JSON.stringify(r).includes(EV.api_key));
- assert.ok(!c.db.raw.prepare("SELECT encrypted_credentials FROM connections WHERE provider='evolution'").get().encrypted_credentials.includes(EV.api_key));
-});
-test('Evolution QR e grupos: respostas validadas e URLs sem redirecionamento',async()=>{
- const c=makeCtx(),calls=evolution(c);
- assert.equal((await evolutionQr(c.env,c.deps,EV)).state,'connecting');
- assert.deepEqual(await evolutionGroups(c.env,c.deps,EV),[{id:GROUP,title:'Grupo autorizado'}]);
- assert.ok(calls.every(x=>x.init.redirect==='manual' && x.init.headers.apikey===EV.api_key));
- c.deps.fetch=async()=>response({base64:'javascript:alert(1)'});
- await reject(evolutionQr(c.env,c.deps,EV),'PROVIDER_FAILURE');
-});
-test('WhatsApp: imagem, texto formatado, deduplicação, pausa e confirmação do provedor',async()=>{
- const c=makeCtx(),s=await setup(c);const calls=evolution(c);
- await saveConnection(c.env,c.deps,c.alice,'a','evolution',EV);
- await reject(addDestination(c.env,c.deps,c.alice,'a',{channel:'whatsapp',chat:GROUP}),'DESTINATION_CONSENT_REQUIRED');
- const d=await addDestination(c.env,c.deps,c.alice,'a',{channel:'whatsapp',chat:GROUP,authorized:true});
- await updateDestination(c.db,c.alice,'a',d.id,{enabled:true});
- const j=await queueJob(c.env,c.deps,{org:'a',campaignId:s.campaign.id,destinationId:d.id,offerId:s.offers[0].id,approved:true});
- assert.ok(!j.message_text.includes('<b>'));assert.ok(j.message_text.includes('*OFERTA'));
- assert.equal(await dispatchJob(c.env,c.deps,j.id),'sent');
- const sent=calls.filter(x=>String(x.url).includes('sendMedia'));assert.equal(sent.length,1);
- assert.equal(JSON.parse(sent[0].init.body).number,GROUP);
- assert.equal(await dispatchJob(c.env,c.deps,j.id),'skipped');
- await reject(queueJob(c.env,c.deps,{org:'a',campaignId:s.campaign.id,destinationId:d.id,offerId:s.offers[0].id}),'DUPLICATE');
- c.db.raw.exec("UPDATE organizations SET publishing_enabled=0 WHERE id='a'");
- await reject(testDestination(c.env,c.deps,c.alice,'a',d.id),'PUBLISHING_PAUSED');
-});
-test('Evolution entrega incerta não dispara fallback nem retry automático',async()=>{
- const c=makeCtx(),s=await setup(c);evolution(c);await saveConnection(c.env,c.deps,c.alice,'a','evolution',EV);
- const d=await addDestination(c.env,c.deps,c.alice,'a',{channel:'whatsapp',chat:GROUP,authorized:true});await updateDestination(c.db,c.alice,'a',d.id,{enabled:true});
- const j=await queueJob(c.env,c.deps,{org:'a',campaignId:s.campaign.id,destinationId:d.id,offerId:s.offers[0].id,approved:true});
- let calls=0;c.deps.fetch=async()=>{calls++;return response({},503);};
- assert.equal(await dispatchJob(c.env,c.deps,j.id),'failed');assert.equal(calls,1);
- assert.equal(c.db.raw.prepare('SELECT last_error FROM publication_jobs WHERE id=?').get(j.id).last_error,'UNKNOWN_DELIVERY');
- assert.equal(await dispatchJob(c.env,c.deps,j.id),'skipped');assert.equal(calls,1);
-});
-test('Evolution troca de credenciais desabilita somente destinos WhatsApp',async()=>{
- const c=makeCtx(),s=await setup(c);evolution(c);await saveConnection(c.env,c.deps,c.alice,'a','evolution',EV);
- const d=await addDestination(c.env,c.deps,c.alice,'a',{channel:'whatsapp',chat:GROUP,authorized:true});await updateDestination(c.db,c.alice,'a',d.id,{enabled:true});
- await saveConnection(c.env,c.deps,c.alice,'a','evolution',{...EV,api_key:'new-test-evolution-key'});
- assert.equal(c.db.raw.prepare('SELECT enabled FROM destinations WHERE id=?').get(d.id).enabled,0);
- assert.equal(c.db.raw.prepare('SELECT enabled FROM destinations WHERE id=?').get(s.destination.id).enabled,1);
-});
-test('Evolution 429 é reenviável, 200 sem identificador tem entrega incerta',async()=>{
- const c=makeCtx();evolution(c);c.deps.fetch=async()=>response({},429);
- await assert.rejects(sendEvolution(c.env,c.deps,EV,GROUP,'teste'),e=>e.code==='RATE_LIMITED' && e.info.retryable);
- c.deps.fetch=async()=>response({});await assert.rejects(sendEvolution(c.env,c.deps,EV,GROUP,'teste'),e=>e.code==='UNKNOWN_DELIVERY' && !e.info.retryable);
-});
-const mlItem={id:'MLB123456',title:'SSD 1 TB',price:90,original_price:100,currency_id:'BRL',permalink:'https://produto.mercadolivre.com.br/MLB-123456',secure_thumbnail:'https://http2.mlstatic.com/test.jpg'};
+const mlItem={id:'MLB123456789',title:'SSD 1TB',price:90,original_price:100,currency_id:'BRL',permalink:'https://www.mercadolivre.com.br/ssd/p/MLB123456789',secure_thumbnail:'https://http2.mlstatic.com/D_123.jpg'};
+const response=(body,status=200)=>({ok:status>=200&&status<300,status,async json(){return body;}});
 test('Mercado Livre normaliza dados reais sem inventar cupom, nota, comissão ou link',()=>{
  const o=normalizeMl(mlItem,'2026-11-20 00:00:00');assert.equal(o.discount_rate,10);assert.equal(o.affiliate_url,null);assert.equal(o.commission_rate,null);assert.equal(o.rating,null);assert.equal(o.coupon,undefined);
  assert.equal(normalizeMl({...mlItem,permalink:'https://evil.com'},'x'),null);

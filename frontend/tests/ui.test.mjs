@@ -32,30 +32,18 @@ async function boot(handler) {
 const me = (role = 'owner') => ({ user: { id: 'u1', email: 'dono@example.test' }, memberships: [{ organization_id: 'o1', organization_name: 'Minha Org', role, publishing_enabled: 1 }] });
 const overview = { organization: { id: 'o1', name: 'Minha Org', publishing_enabled: 1 }, role: 'owner', campaigns: { draft: 1, active: 0, paused: 0 }, offers: 3, destinations: { total: 1, enabled: 1 }, jobs: { pending_approval: 2, sent: 5 }, sent_last_7d: 5, connections: [{ provider: 'shopee', status: 'verified' }] };
 
-test('WhatsApp aceita instância desconectada para permitir vinculação por QR', async () => {
-  let saved = false;
+test('WhatsApp Cloudflare inicia pareamento por QR sem host externo ou credenciais Evolution', async () => {
   const ui = await boot((m, p) => {
     if (p === '/v1/me') return [200, me()];
-    if (p.endsWith('/connections') && m === 'GET') return [200, { items: saved ? [{provider:'evolution',status:'error',last_error:'EVOLUTION_DISCONNECTED'}] : [] }];
-    if (p.endsWith('/connections/evolution') && m === 'PUT') { saved = true; return [200, {status:'error',last_error:'EVOLUTION_DISCONNECTED'}]; }
     if (p.endsWith('/whatsapp/qr')) return [200, {state:'connecting',qr:'data:image/png;base64,aGVsbG8='}];
     return [404, {}];
   });
   await ui.click('2 · Conectar grupos');
-  ui.type(await ui.waitFor(() => ui.byLabel('URL HTTPS da Evolution'), 'formulário WhatsApp'), 'https://evolution.example.test');
-  await sleep(25);
-  ui.type(ui.byLabel('Chave da Evolution'), 'test-evolution-key');
-  await sleep(25);
-  ui.type(ui.byLabel('Nome da instância existente'), 'ofertafiliado');
-  await sleep(25);
-  ui.byLabel('Entendo os riscos').click();
-  await sleep(25);
-  assert.equal(ui.q('form:has(input[type="url"])').checkValidity(), true, JSON.stringify([...ui.q('form:has(input[type="url"])').elements].map(e=>[e.name,e.value,e.validity?.valid])));
-  ui.q('form:has(input[type="url"])').dispatchEvent(new ui.w.Event('submit', { bubbles: true, cancelable: true }));
-  await ui.waitFor(() => ui.text().includes('Instância salva.'), 'orientação de QR ' + JSON.stringify(ui.calls) + ' | ' + ui.text().slice(-900));
-  await ui.click('Conectar / atualizar QR Code');
-  await ui.waitFor(() => ui.q('img[alt="QR Code para conectar WhatsApp"]'), 'QR visível');
+  ui.q('input[type="checkbox"]').click();
+  await ui.click('Conectar / gerar QR');
+  await ui.waitFor(() => ui.q('img[alt="QR Code para vincular o WhatsApp"]'), 'QR visível');
   assert.equal(ui.calls.filter(c=>c.path.endsWith('/whatsapp/qr')).length,1);
+  assert.ok(!ui.text().includes('Evolution'));
 });
 
 test('Shopee remove espaços externos e não confirma reverificação que falhou', async () => {
@@ -235,7 +223,7 @@ test('credenciais: campos sensíveis são password, limpos após salvar, e o tok
   ui.type(input, TOKEN); await ui.click('Salvar e verificar');
   await ui.waitFor(() => ui.text().includes('Token salvo e verificado'), 'ok');
   assert.equal(ui.byLabel('Token do bot').value, ''); assert.ok(!ui.w.document.documentElement.outerHTML.includes(TOKEN));
-  assert.ok(ui.text().includes('Evolution API') && ui.text().includes('não oficial'));
+  assert.ok(ui.text().includes('não oficial'));
 });
 test('menu móvel abre e fecha; navegação marca a página atual', async () => {
   const ui = await boot((m, p) => (p === '/v1/me' ? [200, me()] : p.endsWith('/overview') ? [200, overview] : [404, {}]));
@@ -435,8 +423,8 @@ test('etiquetas preservam cada termo; nicho vazio permite buscar e campanha exig
   ui.type(ui.byLabel('Palavras-chave'),'SSD'); await sleep(20);
   assert.equal(ui.btn('Salvar rascunho').disabled,false);
 });
-test('WhatsApp QR e listagem usam API real da aplicação, sem simular conexão na interface',async()=>{
- const ui=await boot((m,p)=>{if(p==='/v1/me')return [200,me()];if(p.endsWith('/connections'))return [200,{items:[{provider:'evolution',status:'error',last_error:'EVOLUTION_DISCONNECTED'}]}];if(p.endsWith('/destinations'))return [200,{items:[]}];if(p.endsWith('/whatsapp/qr'))return [200,{state:'connecting',qr:'data:image/png;base64,aGVsbG8='}];if(p.endsWith('/whatsapp/groups'))return [200,[{id:'120363123456@g.us',title:'Grupo autorizado'}]];return [404,{}];});
- await ui.click('2 · Conectar grupos');await ui.click('Conectar / atualizar QR Code');await ui.waitFor(()=>ui.q('img[alt="QR Code para conectar WhatsApp"]'),'QR');await ui.click('Listar meus grupos');await ui.waitFor(()=>ui.text().includes('Grupo autorizado'),'grupos');
+test('WhatsApp QR e grupos usam Durable Object pela API real, sem simular conexão na interface',async()=>{
+ const ui=await boot((m,p)=>{if(p==='/v1/me')return [200,me()];if(p.endsWith('/connections'))return [200,{items:[]}];if(p.endsWith('/destinations'))return [200,{items:[]}];if(p.endsWith('/whatsapp/qr'))return [200,{state:'waiting_for_qr',qr:'data:image/png;base64,aGVsbG8='}];if(p.endsWith('/whatsapp/groups'))return [200,[{id:'120363123456@g.us',title:'Grupo autorizado'}]];return [404,{}];});
+ await ui.click('2 · Conectar grupos');ui.q('input[type="checkbox"]').click();await ui.click('Conectar / gerar QR');await ui.waitFor(()=>ui.q('img[alt="QR Code para vincular o WhatsApp"]'),'QR');await ui.click('Listar grupos');await ui.waitFor(()=>ui.text().includes('Grupo autorizado'),'grupos');
  assert.ok(ui.text().includes('não oficial'));assert.ok(ui.calls.some(c=>c.method==='POST' && c.path.endsWith('/whatsapp/qr')));
 });

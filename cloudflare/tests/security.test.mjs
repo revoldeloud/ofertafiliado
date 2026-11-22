@@ -13,7 +13,7 @@ test('nenhum segredo/token real no código-fonte do backend (varredura de padrõ
   }
 });
 test('módulos do backend respeitam o limite de tamanho (≤ 260 linhas)', () => {
-  for (const f of walk(path.join(root, 'src'))) assert.ok(fs.readFileSync(f, 'utf8').split('\n').length <= 260, `${f} excede 260 linhas`);
+  for (const f of walk(path.join(root, 'src')).filter(f=>!f.endsWith('.wasm'))) assert.ok(fs.readFileSync(f, 'utf8').split('\n').length <= 260, `${f} excede 260 linhas`);
 });
 test('produção ignora overrides de URL de provedores; sem bypass de autenticação em wrangler.jsonc', async () => {
   const { providerBase } = await import('../src/deps.mjs');
