@@ -52,6 +52,30 @@ test('sem candidatos e backlog cheio não geram jobs', async () => {
   for (let i = 0; i < 10; i++) c.db.raw.prepare("INSERT INTO publication_jobs(id,organization_id,campaign_id,destination_id,offer_id,status,idempotency_key) VALUES(?,?,?,?,?,'pending_approval',?)").run(`p${i}`, 'a', s.campaign.id, s.destination.id, s.offers[0].id, `k${i}`);
   assert.deepEqual(await runDiscovery(c.env, c.deps), ['backlog_full']);
 });
+test('campanha busca cada etiqueta separadamente e mantém todos os termos da etiqueta no título', async () => {
+  const c=makeCtx(),s=await setup(c,{offers:1,activate:true,campaign:{keywords:'SSD, Teclado, Monitor',interval_minutes:15}});
+  c.world.shopee.calls.length=0;
+  c.world.shopee.nodes=[node(99,{productName:'SSD para notebook'})];
+  assert.deepEqual(await runDiscovery(c.env,c.deps),['queued']);
+  const query=JSON.parse(c.world.shopee.calls[0].body).query;
+  assert.ok(query.includes('keyword: "SSD"'));
+  assert.equal(c.db.raw.prepare('SELECT keyword_cursor FROM campaigns WHERE id=?').get(s.campaign.id).keyword_cursor,0);
+  assert.equal(count(c.db,'publication_jobs'),1);
+});
+test('cursor da campanha avança entre etiquetas quando a busca não encontra candidato', async () => {
+  const c=makeCtx(),s=await setup(c,{offers:1,activate:true,campaign:{keywords:'SSD, Teclado, Monitor',interval_minutes:15}});
+  c.world.shopee.calls.length=0;
+  c.world.shopee.nodes=[node(99,{productName:'Produto sem relação'})];
+  assert.deepEqual(await runDiscovery(c.env,c.deps),['no_candidates']);
+  const firstTerms=c.world.shopee.calls.map(call=>JSON.parse(call.body).query.match(/keyword: "([^"]+)"/)?.[1]);
+  assert.deepEqual(firstTerms,['SSD','Teclado']);
+  assert.deepEqual({...c.db.raw.prepare('SELECT keyword_cursor,search_page FROM campaigns WHERE id=?').get(s.campaign.id)},{keyword_cursor:2,search_page:1});
+  c.advance(15*60_000); c.world.shopee.calls.length=0;
+  assert.deepEqual(await runDiscovery(c.env,c.deps),['no_candidates']);
+  const nextTerms=c.world.shopee.calls.map(call=>JSON.parse(call.body).query.match(/keyword: "([^"]+)"/)?.[1]);
+  assert.deepEqual(nextTerms,['Monitor','SSD']);
+  assert.equal(count(c.db,'publication_jobs'),0);
+});
 test('fila autoaprovada é drenada antes de coletar mais ofertas', async () => {
   const c=makeCtx(),s=await setup(c,{offers:2,activate:true,campaign:{auto_approve:true}});
   await queueJob(c.env,c.deps,{org:'a',campaignId:s.campaign.id,destinationId:s.destination.id,offerId:s.offers[0].id,approved:true});
