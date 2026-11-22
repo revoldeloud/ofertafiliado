@@ -1,5 +1,12 @@
 # Revisão vigente — 22/11/2026 (Brasília)
 
+## Rodízio de palavras-chave na publicação automática — 22/11/2026
+
+- [x] P — Consulta somente de leitura ao D1 de produção confirmou campanha ativa com 11 etiquetas, `keyword_cursor=0` e oito envios recentes com SSD no título; a busca mantinha a palavra atual enquanto houvesse páginas disponíveis.
+- [x] L/S — Após enfileirar uma oferta válida, avançar o cursor persistente para a próxima palavra e reiniciar a paginação em 1. Próxima execução respeita o intervalo já configurado; a sequência reinicia após a última etiqueta.
+- [x] S — Teste de regressão percorre sete palavras duas vezes e confirma exatamente `1,2,3,4,5,6,7,1,2,3,4,5,6,7`; teste de scheduler: 12 aprovados.
+- [ ] P — Publicar a correção e conferir no D1 e nos próximos envios que o cursor percorre as 11 etiquetas reais. Até o deploy, produção continua no comportamento anterior.
+
 ## Publicação automática interrompida — 22/11/2026
 
 - [x] P — Verificação de leitura confirmou que o Cron do Worker seguia executando a cada 5 minutos, que a Shopee respondia HTTP 200 e que destino Telegram, conexão e campanha estavam ativos/verificados. Não houve falha do cron, conexão ou limite de intervalo.

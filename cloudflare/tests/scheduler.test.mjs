@@ -52,15 +52,40 @@ test('sem candidatos e backlog cheio não geram jobs', async () => {
   for (let i = 0; i < 10; i++) c.db.raw.prepare("INSERT INTO publication_jobs(id,organization_id,campaign_id,destination_id,offer_id,status,idempotency_key) VALUES(?,?,?,?,?,'pending_approval',?)").run(`p${i}`, 'a', s.campaign.id, s.destination.id, s.offers[0].id, `k${i}`);
   assert.deepEqual(await runDiscovery(c.env, c.deps), ['backlog_full']);
 });
-test('campanha busca cada etiqueta separadamente e mantém todos os termos da etiqueta no título', async () => {
+test('campanha busca cada etiqueta separadamente, mantém os termos no título e avança após enfileirar', async () => {
   const c=makeCtx(),s=await setup(c,{offers:1,activate:true,campaign:{keywords:'SSD, Teclado, Monitor',interval_minutes:15}});
   c.world.shopee.calls.length=0;
   c.world.shopee.nodes=[node(99,{productName:'SSD para notebook'})];
   assert.deepEqual(await runDiscovery(c.env,c.deps),['queued']);
   const query=JSON.parse(c.world.shopee.calls[0].body).query;
   assert.ok(query.includes('keyword: "SSD"'));
-  assert.equal(c.db.raw.prepare('SELECT keyword_cursor FROM campaigns WHERE id=?').get(s.campaign.id).keyword_cursor,0);
+  assert.equal(c.db.raw.prepare('SELECT keyword_cursor FROM campaigns WHERE id=?').get(s.campaign.id).keyword_cursor,1);
   assert.equal(count(c.db,'publication_jobs'),1);
+});
+test('rodízio publica uma oferta por palavra-chave, percorre a lista e reinicia no início', async () => {
+  const keywords=['SSD','Teclado','Monitor','HD','Placa de vídeo','Placa mãe','Processador'];
+  const c=makeCtx(),s=await setup(c,{offers:1,activate:true,campaign:{keywords:keywords.join(', '),interval_minutes:15}});
+  const originalFetch=c.deps.fetch, publishedTerms=[]; let offerId=100;
+  c.deps.fetch=async(input,init={})=>{
+    if(String(input).includes('open-api.affiliate.shopee.com.br')&&JSON.parse(init.body).query.includes('productOfferV2')){
+      const query=JSON.parse(init.body).query;
+      const keyword=query.match(/keyword: "([^"]+)"/)?.[1];
+      publishedTerms.push(keyword);
+      const id=++offerId;
+      c.world.shopee.nodes=[node(id,{productName:`${keyword} produto ${id}`})];
+    }
+    return originalFetch(input,init);
+  };
+  for(let i=0;i<keywords.length*2;i++){
+    assert.deepEqual(await runDiscovery(c.env,c.deps),['queued']);
+    // Simula a drenagem da publicação antes do próximo intervalo.
+    c.db.raw.prepare("UPDATE publication_jobs SET status='sent'").run();
+    c.advance(15*60_000);
+  }
+  assert.deepEqual(publishedTerms,[...keywords,...keywords]);
+  assert.equal(count(c.db,'publication_jobs'),keywords.length*2);
+  assert.equal(c.db.raw.prepare('SELECT keyword_cursor FROM campaigns WHERE id=?').get(s.campaign.id).keyword_cursor,0);
+  void s;
 });
 test('cursor da campanha avança entre etiquetas quando a busca não encontra candidato', async () => {
   const c=makeCtx(),s=await setup(c,{offers:1,activate:true,campaign:{keywords:'SSD, Teclado, Monitor',interval_minutes:15}});

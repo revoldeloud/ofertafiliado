@@ -67,7 +67,11 @@ export async function discoverForCampaign(env, deps, campaign) {
         if(await isDuplicate(db,campaign.organization_id,campaign.destination_id,offer.id,now))continue;
         try { await queueJob(env,deps,{org:campaign.organization_id,campaignId:campaign.id,destinationId:campaign.destination_id,offerId:offer.id,actorId:null,approved:campaign.auto_approve===1}); }
         catch(e){if(e.code==='DUPLICATE')continue;throw e;}
-        // Keep current page while it still has candidates; next execution skips sent jobs.
+        // One accepted offer consumes this keyword's turn. Start the next
+        // scheduled cycle at the next keyword so a popular term cannot monopolize
+        // every publication while its provider has more pages available.
+        keywordCursor=(keywordCursor+1)%keywords.length;
+        page=1;
         return finish('queued');
       }
       if(found.hasNextPage && page<33) page++;
