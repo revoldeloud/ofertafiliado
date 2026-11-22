@@ -1,4 +1,12 @@
-# Revisão vigente — 20/11/2026 (Brasília)
+# Revisão vigente — 22/11/2026 (Brasília)
+
+## OAuth Mercado Livre — 22/11/2026
+
+- [x] L/S — OAuth Authorization Code, state aleatório de uso único e expiração, callback HTTPS fixo, segredo temporário cifrado e tokens protegidos; sem colagem manual de tokens.
+- [x] P — `PUBLIC_APP_ORIGIN` configurado; migração `0005_mercado_livre_oauth.sql` registrada no D1; API e frontend publicados com 100% do tráfego. Cron `*/5 * * * *`, binding de serviço e segredos existentes preservados. Evidência: `docs/evidence/release-2026-11-22-oauth.json`.
+- [x] S — 136 testes backend, 26 frontend, build/typecheck e CI do PR #11 passaram. E2E local Wrangler bloqueado por `uv_interface_addresses`; integração OAuth real ainda depende das credenciais/app do proprietário.
+- [ ] P — Cadastrar `https://ofertafiliado.deverestystudio.workers.dev/v1/oauth/mercado_livre/callback` no Developer Center e completar autorização/verificação real.
+- [ ] P — Homologar busca com permissões reais do Mercado Livre; geração automática de links de afiliado segue sem contrato validado.
 
 ## Mensagem publicada e campo de palavras-chave — 20/11/2026
 
