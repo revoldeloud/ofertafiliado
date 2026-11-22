@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Ctx } from '../types';
 import { api } from '../api';
 import { Card, Btn, Notice, Badge, useAction } from '../ui';
@@ -11,6 +11,12 @@ export default function WhatsApp({ctx,refresh}:{ctx:Ctx;refresh:()=>void}) {
  const act=useAction();
  const run=(fn:()=>Promise<void>)=>act.run(async()=>{setOk('');await fn();refresh();});
  const base=`${ctx.base}/whatsapp`;
+ useEffect(()=>{
+  if(!ctx.isOwner||!['connecting','waiting_for_qr'].includes(state.state))return;
+  let active=true;
+  const timer=window.setInterval(()=>{void api<State>('GET',`${base}/state`).then(next=>{if(active)setState(next);}).catch(()=>{});},3000);
+  return ()=>{active=false;window.clearInterval(timer);};
+ },[base,ctx.isOwner,state.state]);
  return <Card className="mt-4"><div className="flex items-center justify-between"><h2 className="font-semibold">WhatsApp · Cloudflare</h2><Badge status={state.state==='connected'?'verified':state.state==='waiting_for_qr'?'configured':state.state} /></div>
  <p className="mt-2 text-xs leading-5 text-slate-400">Conexão não oficial via Baileys executada no Cloudflare Durable Objects. Pode desconectar ou sofrer restrições do WhatsApp. Autorize somente grupos que aceitaram receber ofertas.</p>
  {act.error&&<Notice kind="error">{errorText(act.error)}</Notice>}{ok&&<Notice kind="ok">{ok}</Notice>}{state.error&&<p className="mt-2 text-xs text-amber-200">{errorText(state.error)}</p>}

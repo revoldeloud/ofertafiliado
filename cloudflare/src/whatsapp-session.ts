@@ -1,13 +1,10 @@
 import { DurableObject } from 'cloudflare:workers';
-import makeWASocket, { createAuthenticationState } from '@oxidezap/baileyrs/host';
 import type { HostStoreCallbacks, HostWASocket } from '@oxidezap/baileyrs/host';
-import bridgeWasm from './whatsapp_rust_bridge_bg.wasm';
-import { initSync } from '@oxidezap/whatsapp-rust-bridge/host';
-import QRCode from 'qrcode';
 import { encryptSecret, decryptSecret } from './secrets.mjs';
 
 type Env = Record<string, unknown>;
 type State = { state: 'stopped' | 'connecting' | 'waiting_for_qr' | 'connected' | 'logged_out' | 'closed'; qr?: string; error?: string };
+const MAX_RECONNECT_ATTEMPTS = 8;
 
 let wasmInitialized = false;
 
@@ -17,6 +14,16 @@ export class WhatsAppSession extends DurableObject<Env> {
   private status: State = { state: 'stopped' };
   private startPromise?: Promise<void>;
   private retryAt = 0;
+  private disconnecting = false;
+
+  private async scheduleRetry() {
+    const attempts=(await this.ctx.storage.get<number>('wa:retry-count')??0)+1;
+    await this.ctx.storage.put('wa:retry-count',attempts);
+    if(attempts>MAX_RECONNECT_ATTEMPTS){this.status={state:'closed',error:'WHATSAPP_RETRY_LIMIT'};return;}
+    this.retryAt=Date.now()+Math.min(30_000*2**(attempts-1),15*60_000);
+    await this.ctx.storage.put('wa:retry-at',this.retryAt);
+    await this.ctx.storage.setAlarm(this.retryAt);
+  }
 
   private store(): HostStoreCallbacks {
     const storage = this.ctx.storage;
@@ -47,9 +54,9 @@ export class WhatsAppSession extends DurableObject<Env> {
 
   private async start(pair: boolean) {
     if (this.socket || this.startPromise) return this.startPromise;
-    const pending = this.open(pair).catch(error => {
+    const pending = this.open(pair).catch(async error => {
       this.status = { state: 'closed', error: 'WHATSAPP_SESSION_START_FAILED' };
-      this.retryAt = Date.now() + 30_000;
+      await this.scheduleRetry();
       throw error;
     });
     this.startPromise = pending;
@@ -57,20 +64,22 @@ export class WhatsAppSession extends DurableObject<Env> {
   }
 
   private async open(pair: boolean) {
-    if (!wasmInitialized) { initSync({ module: bridgeWasm }); wasmInitialized = true; }
-    const auth = await createAuthenticationState(this.store());
+    const [host,wasmAsset,wasmApi,qrcodeApi]=await Promise.all([import('@oxidezap/baileyrs/host'),import('./whatsapp_rust_bridge_bg.wasm'),import('@oxidezap/whatsapp-rust-bridge/host'),import('qrcode')]);
+    if (!wasmInitialized) { wasmApi.initSync({ module: wasmAsset.default }); wasmInitialized = true; }
+    const auth = await host.createAuthenticationState(this.store());
     if (!pair && !auth.creds.registered) { this.status = { state: 'stopped' }; return; }
-    const socket = makeWASocket({ auth, logger: undefined });
+    const socket = host.default({ auth, logger: undefined });
     this.socket = socket;
     socket.ev.on('connection.update', async ({ connection, qr, lastDisconnect }) => {
-      if (qr) this.status = { state: 'waiting_for_qr', qr: await QRCode.toDataURL(qr) };
-      else if (connection === 'open') { this.status = { state: 'connected' }; this.retryAt = 0; }
+      if (qr) this.status = { state: 'waiting_for_qr', qr: await qrcodeApi.default.toDataURL(qr) };
+      else if (connection === 'open') { this.status = { state: 'connected' }; this.retryAt = 0; await this.ctx.storage.delete(['wa:retry-count','wa:retry-at']); }
       else if (connection === 'connecting') this.status = { state: 'connecting' };
       else if (connection === 'close') {
         const code = (lastDisconnect?.error as Error & { output?: { statusCode?: number } } | undefined)?.output?.statusCode;
         this.socket = undefined;
-        if (code === 401) { this.status = { state: 'logged_out' }; await this.ctx.storage.deleteAll(); }
-        else { this.status = { state: 'closed' }; this.retryAt = Date.now() + 30_000; await this.ctx.storage.setAlarm(this.retryAt); }
+        if(this.disconnecting){this.disconnecting=false;this.status={state:'stopped'};}
+        else if (code === 401) { this.status = { state: 'logged_out' }; await this.ctx.storage.deleteAll(); }
+        else { this.status = { state: 'closed' }; await this.scheduleRetry(); }
       }
     });
     this.status = { state: 'connecting' };
@@ -78,17 +87,22 @@ export class WhatsAppSession extends DurableObject<Env> {
   }
 
   async alarm() {
-    if (!this.socket && this.status.state !== 'logged_out' && Date.now() >= this.retryAt) {
+    const attempts=await this.ctx.storage.get<number>('wa:retry-count')??0;
+    this.retryAt=await this.ctx.storage.get<number>('wa:retry-at')??this.retryAt;
+    if (!this.socket && this.status.state !== 'logged_out' && attempts<=MAX_RECONNECT_ATTEMPTS && Date.now() >= this.retryAt) {
       try { await this.start(false); } catch { /* bounded retry via next alarm */ }
     }
-    await this.ctx.storage.setAlarm(Date.now() + 60_000);
+    if(attempts<=MAX_RECONNECT_ATTEMPTS)await this.ctx.storage.setAlarm(Date.now() + 60_000);
   }
 
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
-    if (url.pathname === '/start' && request.method === 'POST') { await this.start(true); return Response.json(this.status); }
+    if (url.pathname === '/start' && request.method === 'POST') { this.disconnecting=false; await this.ctx.storage.delete(['wa:retry-count','wa:retry-at']); this.retryAt=0; await this.start(true); return Response.json(this.status); }
     if (url.pathname === '/status' && request.method === 'GET') {
-      if (!this.socket && this.status.state !== 'logged_out' && Date.now() >= this.retryAt) { try { await this.start(false); } catch { /* status below explains closed */ } }
+      const attempts=await this.ctx.storage.get<number>('wa:retry-count')??0;
+      this.retryAt=await this.ctx.storage.get<number>('wa:retry-at')??this.retryAt;
+      if(attempts>MAX_RECONNECT_ATTEMPTS)this.status={state:'closed',error:'WHATSAPP_RETRY_LIMIT'};
+      else if (!this.socket && this.status.state !== 'logged_out' && Date.now() >= this.retryAt) { try { await this.start(false); } catch { /* status below explains closed */ } }
       return Response.json(this.status);
     }
     if (url.pathname === '/groups' && request.method === 'GET') {
@@ -118,6 +132,7 @@ export class WhatsAppSession extends DurableObject<Env> {
       return Response.json({ message_id: id });
     }
     if (url.pathname === '/disconnect' && request.method === 'POST') {
+      this.disconnecting=true;
       this.socket?.end(new Error('Session disconnected by owner'));
       this.socket = undefined;
       await this.ctx.storage.deleteAll();

@@ -32,12 +32,13 @@ async function boot(handler) {
 const me = (role = 'owner') => ({ user: { id: 'u1', email: 'dono@example.test' }, memberships: [{ organization_id: 'o1', organization_name: 'Minha Org', role, publishing_enabled: 1 }] });
 const overview = { organization: { id: 'o1', name: 'Minha Org', publishing_enabled: 1 }, role: 'owner', campaigns: { draft: 1, active: 0, paused: 0 }, offers: 3, destinations: { total: 1, enabled: 1 }, jobs: { pending_approval: 2, sent: 5 }, sent_last_7d: 5, connections: [{ provider: 'shopee', status: 'verified' }] };
 
-test('WhatsApp Cloudflare inicia pareamento por QR sem host externo ou credenciais Evolution', async () => {
+test('WhatsApp Cloudflare inicia pareamento por QR sem host externo ou credenciais Evolution', async (t) => {
   const ui = await boot((m, p) => {
     if (p === '/v1/me') return [200, me()];
     if (p.endsWith('/whatsapp/qr')) return [200, {state:'connecting',qr:'data:image/png;base64,aGVsbG8='}];
     return [404, {}];
   });
+  t.after(() => ui.w.close());
   await ui.click('2 · Conectar grupos');
   ui.q('input[type="checkbox"]').click();
   await ui.click('Conectar / gerar QR');
@@ -423,8 +424,9 @@ test('etiquetas preservam cada termo; nicho vazio permite buscar e campanha exig
   ui.type(ui.byLabel('Palavras-chave'),'SSD'); await sleep(20);
   assert.equal(ui.btn('Salvar rascunho').disabled,false);
 });
-test('WhatsApp QR e grupos usam Durable Object pela API real, sem simular conexão na interface',async()=>{
+test('WhatsApp QR e grupos usam Durable Object pela API real, sem simular conexão na interface',async(t)=>{
  const ui=await boot((m,p)=>{if(p==='/v1/me')return [200,me()];if(p.endsWith('/connections'))return [200,{items:[]}];if(p.endsWith('/destinations'))return [200,{items:[]}];if(p.endsWith('/whatsapp/qr'))return [200,{state:'waiting_for_qr',qr:'data:image/png;base64,aGVsbG8='}];if(p.endsWith('/whatsapp/groups'))return [200,[{id:'120363123456@g.us',title:'Grupo autorizado'}]];return [404,{}];});
+ t.after(()=>ui.w.close());
  await ui.click('2 · Conectar grupos');ui.q('input[type="checkbox"]').click();await ui.click('Conectar / gerar QR');await ui.waitFor(()=>ui.q('img[alt="QR Code para vincular o WhatsApp"]'),'QR');await ui.click('Listar grupos');await ui.waitFor(()=>ui.text().includes('Grupo autorizado'),'grupos');
  assert.ok(ui.text().includes('não oficial'));assert.ok(ui.calls.some(c=>c.method==='POST' && c.path.endsWith('/whatsapp/qr')));
 });

@@ -7,6 +7,7 @@ const M: Record<string, string> = {
   WHATSAPP_DISCONNECTED: 'WhatsApp desconectado. Gere um novo QR Code e vincule a conta novamente.',
   WHATSAPP_LOGGED_OUT: 'A sessão WhatsApp expirou. Apague a sessão e faça um novo pareamento.',
   WHATSAPP_SESSION_START_FAILED: 'Não foi possível iniciar a sessão WhatsApp no Cloudflare.',
+  WHATSAPP_RETRY_LIMIT: 'A sessão WhatsApp atingiu o limite de reconexões automáticas. Confirme o estado e inicie uma nova conexão pelo painel.',
   WHATSAPP_PROVIDER_FAILURE: 'O serviço WhatsApp no Cloudflare não respondeu corretamente.',
   WHATSAPP_NOT_CONFIGURED: 'O Durable Object de WhatsApp não está configurado neste Worker.',
   WHATSAPP_RISK_ACK_REQUIRED: 'Confirme que entende os riscos da conexão não oficial antes de parear.',
