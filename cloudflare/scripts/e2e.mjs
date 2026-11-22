@@ -35,18 +35,20 @@ const mock = http.createServer((req, res) => {
 
 const sh = (args) => execFileSync(process.execPath, [wr, ...args], { cwd: root, encoding: 'utf8', env: { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false' } });
 const sql = (q) => JSON.parse(sh(['d1', 'execute', 'DB', '--local', '--persist-to', persist, '--command', q, '--json']))[0].results;
-let dev;
+let dev, log = '';
 const stop = () => { try { if (dev?.pid) { if (process.platform === 'win32') execFileSync('taskkill', ['/pid', String(dev.pid), '/T', '/F'], { stdio: 'ignore' }); else dev.kill('SIGTERM'); } } catch {} mock.close();  };
 process.on('exit', stop);
 const call = async (method, p, body, h = {}) => {
   const r = await fetch(`http://localhost:${API}${p}`, { method, headers: { 'x-requested-with': 'ofertafiliado', 'content-type': 'application/json', ...h }, body: body === undefined ? undefined : JSON.stringify(body) });
-  return { status: r.status, body: await r.json() };
+  const text = await r.text();
+  try { return { status: r.status, body: JSON.parse(text) }; }
+  catch { throw new Error(`Resposta não JSON em ${method} ${p} (HTTP ${r.status}): ${text.slice(0, 500)}\nLogs do Worker:\n${log.slice(-1800)}`); }
 };
 try {
   sh(['d1', 'migrations', 'apply', 'DB', '--local', '--persist-to', persist]);
   const vars = { ENVIRONMENT: 'development', DEV_AUTH_EMAIL: 'owner@example.test', OWNER_EMAILS: 'owner@example.test', ENCRYPTION_KEY: Buffer.alloc(32, 5).toString('base64'), TELEGRAM_API_BASE: `http://127.0.0.1:${MOCK}`, SHOPEE_API_BASE: `http://127.0.0.1:${MOCK}/graphql` };
   dev = spawn(process.execPath, [wr, 'dev', '--local', '--port', String(API), '--persist-to', persist, '--test-scheduled', ...Object.entries(vars).flatMap(([k, v]) => ['--var', `${k}:${v}`])], { cwd: root, stdio: 'pipe' });
-  let log = ''; dev.stdout.on('data', (d) => (log += d)); dev.stderr.on('data', (d) => (log += d));
+  dev.stdout.on('data', (d) => (log += d)); dev.stderr.on('data', (d) => (log += d));
   for (let i = 0; i < 60 && !log.includes('Ready on'); i++) await new Promise((r) => setTimeout(r, 500));
   assert.ok(log.includes('Ready on'), 'wrangler dev não iniciou:\n' + log.slice(-800));
 
