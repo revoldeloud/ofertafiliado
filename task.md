@@ -108,6 +108,16 @@ Não declarar a missão integral finalizada enquanto persistirem estes bloqueios
 
 # task.md — Plano de execução rastreável
 
+## Pareamento WhatsApp recusado por versão desatualizada — 22/11/2026
+
+- [x] P — Telemetria da tentativa móvel em produção mostrou handshake Baileys seguido de `Client is outdated and was rejected by server`; a rota retornava HTTP 200 antes de encerrar a sessão, então o toast de início não confirmava código gerado.
+- [x] L/S — Resolver a revisão de WhatsApp Web em tempo real por `https://web.whatsapp.com/sw.js`, passá-la ao socket e interromper com erro claro, sem recorrer silenciosamente à versão antiga, se a fonte falhar.
+- [x] L/S — Identificar rejeição 405/outdated como erro terminal visível, evitar tentativas automáticas repetidas e preservar o diagnóstico entre consultas de estado até nova ação manual.
+- [x] L/S — Campo de telefone agora usa fundo branco, texto e cursor pretos; erros não exibem mensagem verde dizendo que a solicitação iniciou.
+- [x] S — 141 testes backend, 28 interface, typecheck frontend e dry-run de build Cloudflare passaram; busca real do service worker WhatsApp retornou versão `[2,3000,1055812008]` no teste manual deste ambiente.
+- [x] L/S — Não mostrar sucesso ou “código aparecerá” antes do servidor retornar QR/código; durante a conexão, informar que o WhatsApp ainda não confirmou a geração.
+- [ ] P — Publicar esta revisão, confirmar versões ativas e aguardar nova tentativa do proprietário; ainda não houve novo pareamento real após atualizar a versão.
+
 ## Correção do QR e pareamento por telefone — 22/11/2026
 
 - [x] P — Logs de produção confirmaram `SERVER_ERROR` na rota `/whatsapp/qr`: o armazenamento de autenticação não implementava `commitPatch`, callback atômico exigido pela versão Baileys instalada.
