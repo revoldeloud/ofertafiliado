@@ -1,10 +1,12 @@
 # OfertaFiliado
 
-## Revisão atual — 19/11/2026
+## Revisão atual — 22/11/2026
 
 Base React/TypeScript, Workers, Access e D1 preservada. Adaptadores Mercado Livre/Evolution, cursor, filtros e editor persistente implementados e testados com provedores simulados. **Isso não comprova operação real das novas integrações.** Mercado Livre exige token/permissões e não possui geração automática de links de afiliado homologada. WhatsApp exige servidor Evolution persistente, QR e grupo autorizado. Consulte [auditoria atual](docs/AUDIT_2026-11-19.md), [arquitetura](ARCHITECTURE.md) e [operação Evolution](infra/evolution/README.md).
 
 As seções datadas abaixo preservam o histórico. O manifesto `docs/evidence/release-2026-11-19.json` registra a publicação quando disponível.
+
+O Mercado Livre agora tem fluxo OAuth Authorization Code implementado localmente, com state único, segredo/token mantidos no servidor e callback HTTPS fixo. Para habilitá-lo em produção ainda é necessário configurar `PUBLIC_APP_ORIGIN`, cadastrar a URI mostrada no Developer Center, aplicar a migração 0005 e validar com a conta/permissões do proprietário. Isso não homologa links de afiliado.
 
 Plataforma de descoberta Shopee, curadoria e publicação em destinos Telegram autorizados. A implementação ativa usa **Cloudflare Workers + D1 + React/TypeScript**. `api/` e `cloudflare/recovered/` são protótipos legados, fora da operação atual.
 
