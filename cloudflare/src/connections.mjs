@@ -2,13 +2,13 @@ import { fail } from './errors.mjs';
 import { requireRole, OWNER } from './guards.mjs';
 import { auditIfChanged } from './audit.mjs';
 import { encryptSecret, decryptSecret } from './secrets.mjs';
-import { evolutionOrigin, evolutionState } from './adapters/evolution.mjs';
+import { whatsappSession } from './whatsapp.mjs';
 import { mlRequest } from './adapters/mercadolivre.mjs';
 import { ts } from './time.mjs';
 import { searchShopee } from './adapters/shopee.mjs';
 import { getMe, TelegramError } from './adapters/telegram.mjs';
 
-export const PROVIDERS = ['shopee', 'telegram', 'evolution', 'mercado_livre'];
+export const PROVIDERS = ['shopee', 'telegram', 'whatsapp_cloudflare', 'mercado_livre'];
 const aad = (org, provider) => `conn:${org}:${provider}`;
 
 function parseCredentials(provider, input, env) {
@@ -22,12 +22,7 @@ function parseCredentials(provider, input, env) {
     if (!app_id || !secret) fail('INVALID_CREDENTIALS', 400);
     return { app_id, secret };
   }
-  if (provider === 'evolution') {
-    const base_url = evolutionOrigin(env, input.base_url);
-    const api_key = s(input.api_key, /^\S{8,256}$/), instance = s(input.instance, /^[A-Za-z0-9_-]{1,64}$/);
-    if (!api_key || !instance || input.unofficial_risk_accepted !== true) fail('INVALID_CREDENTIALS', 400);
-    return { base_url, api_key, instance, unofficial_risk_accepted: true };
-  }
+  if (provider === 'whatsapp_cloudflare') return { unofficial_risk_accepted: input.unofficial_risk_accepted === true };
   if (provider === 'mercado_livre') {
     const access_token = s(input.access_token, /^\S{10,2048}$/);
     const client_id = s(input.client_id, /^\d{4,64}$/), client_secret = s(input.client_secret, /^\S{8,256}$/), refresh_token = s(input.refresh_token, /^\S{8,2048}$/);
@@ -65,8 +60,8 @@ export async function replaceCredentials(env, org, provider, previous, next) {
   return result.meta.changes === 1;
 }
 async function probe(env, deps, org, provider) {
+  if (provider === 'whatsapp_cloudflare') { const state=await whatsappSession(env,org,'/status'); if(state.state!=='connected') fail('WHATSAPP_DISCONNECTED',424); return; }
   const creds = await getCredentials(env, org, provider);
-  if (provider === 'evolution') { if ((await evolutionState(env, deps, creds)).state !== 'open') fail('EVOLUTION_DISCONNECTED', 424); return; }
   if (provider === 'mercado_livre') { await mlRequest(env, deps, creds.access_token, '/users/me'); return; }
   if (provider === 'telegram') { await getMe(env, deps, creds.bot_token); return; }
   await searchShopee({ env, deps, appId: creds.app_id, secret: creds.secret, keyword: null, limit: 1 });
@@ -100,7 +95,7 @@ export async function saveConnection(env, deps, identity, org, provider, input) 
     env.DB.prepare(`INSERT INTO connections(id,organization_id,provider,status,encrypted_credentials) SELECT ?,?,?,'configured',? WHERE ${OWNER} ON CONFLICT(organization_id,provider) DO UPDATE SET encrypted_credentials=excluded.encrypted_credentials,status='configured',last_error=NULL,last_verified_at=NULL`)
       .bind(crypto.randomUUID(), org, provider, blob, identity.userId, org),
     auditIfChanged(env.DB, org, identity.userId, 'connection.saved', 'connection', provider),
-    ...(['telegram','evolution'].includes(provider) ? [env.DB.prepare(`UPDATE destinations SET enabled=0,verified_at=NULL,last_error='CONNECTION_CHANGED' WHERE organization_id=? AND channel=? AND ${OWNER}`).bind(org, provider === 'evolution' ? 'whatsapp' : 'telegram', identity.userId, org)] : []),
+    ...(['telegram','whatsapp_cloudflare'].includes(provider) ? [env.DB.prepare(`UPDATE destinations SET enabled=0,verified_at=NULL,last_error='CONNECTION_CHANGED' WHERE organization_id=? AND channel=? AND ${OWNER}`).bind(org, provider === 'whatsapp_cloudflare' ? 'whatsapp' : 'telegram', identity.userId, org)] : []),
   ]);
   if (!r[0].meta.changes) fail('FORBIDDEN', 403);
   return verifyConnection(env, deps, identity, org, provider);
@@ -111,7 +106,7 @@ export async function deleteConnection(env, identity, org, provider) {
   const r = await env.DB.batch([
     env.DB.prepare(`DELETE FROM connections WHERE organization_id=? AND provider=? AND ${OWNER}`).bind(org, provider, identity.userId, org),
     auditIfChanged(env.DB, org, identity.userId, 'connection.deleted', 'connection', provider),
-    ...(['telegram','evolution'].includes(provider) ? [env.DB.prepare("UPDATE destinations SET enabled=0,last_error='CONNECTION_DELETED' WHERE organization_id=? AND channel=? AND enabled=1").bind(org, provider === 'evolution' ? 'whatsapp' : 'telegram')] : []),
+    ...(['telegram','whatsapp_cloudflare'].includes(provider) ? [env.DB.prepare("UPDATE destinations SET enabled=0,last_error='CONNECTION_DELETED' WHERE organization_id=? AND channel=? AND enabled=1").bind(org, provider === 'whatsapp_cloudflare' ? 'whatsapp' : 'telegram')] : []),
   ]);
   if (!r[0].meta.changes) fail('NOT_FOUND', 404);
   return { deleted: true };

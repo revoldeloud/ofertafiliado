@@ -1,4 +1,4 @@
-import { sendEvolution } from './adapters/evolution.mjs';
+import { whatsappSession } from './whatsapp.mjs';
 import { getCredentials, markConnectionError } from './connections.mjs';
 import { sendMessage, sendPhoto, TelegramError } from './adapters/telegram.mjs';
 import { ts, parseTs, addMs, MINUTE, HOUR, DAY } from './time.mjs';
@@ -15,7 +15,7 @@ async function claim(db, job, now) {
     AND EXISTS (SELECT 1 FROM organizations o WHERE o.id=publication_jobs.organization_id AND o.publishing_enabled=1)
     AND EXISTS (SELECT 1 FROM campaigns c WHERE c.id=publication_jobs.campaign_id AND c.status!='paused')
     AND EXISTS (SELECT 1 FROM destinations d WHERE d.id=publication_jobs.destination_id AND d.enabled=1 AND d.verified_at IS NOT NULL)
-    AND EXISTS (SELECT 1 FROM connections k WHERE k.organization_id=publication_jobs.organization_id AND k.provider=(SELECT CASE WHEN channel='whatsapp' THEN 'evolution' ELSE 'telegram' END FROM destinations WHERE id=publication_jobs.destination_id) AND k.status='verified')
+    AND EXISTS (SELECT 1 FROM connections k WHERE k.organization_id=publication_jobs.organization_id AND k.provider=(SELECT CASE WHEN channel='whatsapp' THEN 'whatsapp_cloudflare' ELSE 'telegram' END FROM destinations WHERE id=publication_jobs.destination_id) AND k.status='verified')
     AND NOT EXISTS (SELECT 1 FROM publication_jobs p WHERE p.destination_id=publication_jobs.destination_id AND p.id!=publication_jobs.id AND (p.status='running' OR ((p.status='sent' OR (p.status='failed' AND p.last_error='UNKNOWN_DELIVERY')) AND COALESCE(p.sent_at,p.claimed_at)>?)))
     AND NOT EXISTS (SELECT 1 FROM audit_events a WHERE a.organization_id=publication_jobs.organization_id AND a.resource_type='destination' AND a.resource_id=publication_jobs.destination_id AND a.action IN ('destination.test_claimed','destination.test_sent') AND a.created_at>?)
     AND ((SELECT count(*) FROM publication_jobs p WHERE p.destination_id=publication_jobs.destination_id AND (p.status='sent' OR (p.status='failed' AND p.last_error='UNKNOWN_DELIVERY')) AND COALESCE(p.sent_at,p.claimed_at)>?)
@@ -50,7 +50,7 @@ async function finish(db, job, now, status, { messageId, code, next }) {
   stmts.push(db.prepare("INSERT INTO publication_attempts(id,organization_id,job_id,status,provider_message_id,error_code) SELECT ?,?,?,?,?,? WHERE changes()>0").bind(crypto.randomUUID(), job.organization_id, job.id, status, messageId ?? null, code ?? null));
   stmts.push(db.prepare("INSERT INTO audit_events(id,organization_id,actor_id,action,resource_type,resource_id) SELECT ?,?,NULL,?,'publication_job',? WHERE changes()>0").bind(crypto.randomUUID(), job.organization_id, `publication.${status === 'retry' ? 'retry_scheduled' : status}`, job.id));
   if (code === 'DESTINATION_REJECTED') stmts.push(db.prepare("UPDATE destinations SET enabled=0,last_error='DESTINATION_REJECTED' WHERE id=? AND organization_id=?").bind(job.destination_id, job.organization_id));
-  if (code === 'UNAUTHORIZED') stmts.push(markConnectionError(db, job.organization_id, job.channel === 'whatsapp' ? 'evolution' : 'telegram', 'UNAUTHORIZED'));
+  if (code === 'UNAUTHORIZED') stmts.push(markConnectionError(db, job.organization_id, job.channel === 'whatsapp' ? 'whatsapp_cloudflare' : 'telegram', 'UNAUTHORIZED'));
   await db.batch(stmts);
 }
 async function send(env, deps, token, job) {
@@ -74,9 +74,9 @@ export async function dispatchJob(env, deps, jobId) {
   const attempts = job.attempt_count + 1;
   let definite = true; // true enquanto a requisição de envio ainda não foi emitida
   try {
-    const creds = await getCredentials(env, job.organization_id, job.channel === 'whatsapp' ? 'evolution' : 'telegram');
+    const creds = job.channel === 'whatsapp' ? null : await getCredentials(env, job.organization_id, 'telegram');
     definite = false;
-    const result = job.channel === 'whatsapp' ? await sendEvolution(env, deps, creds, job.external_id, job.message_text, job.image_url) : await send(env, deps, creds.bot_token, job);
+    const result = job.channel === 'whatsapp' ? await whatsappSession(env,job.organization_id,'/send','POST',{jid:job.external_id,text:job.message_text,image_url:job.image_url}) : await send(env, deps, creds.bot_token, job);
     await finish(db, job, deps.now(), 'sent', { messageId: String(result.message_id) });
     return 'sent';
   } catch (e) {

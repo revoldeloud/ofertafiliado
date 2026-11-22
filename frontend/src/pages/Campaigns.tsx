@@ -69,7 +69,7 @@ function Form({ ctx, editing, dests, close, saved }: { ctx: Ctx; editing: Campai
         {activeDestinations.length === 0
           ? <div className="mt-3 rounded-lg bg-amber-400/[.08] p-3 text-xs text-amber-200">Ainda não existe um destino habilitado e verificado. Você pode salvar um rascunho ou <button type="button" className="font-semibold underline" onClick={() => ctx.go('channels')}>conectar um grupo em Canais</button>.</div>
           : !destinationReady && <p className="mt-2 text-xs text-amber-200">Selecione um grupo habilitado para ativar a automação.</p>}
-        <p className="mt-2 text-[11px] text-slate-500">Destinos Telegram e WhatsApp verificados são reutilizados nas campanhas. O WhatsApp requer Evolution API conectada.</p>
+        <p className="mt-2 text-[11px] text-slate-500">Destinos Telegram e WhatsApp verificados são reutilizados nas campanhas. O WhatsApp requer uma sessão conectada no Cloudflare e grupos autorizados.</p>
       </div>
 
       <div className="rounded-xl border border-line bg-[#0b111a] p-3">

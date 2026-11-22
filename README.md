@@ -2,7 +2,7 @@
 
 ## Revisão atual — 22/11/2026
 
-Base React/TypeScript, Workers, Access e D1 preservada. O OAuth Authorization Code do Mercado Livre, incluindo callback fixo, está implantado e coberto por testes simulados; a autorização real da conta ainda precisa ser concluída. **Isso não comprova permissões reais nem homologação das novas integrações.** Mercado Livre não tem geração automática de links de afiliado homologada. WhatsApp exige servidor Evolution persistente, QR e grupo autorizado. Consulte [auditoria atual](docs/AUDIT_2026-11-19.md), [arquitetura](ARCHITECTURE.md) e [operação Evolution](infra/evolution/README.md).
+Base React/TypeScript, Workers, Access e D1 preservada. O OAuth Authorization Code do Mercado Livre, incluindo callback fixo, está implantado e coberto por testes simulados; a autorização real da conta ainda precisa ser concluída. **Isso não comprova permissões reais nem homologação das integrações.** Mercado Livre não tem geração automática de links de afiliado homologada. WhatsApp usa Baileys em Durable Object Cloudflare; pareamento, envio real e reconexão em produção ainda precisam ser homologados. Consulte [auditoria atual](docs/AUDIT_2026-11-19.md), [arquitetura](ARCHITECTURE.md) e [implantação](docs/DEPLOY.md).
 
 As seções datadas abaixo preservam o histórico. O manifesto `docs/evidence/release-2026-11-19.json` registra a publicação quando disponível.
 

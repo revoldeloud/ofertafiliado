@@ -10,14 +10,14 @@ flowchart TD
   CRON["Cron a cada 5 minutos"] --> API
   API --> D1["D1: organizações, ofertas e fila"]
   API --> MARKET["Shopee / Mercado Livre"]
-  API --> CHANNEL["Telegram / Evolution externa"]
+  API --> CHANNEL["Telegram / WhatsApp Durable Object"]
 ```
 
 ## Persistência e segurança
 
 Organização em cada recurso; RBAC owner/operator/viewer revalidado no SQL de mutações; JWT Access com verificação de assinatura, emissor, audiência e validade. A API não expõe workers.dev e não usa autenticação própria por senha. O frontend fica protegido pelo Access. Mutações exigem mesma origem e cabeçalho anti-CSRF.
 
-Credenciais são cifradas no servidor com AES-256-GCM e AAD organização/provedor; a interface nunca as recebe de volta. `EVOLUTION_ALLOWED_ORIGINS` restringe os servidores externos que podem receber a API key. Não adicionar domínios desconhecidos.
+Credenciais de marketplace são cifradas no servidor com AES-256-GCM e AAD organização/provedor; a interface nunca as recebe de volta. Credenciais Baileys e chaves Signal ficam no SQLite do Durable Object cifradas com AES-256-GCM e AAD contendo ID do objeto, namespace e chave. Nenhuma API key é enviada a servidor externo.
 
 Migrações em `cloudflare/migrations/`: baseline, plataforma P0, observações de preço e motor de marketplaces/modelos/cursor. Cada arquivo deve ser aplicado uma única vez e registrado no ledger do Wrangler. Backups/Time Travel precisam de teste de restauração separado.
 
@@ -34,7 +34,7 @@ Modelos por organização em `message_templates`; campos obrigatórios `{nome}`,
 - **Shopee:** `productOfferV2` com tipos de lista, pesquisa, categoria/loja/item, AMS/Key Seller, ordenações documentadas e dados de vendas/comissão/loja; `shopOfferV2` e `shopeeOfferV2` para descoberta de lojas e campanhas; `conversionReport` e `validatedReport`; feeds `listItemFeeds`/`getItemFeedData`; `generateShortLink` individual e lote. Todas as chamadas usam SHA256 AppID+timestamp+payload+secret, validação dos parâmetros, autenticação organizacional e auditoria. Retornos de relatórios e feeds são transitórios; cursores da Shopee expiram em 30 s. `productOfferV2` não tem campo de cupom no Explorer; a coluna dinâmica do feed não foi validada com resposta real. `priceMax` nunca é preço anterior; o histórico compara o menor preço observado e variações/SKUs podem mudar.
 - **Mercado Livre:** OAuth oficial authorization-code, com `state` aleatório de uso único, vinculado ao proprietário/organização e expirado em 10 minutos; client secret temporário cifrado em D1 e troca de código exclusivamente no backend. URI de retorno HTTPS fixa, definida por `PUBLIC_APP_ORIGIN`. Access/refresh tokens cifrados e refresh token rotacionado com lease D1. Catálogo por termo/categoria e offset. 403 é bloqueio de permissão; não há fallback por cookies/scraping. **Não há geração automática de links de afiliado homologada.** Link gerado no painel oficial pode ser vinculado pelo proprietário, com declaração explícita. Isso não comprova atribuição de comissão. Produtos sem link autorizado nunca entram na fila.
 - **Telegram:** Bot API, validação de destino, texto/imagem; o ID retornado comprova aceite pela API, não leitura.
-- **WhatsApp:** Evolution API externa persistente, QR, grupos e envio. Não oficial, com risco de bloqueio. Sem host configurado, os botões retornam erro explícito; não simular conexão. Instância precisa existir no servidor Evolution. Repareamento pode exigir novo QR. Ver `infra/evolution/README.md`.
+- **WhatsApp:** Baileys/baileyrs em Durable Object Cloudflare; sessão por organização, QR, armazenamento cifrado e alarmes de reconexão, listagem de grupos e envio de texto/imagem. Cliente não oficial, com risco de desconexão/restrição. Alarme tenta recuperar a sessão, mas não garante conexão contínua; pair e entrega precisam ser validados com conta e grupo autorizados.
 
 ## Fora do runtime
 

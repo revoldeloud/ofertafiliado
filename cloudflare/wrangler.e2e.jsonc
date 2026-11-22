@@ -1,0 +1,15 @@
+{
+  "$schema": "https://developers.cloudflare.com/workers/wrangler/config-schema.json",
+  "name": "central-afiliados-api-e2e",
+  "main": "src/index.mjs",
+  "compatibility_date": "2026-11-13",
+  "d1_databases": [{
+    "binding": "DB",
+    "database_name": "central-afiliados-prod",
+    "database_id": "207c28be-a5a2-44bb-9589-cf6e98a732ef",
+    "migrations_dir": "migrations"
+  }],
+  "vars": { "ENVIRONMENT": "development" },
+  "triggers": { "crons": ["*/5 * * * *"] },
+  "rules": [{ "type": "CompiledWasm", "globs": ["**/*.wasm"], "fallthrough": false }]
+}

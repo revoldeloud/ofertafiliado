@@ -1,6 +1,6 @@
 ## ADR — 19/11/2026 — Integração incremental autorizada
 
-Preservar Workers/D1/Access/React; adaptadores Mercado Livre e Evolution independentes, sem copiar fontes sem licença explícita. D1/Cron resolvem cursor, modelos e filas, sem n8n/PostgreSQL no núcleo. Evolution requer servidor persistente externo e aviso no painel. Rede/5xx/envio sem ID não têm fallback nem retry cego; entrega incerta consome intervalo/quota e impede recriação duplicada.
+Preservar Workers/D1/Access/React; adaptadores Mercado Livre e canal WhatsApp independentes, sem copiar fontes sem licença explícita. D1/Cron resolvem cursor, modelos e filas, sem n8n/PostgreSQL no núcleo. WhatsApp usa Baileys não oficial em Durable Object, com consentimento explícito, sessão cifrada e aviso no painel. Rede/5xx/envio sem ID não têm fallback nem retry cego; entrega incerta consome intervalo/quota e impede recriação duplicada.
 
 Mercado Livre usa token/refresh cifrado e lease contra renovação concorrente. 403 não é contornado. Sem contrato autorizado de geração de links homologado, permitir vínculo declarado do painel oficial sem afirmar atribuição de comissão. Não inventar preço/cupom.
 
@@ -115,3 +115,13 @@ O texto aprovado é gravado no job (`message_text`) a partir do registro verific
 A API oficial respondeu intermitentemente com GraphQL `10000` em buscas por palavra-chave, inclusive durante homologação real anterior. Repetir a mesma consulta uma vez, após 250 ms, com nova assinatura. Se o erro persistir, devolver `SHOPEE_SYSTEM_ERROR` (502) sem substituir a consulta por catálogo. Não repetir 429, 401/403, falhas de rede ou outros erros. O limite evita uma sequência de requisições ao provedor e preserva a origem dos resultados.
 
 
+
+## ADR — 2026-11-22 — Runtime Web Workers sem compatibilidade Node
+
+**Problema:** o E2E workerd falhou antes de iniciar a sessão Baileys porque `nodejs_compat` expunha `process.getBuiltinModule`; o loader opcional do pacote então chamava `createRequire(import.meta.url)` com URL indefinida no bundle Worker. O entrypoint `@oxidezap/baileyrs/host` suporta os recursos nativos do Worker sem os módulos Node.
+
+**Decisão:** remover `nodejs_compat` do Worker e aplicar no `postinstall` uma guarda mínima ao loader opcional da dependência: só usar `createRequire` quando `import.meta.url` for uma URL. No Worker, o loader passa a usar a implementação interna compatível com Web APIs. A compilação Wrangler continua passando. O workflow publica após a verificação obrigatória em push para `main`, além do acionamento manual.
+
+**Ajuste adicional:** importar Baileys, QRCode e o WASM sob demanda apenas ao iniciar a sessão, para que os outros endpoints do Worker não carreguem o runtime WhatsApp. Reconexões usam backoff crescente e param após oito tentativas; o proprietário pode iniciar nova tentativa no painel. O polling de estado mostra QR/conexão sem exigir atualização manual.
+
+**Ferramentas:** Wrangler atualizado de 4.162.0 para 4.166.0 após erros de runtime no E2E local; bundle segue abaixo de 3 MiB gzip. O E2E workerd ainda está em validação no CI.
