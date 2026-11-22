@@ -1,0 +1,47 @@
+{
+  "date": "2026-11-22",
+  "source_commit": "de75ec7974d5cf25e11fd53a3da1f7440c82e605",
+  "pull_request": 11,
+  "marketplace": "mercado_livre",
+  "migration": {
+    "file": "0005_mercado_livre_oauth.sql",
+    "applied_at_utc": "2026-11-22T11:47:34Z",
+    "d1_database": "central-afiliados-prod"
+  },
+  "deployments": {
+    "api": {
+      "script": "central-afiliados-api",
+      "deployment_id": "8396df7f-8b23-4ef2-aeaa-7ba46ed35deb",
+      "version_id": "9d7c8032-940e-4ea5-832f-322f2f963f7b",
+      "traffic_percent": 100
+    },
+    "frontend": {
+      "script": "ofertafiliado",
+      "deployment_id": "526d1751-8a52-4129-a663-c301be3cfcd8",
+      "version_id": "3ba642ad-ef1f-4f10-87b0-802e7cbb744a",
+      "traffic_percent": 100
+    }
+  },
+  "verified_after_deploy": {
+    "d1_migration_ledger": true,
+    "public_app_origin_binding_present": true,
+    "access_and_encryption_secret_bindings_preserved": true,
+    "frontend_api_service_binding_preserved": true,
+    "scheduler_cron": "*/5 * * * *"
+  },
+  "validation": {
+    "backend_tests_passed": 136,
+    "frontend_tests_passed": 26,
+    "frontend_build_and_typecheck_passed": true,
+    "github_pull_request_ci_passed": true,
+    "local_wrangler_e2e": "blocked by uv_interface_addresses error in environment",
+    "live_oauth_authorization": "pending owner app registration and account consent",
+    "affiliate_link_generation": "not homologated"
+  },
+  "pre_migration_backup": {
+    "captured_at_utc": "2026-11-22T11:47:16Z",
+    "tables": 17,
+    "rows": 1359,
+    "gzip_integrity_checked": true
+  }
+}
