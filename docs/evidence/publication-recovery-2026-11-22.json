@@ -1,0 +1,46 @@
+{
+  "date_brasilia": "2026-11-22",
+  "issue": "Automated publications stopped after campaign discovery began returning no_candidates.",
+  "diagnosis": {
+    "cron": "*/5 * * * * continued running",
+    "shopee_http_status": 200,
+    "campaign_result_before_fix": "no_candidates",
+    "cause": "Comma-separated campaign labels were joined into one phrase, and strict title relevance required every significant word across all labels in one product title.",
+    "last_previous_telegram_acceptance_utc": "2026-11-20T17:25:03Z"
+  },
+  "correction": {
+    "behavior": "Search each comma-separated label independently; require every significant word within that label; persist a rotating label cursor.",
+    "migration": "0006_campaign_keyword_cursor.sql",
+    "pr": 12,
+    "main_commit": "3732d52a5d6474dc84474f1d03760e06d484c75f"
+  },
+  "verification": {
+    "local_backend_tests_passed": 138,
+    "local_syntax_check": "passed",
+    "github_workflow_run_id": 45032400821,
+    "github_workflow_conclusion": "success"
+  },
+  "production": {
+    "migration_applied_at_utc": "2026-11-22T14:24:23Z",
+    "migration_ledger_recorded": true,
+    "pre_migration_time_travel_bookmark": "0000078f-00000000-0000512b-c2809caf5408caddf521b09508b8f92e",
+    "worker": "central-afiliados-api",
+    "deployment_id": "7a1be8d5-e3f8-44df-9aa9-5cfed1665f24",
+    "version_id": "dfc91a88-7ded-4d49-85c4-c426cd3a3ed4",
+    "traffic_percent": 100,
+    "deployed_at_utc": "2026-11-22T14:24:40Z",
+    "cron_preserved": "*/5 * * * *",
+    "bindings_and_secrets_preserved": true
+  },
+  "first_scheduled_run_after_deploy": {
+    "campaign_run_at_utc": "2026-11-22T14:25:02Z",
+    "discovery_result": "queued",
+    "telegram_attempt_status": "sent",
+    "provider_message_id_present": true,
+    "accepted_at_utc": "2026-11-22T14:25:08Z",
+    "previous_sent_jobs": 43,
+    "sent_jobs_after_run": 44,
+    "manual_trigger_used": false
+  },
+  "limit": "Telegram acceptance is verified; recipient reading is not."
+}
