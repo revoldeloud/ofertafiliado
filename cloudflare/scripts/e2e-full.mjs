@@ -47,7 +47,7 @@ try {
   assert.ok(tpl.body.includes('{preco_atual}'));
   assert.equal((await call('PUT',`/v1/orgs/${org}/message-template`,{body:tpl.body},{origin:base})).status,200);
   assert.equal((await call('GET',`/v1/orgs/outra/message-template`)).status,404);
-  assert.equal((await call('POST',`/v1/orgs/${org}/whatsapp/qr`,{},{origin:base})).status,424);
+  const deniedQr = await call('POST',`/v1/orgs/${org}/whatsapp/qr`,{},{origin:base}); assert.equal(deniedQr.status,400); assert.equal((await deniedQr.json()).code,'WHATSAPP_RISK_ACK_REQUIRED');
   assert.equal((await call('GET',`/v1/orgs/${org}/whatsapp/groups`)).status,424);
   console.log('E2E INTEGRADO OK — frontend + service binding + API + D1');
 } catch (e) { console.error('E2E INTEGRADO FALHOU:', e.message); process.exitCode = 1; }
