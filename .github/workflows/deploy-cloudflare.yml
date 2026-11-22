@@ -45,9 +45,9 @@ jobs:
   deploy:
     name: Publish production Workers
     needs: verify
-    # Production writes (D1 migration and Worker deploys) require an explicit
-    # manual workflow dispatch on main. Pushes and pull requests only verify.
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    # Pull requests only verify. An authorized merge to main deploys after CI;
+    # workflow_dispatch remains available for an explicit production release.
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -76,4 +76,3 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-
