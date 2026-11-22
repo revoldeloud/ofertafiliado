@@ -4,7 +4,7 @@ import fs from 'node:fs';
 /** Shim mínimo de D1 sobre node:sqlite, com batch transacional (semântica equivalente à do D1). */
 export function makeDb() {
   const raw = new DatabaseSync(':memory:');
-  for (const f of ['0001_baseline.sql', '0002_p0_platform.sql', '0003_offer_price_observations.sql', '0004_marketplace_engine.sql']) raw.exec(fs.readFileSync(new URL('../migrations/' + f, import.meta.url), 'utf8'));
+  for (const f of ['0001_baseline.sql', '0002_p0_platform.sql', '0003_offer_price_observations.sql', '0004_marketplace_engine.sql', '0005_mercado_livre_oauth.sql']) raw.exec(fs.readFileSync(new URL('../migrations/' + f, import.meta.url), 'utf8'));
   class Statement {
     constructor(sql) { this.sql = sql; this.params = []; }
     bind(...p) { this.params = p; return this; }
@@ -80,7 +80,7 @@ export function makeFetch(world) {
 }
 export function makeCtx(overrides = {}) {
   const db = makeDb(), world = makeWorld(), clock = { t: new Date('2026-11-13T12:00:00Z') };
-  const env = { DB: db, ENCRYPTION_KEY: KEY, ENVIRONMENT: 'production', OWNER_EMAILS: 'alice@example.test', ...overrides };
+  const env = { DB: db, ENCRYPTION_KEY: KEY, ENVIRONMENT: 'production', OWNER_EMAILS: 'alice@example.test', PUBLIC_APP_ORIGIN: 'https://app.example.test', ...overrides };
   const deps = { fetch: makeFetch(world), now: () => new Date(clock.t), random: () => 0.5 };
   db.raw.exec(`INSERT INTO organizations(id,name) VALUES('a','A'),('b','B');
     INSERT INTO users(id,email,password_hash) VALUES('alice','alice@example.test','!federated'),('oscar','oscar@example.test','!federated'),('viewer','viewer@example.test','!federated'),('bob','bob@example.test','!federated');
