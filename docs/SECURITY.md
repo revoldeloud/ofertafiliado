@@ -1,5 +1,9 @@
 # SECURITY.md — Segurança e conformidade
 
+## OAuth Mercado Livre — 22/11/2026
+
+O fluxo está implantado em produção. A API mantém `state` de uso único e client secret temporário cifrado; o callback aceita somente a origem HTTPS configurada. Migração 0005 aplicada. Verificação de deployment confirma `PUBLIC_APP_ORIGIN`, binding D1, binding frontend→API, segredos preexistentes e cron intactos. Testes do fluxo usam provedores simulados; a autorização do proprietário e os scopes reais ainda não foram homologados.
+
 ## Revisão de 15/11/2026
 
 Controles adicionais locais/sandbox: deduplicação no INSERT entre campanhas, pausa global também no teste de destino, invalidação da autorização dos destinos após troca do token, papel revalidado no SQL de reverificação, rotação criptográfica com compare-and-set, limite de bytes durante leitura de JSON e comparação da origem completa no CSRF. Ver regressões em `cloudflare/tests/http.test.mjs`, `publications.test.mjs` e `connections.test.mjs`.
