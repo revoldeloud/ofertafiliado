@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 
-const root = fileURLToPath(new URL('..', import.meta.url)), wr = path.join(root, 'node_modules/wrangler/bin/wrangler.js');
+const root = fileURLToPath(new URL('..', import.meta.url)), wr = path.join(root, 'node_modules/wrangler/bin/wrangler.js'), config = path.join(root, 'wrangler.e2e.jsonc');
 const persist = fs.mkdtempSync(path.join(os.tmpdir(), 'oferta-e2e-'));
 const MOCK = 8799, API = 8788, BOT = '123456789:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
 const world = { sent: [], calls: [], block: false };
@@ -45,9 +45,9 @@ const call = async (method, p, body, h = {}) => {
   catch { throw new Error(`Resposta não JSON em ${method} ${p} (HTTP ${r.status}): ${text.slice(0, 500)}\nLogs do Worker:\n${log.slice(-1800)}`); }
 };
 try {
-  sh(['d1', 'migrations', 'apply', 'DB', '--local', '--persist-to', persist]);
+  sh(['--config', config, 'd1', 'migrations', 'apply', 'DB', '--local', '--persist-to', persist]);
   const vars = { ENVIRONMENT: 'development', DEV_AUTH_EMAIL: 'owner@example.test', OWNER_EMAILS: 'owner@example.test', ENCRYPTION_KEY: Buffer.alloc(32, 5).toString('base64'), TELEGRAM_API_BASE: `http://127.0.0.1:${MOCK}`, SHOPEE_API_BASE: `http://127.0.0.1:${MOCK}/graphql` };
-  dev = spawn(process.execPath, [wr, 'dev', '--local', '--port', String(API), '--persist-to', persist, '--test-scheduled', ...Object.entries(vars).flatMap(([k, v]) => ['--var', `${k}:${v}`])], { cwd: root, stdio: 'pipe' });
+  dev = spawn(process.execPath, [wr, '--config', config, 'dev', '--local', '--port', String(API), '--persist-to', persist, '--test-scheduled', ...Object.entries(vars).flatMap(([k, v]) => ['--var', `${k}:${v}`])], { cwd: root, stdio: 'pipe' });
   dev.stdout.on('data', (d) => (log += d)); dev.stderr.on('data', (d) => (log += d));
   for (let i = 0; i < 60 && !log.includes('Ready on'); i++) await new Promise((r) => setTimeout(r, 500));
   assert.ok(log.includes('Ready on'), 'wrangler dev não iniciou:\n' + log.slice(-800));
