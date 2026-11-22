@@ -1,5 +1,8 @@
 const M: Record<string, string> = {
   ML_ACCESS_DENIED: 'O Mercado Livre recusou o acesso a este recurso. Verifique as permissões da aplicação no portal do desenvolvedor.',
+  OAUTH_NOT_CONFIGURED: 'OAuth do Mercado Livre ainda não foi configurado para o domínio oficial desta instalação.',
+  OAUTH_STATE_INVALID: 'A autorização expirou ou não pertence a esta sessão. Inicie a conexão novamente.',
+  OAUTH_DENIED: 'A autorização do Mercado Livre foi cancelada.', OAUTH_CODE_INVALID: 'O Mercado Livre não retornou um código válido. Tente conectar novamente.',
   INVALID_TEMPLATE: 'Modelo inválido. Inclua {nome}, {preco_atual} e {link}, use apenas os campos permitidos e no máximo 650 caracteres.',
   EVOLUTION_ORIGIN_NOT_ALLOWED: 'Servidor Evolution não autorizado nesta instalação. O administrador precisa configurar EVOLUTION_ALLOWED_ORIGINS com a URL HTTPS do servidor persistente.',
   INVALID_EVOLUTION_URL: 'Informe uma URL HTTPS válida da Evolution API.',

@@ -6,6 +6,8 @@ O workflow verifica PRs/pushes; produção exige dispatch manual em main. Deploy
 
 WhatsApp requer servidor Evolution persistente existente, instância, pareamento e configuração de EVOLUTION_ALLOWED_ORIGINS. `keep_vars` preserva variáveis operacionais nos próximos deploys Wrangler. Consulte `infra/evolution/README.md`. Mercado Livre requer tokens/permissões e não dispõe de geração automática de links homologada nesta entrega.
 
+Para OAuth do Mercado Livre, configure na API a variável `PUBLIC_APP_ORIGIN` com a origem HTTPS exata do Worker de frontend protegido pelo Access (sem barra final), antes de aplicar `0005_mercado_livre_oauth.sql` e publicar o novo código. Cadastre no Mercado Livre Developer Center a URI exibida no painel (`<PUBLIC_APP_ORIGIN>/v1/oauth/mercado_livre/callback`). A URI deve ser idêntica. Nunca configure esse domínio por cabeçalho Host dinâmico.
+
 # DEPLOY.md — Colocar em produção (executar manualmente)
 
 Nada aqui é executado automaticamente. Revise antes de cada comando.

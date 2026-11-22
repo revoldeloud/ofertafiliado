@@ -34,6 +34,9 @@ A documentação pública da Open API de Afiliados indica `priceMin` (menor pre�
 
 # DECISIONS.md — Registro de decisões arquiteturais
 
+## ADR — 2026-11-22 — OAuth Mercado Livre no backend
+Substituir a colagem manual de access/refresh tokens por Authorization Code oficial. O navegador recebe somente a URL de autorização; o state aleatório é guardado por hash, de uso único, expira em 10 minutos, e liga usuário/organização. O client secret temporário fica cifrado em D1; o callback troca o code no backend e guarda access/refresh tokens cifrados no registro de conexão. O domínio vem de `PUBLIC_APP_ORIGIN` HTTPS fixo, não do cabeçalho Host. A URI deve ser cadastrada exatamente no Developer Center. Testes simulados validam isolamento, consumo único e formato do token exchange; autorização e escopos reais continuam pendentes. A API de afiliados não foi presumida nem implementada.
+
 ## ADR — 2026-11-15 — Credenciais coladas e atualização revisável
 
 A captura de produção demonstra a interface anterior, com confirmação de reverificação apesar de conexão com erro. A consulta de leitura confirmou `PROVIDER_FAILURE`; o corpo da resposta 400 não foi fornecido, portanto sua causa permanece não confirmada. Normalizar somente espaços externos de App ID/Secret/token, preservando a rejeição de entradas vazias e espaços internos. Nunca registrar valores em erros/logs. Adicionar favicon SVG servido localmente e redirecionar o caminho legado `.ico` para ele.

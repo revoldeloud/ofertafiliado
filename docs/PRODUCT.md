@@ -14,7 +14,7 @@ Afiliado individual e pequenas equipes. Onboarding: criar conta -> conectar mark
 - Dashboard responsivo, onboarding guiado, estados de erro e auditoria.
 
 ## P1
-- Mercado Livre: catálogo + OAuth e funções de afiliados **somente se oficialmente disponibilizadas**.
+- Mercado Livre: catálogo + fluxo OAuth oficial (authorization code) para obter permissões; funções de afiliados **somente se oficialmente disponibilizadas**.
 - Gateway de IA: API key BYOK, endpoints compatíveis, Ollama seguro, templates e limites de custo.
 - Curadoria automática com aprovação configurável; métricas de cliques quando rastreamento permitido.
 

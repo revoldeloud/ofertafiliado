@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Connection, Ctx } from '../types';
 import { api, ApiError } from '../api';
 import { useResource } from '../hooks';
@@ -9,10 +9,15 @@ import ShopeeApiTools from './ShopeeApiTools';
 export default function Marketplaces({ ctx }: { ctx: Ctx }) {
   const conns = useResource<{ items: Connection[] }>(`${ctx.base}/connections`, ctx.version);
   const [f, setF] = useState({ app_id: '', secret: '' }), [ok, setOk] = useState('');
-  const [ml,setMl]=useState({access_token:'',refresh_token:'',client_id:'',client_secret:''});
+  const [ml,setMl]=useState({client_id:'',client_secret:''});
   const act = useAction();
   const sp = conns.data?.items.find((c) => c.provider === 'shopee');
   const mlConn = conns.data?.items.find((c) => c.provider === 'mercado_livre');
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('oauth') === 'mercado_livre_connected') setOk('Mercado Livre conectado e verificado.');
+    if (params.has('oauth')) { params.delete('oauth'); window.history.replaceState({}, '', `${window.location.pathname}${params.size ? `?${params}` : ''}${window.location.hash}`); }
+  }, []);
   const run = (fn: () => Promise<unknown>, msg: string) => act.run(async () => { setOk(''); const result = await fn() as { status?: string; last_error?: string } | undefined; conns.reload(); if (result?.status === 'error') throw new ApiError(result.last_error ?? 'PROVIDER_FAILURE', 422); setOk(msg); });
   return <>
     <Heading eyebrow="CONEXÕES / MARKETPLACES" title="Marketplaces" text="Fontes oficiais. A plataforma nunca cria preços, descontos, comissões ou links por conta própria." />
@@ -25,10 +30,13 @@ export default function Marketplaces({ ctx }: { ctx: Ctx }) {
         <Field label="Secret"><input className={inputClass} type="password" autoComplete="off" value={f.secret} onChange={(e) => setF({ ...f, secret: e.target.value })} /></Field>
         <div className="flex gap-2 sm:col-span-2"><Btn type="submit" kind="primary" busy={act.busy} disabled={!f.app_id || !f.secret}>Salvar e verificar</Btn>{sp && <><Btn busy={act.busy} onClick={() => run(() => api('POST', `${ctx.base}/connections/shopee/verify`), 'Verificação concluída.')}>Reverificar</Btn><Btn kind="danger" onClick={() => { if (window.confirm('Remover as credenciais da Shopee?')) run(() => api('DELETE', `${ctx.base}/connections/shopee`), 'Conexão removida.'); }}>Remover</Btn></>}</div></form> : <p className="mt-3 text-xs text-slate-500">Somente o proprietário gerencia credenciais.</p>}</Card>
     <Card className="mt-4"><div className="flex items-center justify-between"><h2 className="font-semibold">Mercado Livre</h2><Badge status={mlConn?.status ?? 'not_configured'} /></div>
-    <p className="mt-2 text-xs leading-5 text-slate-400">Informe tokens obtidos pelo fluxo OAuth do Mercado Livre. O acesso ao catálogo depende das permissões concedidas pelo provedor. A geração automática de links de afiliado não tem contrato autorizado validado; links podem ser vinculados na tela Ofertas após geração no painel oficial.</p>
-    {ctx.isOwner && <form className="mt-4 grid gap-3 sm:grid-cols-2" onSubmit={e=>{e.preventDefault();run(async()=>{const result=await api('PUT',`${ctx.base}/connections/mercado_livre`,ml);setMl({access_token:'',refresh_token:'',client_id:'',client_secret:''});return result;},'Conexão Mercado Livre verificada.');}}>
-    {(['access_token','refresh_token','client_id','client_secret'] as const).map(k=><Field key={k} label={({access_token:'Access Token',refresh_token:'Refresh Token (para renovação)',client_id:'App ID (para renovação)',client_secret:'Client Secret (para renovação)'})[k]}><input className={inputClass} type={k==='client_id' ? 'text' : 'password'} autoComplete="off" value={ml[k]} onChange={e=>setMl({...ml,[k]:e.target.value})} required={k==='access_token'} /></Field>)}
-    <div className="flex flex-wrap gap-2 sm:col-span-2"><Btn type="submit" kind="primary" busy={act.busy} disabled={!ml.access_token.trim()}>Salvar e verificar Mercado Livre</Btn>{mlConn && <><Btn busy={act.busy} onClick={()=>run(()=>api('POST',`${ctx.base}/connections/mercado_livre/verify`),'Conexão verificada.')}>Reverificar</Btn><Btn kind="danger" onClick={()=>{if(window.confirm('Remover conexão Mercado Livre?'))run(()=>api('DELETE',`${ctx.base}/connections/mercado_livre`),'Conexão removida.');}}>Remover</Btn></>}</div></form>}</Card>
+    <p className="mt-2 text-xs leading-5 text-slate-400">Conecte sua conta pelo OAuth oficial do Mercado Livre. O App ID e o Client Secret ficam no servidor; tokens e renovação são mantidos criptografados. A geração automática de links de afiliado ainda não foi validada; links oficiais podem ser vinculados na tela Ofertas.</p>
+    {ctx.isOwner && <div className="mt-4 grid gap-3 sm:grid-cols-2">
+      <Field label="App ID"><input className={inputClass} autoComplete="off" value={ml.client_id} onChange={e=>setMl({...ml,client_id:e.target.value})} /></Field>
+      <Field label="Client Secret"><input className={inputClass} type="password" autoComplete="new-password" value={ml.client_secret} onChange={e=>setMl({...ml,client_secret:e.target.value})} /></Field>
+      <div className="sm:col-span-2"><Field label="URI de redirecionamento para cadastrar no Mercado Livre Developer Center"><input className={inputClass} readOnly value={`${window.location.origin}/v1/oauth/mercado_livre/callback`} /></Field><p className="mt-1 text-[10px] text-slate-500">Cadastre esta URI exatamente como aparece, incluindo HTTPS e caminho. A autorização expira em 10 minutos.</p></div>
+      <div className="flex flex-wrap gap-2 sm:col-span-2"><Btn kind="primary" busy={act.busy} disabled={!ml.client_id.trim() || !ml.client_secret.trim()} onClick={()=>act.run(async()=>{const r=await api<{authorization_url:string}>('POST',`${ctx.base}/connections/mercado_livre/authorize`,ml);window.location.assign(r.authorization_url);})}>Conectar conta Mercado Livre</Btn>{mlConn && <><Btn busy={act.busy} onClick={()=>run(()=>api('POST',`${ctx.base}/connections/mercado_livre/verify`),'Conexão verificada.')}>Reverificar</Btn><Btn kind="danger" onClick={()=>{if(window.confirm('Remover conexão Mercado Livre?'))run(()=>api('DELETE',`${ctx.base}/connections/mercado_livre`),'Conexão removida.');}}>Remover</Btn></>}</div>
+    </div>}</Card>
     <ShopeeApiTools ctx={ctx} />
   </>;
 }

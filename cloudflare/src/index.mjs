@@ -16,6 +16,7 @@ import { evolutionState, evolutionQr, evolutionGroups } from './adapters/evoluti
 import { requireRole } from './guards.mjs';
 import { setAffiliateLink } from './affiliate-links.mjs';
 import * as org from './org.mjs';
+import { beginMercadoLivreOAuth, finishMercadoLivreOAuth } from './mercado-livre-oauth.mjs';
 
 const routes = [];
 const route = (method, pattern, handler, status = 200) =>
@@ -42,6 +43,13 @@ route('POST', `${O}/campaigns/:id/resume`, (c) => campaigns.resumeCampaign(c.env
 route('POST', `${O}/campaigns/:id/activate`, (c) => campaigns.activateCampaign(c.env.DB, c.identity, c.p.org, c.p.id));
 
 route('GET', `${O}/connections`, async (c) => ({ items: await connections.listConnections(c.env.DB, c.identity, c.p.org) }));
+route('POST', `${O}/connections/mercado_livre/authorize`, async (c) => beginMercadoLivreOAuth(c.env, c.deps, c.identity, c.p.org, await readJson(c.request), c.request.url));
+route('GET', '/v1/oauth/mercado_livre/callback', async (c) => {
+  const { result } = await finishMercadoLivreOAuth(c.env, c.deps, c.identity, c.request.url);
+  const destination = new URL('/', c.request.url);
+  destination.searchParams.set('oauth', result.status === 'verified' ? 'mercado_livre_connected' : 'mercado_livre_error');
+  return Response.redirect(destination.toString(), 303);
+});
 route('PUT', `${O}/connections/:provider`, async (c) => connections.saveConnection(c.env, c.deps, c.identity, c.p.org, c.p.provider, await readJson(c.request)));
 route('POST', `${O}/connections/:provider/verify`, (c) => connections.verifyConnection(c.env, c.deps, c.identity, c.p.org, c.p.provider));
 route('DELETE', `${O}/connections/:provider`, (c) => connections.deleteConnection(c.env, c.identity, c.p.org, c.p.provider));
@@ -99,6 +107,7 @@ export function createHandler(overrides = {}) {
           pathMatched = true;
           if (r.method !== request.method) continue;
           const data = await r.handler({ env, deps, request, url, identity, p: m.groups || {} });
+          if (data instanceof Response) return data;
           return respond(data, r.status);
         }
         fail(pathMatched ? 'METHOD_NOT_ALLOWED' : 'NOT_FOUND', pathMatched ? 405 : 404);

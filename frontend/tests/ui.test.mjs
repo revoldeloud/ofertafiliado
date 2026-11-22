@@ -395,6 +395,22 @@ test('Mercado Livre usa marketplace selecionado e informa limitação de afiliad
  await ui.waitFor(()=>ui.calls.some(c=>c.path.endsWith('/offers/search')),'consulta');assert.equal(ui.calls.find(c=>c.path.endsWith('/offers/search')).body.marketplace,'mercado_livre');assert.ok(ui.text().includes('A geração automática de links não está disponível'));
 });
 
+test('Mercado Livre mostra credenciais de aplicação e URI fixa de callback, sem pedir tokens', async () => {
+  const ui = await boot((m,p) => {
+    if (p === '/v1/me') return [200, me()];
+    if (p.endsWith('/connections')) return [200, { items: [] }];
+    return [404, {}];
+  });
+  await ui.click('1 · Conectar lojas');
+  const appId = await ui.waitFor(() => ui.byLabel('App ID'), 'App ID Mercado Livre');
+  assert.equal(appId.type, 'text');
+  assert.equal(ui.byLabel('Client Secret').type, 'password');
+  assert.equal(ui.byLabel('URI de redirecionamento para cadastrar no Mercado Livre Developer Center').value,
+    'https://app.example.test/v1/oauth/mercado_livre/callback');
+  assert.equal(ui.byLabel('Access Token'), undefined);
+  assert.equal(ui.byLabel('Refresh Token (para renovação)'), undefined);
+});
+
 test('etiquetas preservam cada termo; nicho vazio permite buscar e campanha exige palavra-chave', async () => {
   const ui = await boot((m,p,b) => {
     if(p==='/v1/me') return [200,me()];

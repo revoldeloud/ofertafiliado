@@ -27,6 +27,7 @@ Exposição de tokens, publicação não autorizada, vazamento entre organizaç�
 - Autorização: papel revalidado no próprio SQL de cada gravação (resiste a revogação concorrente); 404 para quem não é membro (sem vazar existência); consultas sempre filtradas por organização.
 - CSRF: mutações exigem `X-Requested-With`, `Origin` de mesma origem e `Sec-Fetch-Site` same-origin/none, além de `application/json`.
 - Segredos: AES-256-GCM com AAD (org+provedor), rotação por `ENCRYPTION_KEY_PREVIOUS`, nunca retornados pela API, ausentes de logs e auditoria (testado).
+- Mercado Livre OAuth: state imprevisível de uso único e 10 min, restrito ao proprietário e à mesma organização; host de callback fixado por `PUBLIC_APP_ORIGIN` em HTTPS; client secret temporário cifrado em D1; troca de código e armazenamento dos tokens só no backend.
 - Publicação: destino verificado e habilitado, aprovação manual por padrão, deduplicação, limites por destino, kill switch por organização, entrega no máximo uma vez (claim atômico; falha de rede/5xx vira `UNKNOWN_DELIVERY` e exige confirmação para reenviar).
 - URLs: HTTPS e allowlist de hosts para links de afiliado e imagens.
 - Pendentes: MFA/política de sessão (delegados ao Access), LGPD (exportação/exclusão), threat model formal, testes de carga, validação com credenciais reais.
