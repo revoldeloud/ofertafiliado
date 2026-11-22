@@ -120,4 +120,4 @@ A API oficial respondeu intermitentemente com GraphQL `10000` em buscas por pala
 
 **Problema:** o E2E workerd falhou antes de iniciar a sessão Baileys porque `nodejs_compat` expunha `process.getBuiltinModule`; o loader opcional do pacote então chamava `createRequire(import.meta.url)` com URL indefinida no bundle Worker. O entrypoint `@oxidezap/baileyrs/host` suporta os recursos nativos do Worker sem os módulos Node.
 
-**Decisão:** remover `nodejs_compat` do Worker e usar o fallback portátil do pacote, preservando apenas APIs Web/Cloudflare. A compilação Wrangler continua passando. O workflow de release executa deploy de produção após a verificação obrigatória em push para `main`, além do acionamento manual.
+**Decisão:** remover `nodejs_compat` do Worker e aplicar no `postinstall` uma guarda mínima ao loader opcional da dependência: só usar `createRequire` quando `import.meta.url` for uma URL. No Worker, o loader passa a usar a implementação interna compatível com Web APIs. A compilação Wrangler continua passando. O workflow publica após a verificação obrigatória em push para `main`, além do acionamento manual.
