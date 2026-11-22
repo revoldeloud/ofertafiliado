@@ -115,9 +115,9 @@ Não declarar a missão integral finalizada enquanto persistirem estes bloqueios
 - [x] L/S — Implementar solicitação de código de pareamento pelo número com código do país, consentimento explícito, permissão de proprietário e auditoria sem persistir o telefone; aceitar seleção de telefone mesmo após QR já iniciado.
 - [x] L/S — Adicionar UI com entrada de telefone, instruções para digitar o código em Aparelhos conectados e manter o fluxo QR.
 - [x] S — Backend: 139 testes aprovados; interface: 27 testes aprovados; bundle Cloudflare compila em dry-run com Durable Object e D1.
-- [ ] P — Publicar a correção e validar `/health`/versão ativa e logs de produção.
+- [x] P — PR #15 incorporado à `main` em `0d824dcb00e04e5d09d469051ff06516e74046f5`; workflow hospedado #92 passou e implantou API (`7f46bf5d-e871-4dbf-b447-1f365eb39b8b`) e painel (`b748e24b-8861-4643-9cb9-6192230d6f4e`) com 100% do tráfego em 22/11/2026 19:17 (Brasília). O endpoint `/health` é interno; Workers estão atualizados segundo o inventário de deployments.
 - [ ] P — Parear uma conta real e confirmar código, reconexão e envio somente a grupo autorizado. Código/QR simulado em testes não equivale a pareamento real; depende da ação do proprietário dentro do painel.
-- [ ] S — E2E local Wrangler bloqueado neste executor por `uv_interface_addresses returned Unknown system error 1`; executar no CI hospedado.
+- [x] S — E2E local Wrangler bloqueado neste executor por `uv_interface_addresses returned Unknown system error 1`; verificação integral, incluindo os E2E, passou no CI hospedado #91 (PR) e #92 (produção).
 
 Não declarar integração real WhatsApp homologada até o pareamento e envio com conta autorizada serem observados.
 
