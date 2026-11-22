@@ -34,6 +34,9 @@ A documentação pública da Open API de Afiliados indica `priceMin` (menor pre�
 
 # DECISIONS.md — Registro de decisões arquiteturais
 
+## ADR — 2026-11-22 — OAuth Mercado Livre em produção
+Adotar Authorization Code oficial e callback fixo `https://ofertafiliado.deverestystudio.workers.dev/v1/oauth/mercado_livre/callback`. A migração aditiva 0005 e versões API/frontend foram publicadas em 22/11; cron de cinco minutos e bindings foram conferidos após o deploy. Backup D1 pré-migração exportado localmente para esta operação. Autorização/escopos reais e links de afiliado permanecem sem homologação até o proprietário cadastrar a URI e autorizar a aplicação no Developer Center.
+
 ## ADR — 2026-11-22 — OAuth Mercado Livre no backend
 Substituir a colagem manual de access/refresh tokens por Authorization Code oficial. O navegador recebe somente a URL de autorização; o state aleatório é guardado por hash, de uso único, expira em 10 minutos, e liga usuário/organização. O client secret temporário fica cifrado em D1; o callback troca o code no backend e guarda access/refresh tokens cifrados no registro de conexão. O domínio vem de `PUBLIC_APP_ORIGIN` HTTPS fixo, não do cabeçalho Host. A URI deve ser cadastrada exatamente no Developer Center. Testes simulados validam isolamento, consumo único e formato do token exchange; autorização e escopos reais continuam pendentes. A API de afiliados não foi presumida nem implementada.
 
