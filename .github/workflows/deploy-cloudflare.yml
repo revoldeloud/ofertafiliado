@@ -61,6 +61,9 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Bundle API Worker (prepare Baileys WASM)
+        working-directory: cloudflare
+        run: npm run build
       - name: Publish API Worker
         working-directory: cloudflare
         run: npx wrangler deploy
