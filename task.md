@@ -1,5 +1,14 @@
 # Revisão vigente — 22/11/2026 (Brasília)
 
+## Publicação automática interrompida — 22/11/2026
+
+- [x] P — Verificação de leitura confirmou que o Cron do Worker seguia executando a cada 5 minutos, que a Shopee respondia HTTP 200 e que destino Telegram, conexão e campanha estavam ativos/verificados. Não houve falha do cron, conexão ou limite de intervalo.
+- [x] P — A campanha estava marcada `no_candidates`; o último envio aceito registrado foi em 20/11 às 14:25 (Brasília). Em 22/11 às 11:10, as últimas consultas à Shopee ainda retornavam HTTP 200 sem gerar candidato para a fila.
+- [x] L/S — Causa localizada em `cloudflare/src/scheduler.mjs`: os termos separados por vírgula eram unidos em uma frase e o filtro estrito exigia que todas as palavras de todas as etiquetas estivessem simultaneamente no mesmo título. Ex.: um produto tinha que corresponder a SSD, teclado, monitor, placa de vídeo, processador etc.
+- [x] L/S — Corrigido localmente: cada etiqueta é consultada separadamente e o cursor persistente percorre as etiquetas; todas as palavras significativas dentro de cada etiqueta continuam obrigatórias. Filtros, aprovação, deduplicação e intervalo permanecem aplicados. Adicionada migração `0006_campaign_keyword_cursor.sql` e regressões de busca/cursor.
+- [x] S — `npm test`: 138 aprovados; `npm run check`: sintaxe OK. Os testes usam provedores simulados.
+- [ ] P — Migração e correção ainda precisam ser aplicadas/publicadas e uma nova publicação real observada; nenhum envio real foi disparado durante esta investigação.
+
 ## OAuth Mercado Livre — 22/11/2026
 
 - [x] L/S — OAuth Authorization Code, state aleatório de uso único e expiração, callback HTTPS fixo, segredo temporário cifrado e tokens protegidos; sem colagem manual de tokens.
