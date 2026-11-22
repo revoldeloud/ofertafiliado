@@ -5,7 +5,8 @@
 - [x] P — Consulta somente de leitura ao D1 de produção confirmou campanha ativa com 11 etiquetas, `keyword_cursor=0` e oito envios recentes com SSD no título; a busca mantinha a palavra atual enquanto houvesse páginas disponíveis.
 - [x] L/S — Após enfileirar uma oferta válida, avançar o cursor persistente para a próxima palavra e reiniciar a paginação em 1. Próxima execução respeita o intervalo já configurado; a sequência reinicia após a última etiqueta.
 - [x] S — Teste de regressão percorre sete palavras duas vezes e confirma exatamente `1,2,3,4,5,6,7,1,2,3,4,5,6,7`; teste de scheduler: 12 aprovados.
-- [ ] P — Publicar a correção e conferir no D1 e nos próximos envios que o cursor percorre as 11 etiquetas reais. Até o deploy, produção continua no comportamento anterior.
+- [x] P — PR #17 mesclado na `main` (`a14a547f0c5f4aa4a4f12a2c180becc41b15fdf7`); CI completo passou. API publicada com 100% do tráfego na versão `0734aee4-97b0-4fe4-92ae-2a89243501d9` às 22:58:48 UTC; painel `ofertafiliado` na versão `f3d62194-05d9-4662-90bf-8777bb99d3f4` às 22:59:05 UTC.
+- [ ] P — O último ciclo já observado no D1 foi às 22:55:02 UTC, antes do deploy; confirmar no próximo ciclo automático o avanço da campanha real pelas 11 etiquetas. A regra de rodízio foi exercitada localmente duas vezes com sete palavras.
 
 ## Publicação automática interrompida — 22/11/2026
 
