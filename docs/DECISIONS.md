@@ -34,6 +34,14 @@ A documentação pública da Open API de Afiliados indica `priceMin` (menor pre�
 
 # DECISIONS.md — Registro de decisões arquiteturais
 
+## ADR — 2026-11-22 — Cursor por etiqueta nas campanhas automáticas
+
+**Incidente:** a campanha ativa tinha etiquetas independentes separadas por vírgulas (SSD, memória RAM, teclado, monitor, placa de vídeo etc.). O agendador as juntava em uma única frase e aplicava o filtro estrito a todas as palavras ao mesmo tempo. As chamadas à Shopee retornavam HTTP 200, mas a campanha encerrava como `no_candidates`; o último envio registrado era de 20/11 às 14:25 (Brasília).
+
+**Decisão:** cada etiqueta é uma consulta independente. Dentro de uma etiqueta composta, como “placa de vídeo”, todos os termos significativos continuam obrigatórios no título. Um cursor persistente rotaciona entre etiquetas e páginas, com no máximo duas páginas do provedor por execução; preço, exclusões, link de afiliado verificado, deduplicação, aprovação e intervalo do destino continuam obrigatórios. A busca manual mantém sua regra estrita atual.
+
+**Migração e validação:** adicionar `campaigns.keyword_cursor` pela migração aditiva `0006_campaign_keyword_cursor.sql`. Os testes unitários simulam Shopee/Telegram e não comprovam publicação real. A produção só pode ser marcada como validada após aplicar a migração, publicar a API e observar um novo envio aceito pelo canal.
+
 ## ADR — 2026-11-22 — OAuth Mercado Livre em produção
 Adotar Authorization Code oficial e callback fixo `https://ofertafiliado.deverestystudio.workers.dev/v1/oauth/mercado_livre/callback`. A migração aditiva 0005 e versões API/frontend foram publicadas em 22/11; cron de cinco minutos e bindings foram conferidos após o deploy. Backup D1 pré-migração exportado localmente para esta operação. Autorização/escopos reais e links de afiliado permanecem sem homologação até o proprietário cadastrar a URI e autorizar a aplicação no Developer Center.
 
