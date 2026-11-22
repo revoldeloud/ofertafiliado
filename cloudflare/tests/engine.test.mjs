@@ -46,13 +46,13 @@ test('Filtros excluem dados ausentes; intervalo de 15 minutos e limites validado
  const c=makeCtx();const cam=await createCampaign(c.db,c.alice,'a',{name:'Teste',niche:'ssd',keywords:'ssd',marketplace:'shopee',interval_minutes:15,min_discount:20,min_commission:.1,min_rating:4.5});assert.equal(cam.min_commission,.1);
  await reject(createCampaign(c.db,c.alice,'a',{name:'Teste',niche:'ssd',keywords:'ssd',marketplace:'shopee',min_rating:6}),'INVALID_CAMPAIGN');
 });
-test('Cursor avança após ofertas esgotadas e persiste diagnóstico, sem duplicar',async()=>{
+test('Após enfileirar, reinicia a página para a próxima rodada sem duplicar',async()=>{
  const c=makeCtx(),s=await setup(c,{offers:1,activate:true});
  await queueJob(c.env,c.deps,{org:'a',campaignId:s.campaign.id,destinationId:s.destination.id,offerId:s.offers[0].id});
  const orig=c.deps.fetch;const pages=[];
  c.deps.fetch=async(url,init)=>{if(String(url).includes('shopee')){const q=JSON.parse(init.body).query;const page=Number(/page: (\d+)/.exec(q)[1]);pages.push(page);return response({data:{productOfferV2:{nodes:[node(page)],pageInfo:{hasNextPage:true}}}});}return orig(url,init);};
  assert.deepEqual(await runDiscovery(c.env,c.deps),['queued']);assert.deepEqual(pages,[1,2]);
- const cam=c.db.raw.prepare('SELECT search_page,last_run_status FROM campaigns WHERE id=?').get(s.campaign.id);assert.equal(cam.search_page,2);assert.equal(cam.last_run_status,'queued');assert.equal(count(c.db,'publication_jobs'),2);
+ const cam=c.db.raw.prepare('SELECT search_page,keyword_cursor,last_run_status FROM campaigns WHERE id=?').get(s.campaign.id);assert.equal(cam.search_page,1);assert.equal(cam.keyword_cursor,0);assert.equal(cam.last_run_status,'queued');assert.equal(count(c.db,'publication_jobs'),2);
 });
 test('Modelo persistente: isolamento, campos obrigatórios, preço/cupom ausentes omitidos e HTML escapado',async()=>{
  const c=makeCtx();assert.equal((await getTemplate(c.db,c.alice,'a')).custom,false);
