@@ -7,11 +7,12 @@
     "node": ">=22.13"
   },
   "scripts": {
-    "test": "node scripts/copy-whatsapp-wasm.mjs && node --test tests/*.test.mjs",
+    "postinstall": "node scripts/patch-baileyrs-runtime.mjs",
+    "test": "node scripts/patch-baileyrs-runtime.mjs && node scripts/copy-whatsapp-wasm.mjs && node --test tests/*.test.mjs",
     "test:e2e": "node scripts/e2e.mjs",
     "check": "node scripts/check-syntax.mjs",
-    "dev": "node scripts/copy-whatsapp-wasm.mjs && wrangler dev --local",
-    "build": "node scripts/copy-whatsapp-wasm.mjs && wrangler deploy --dry-run --outdir /tmp/oferta-build",
+    "dev": "node scripts/patch-baileyrs-runtime.mjs && node scripts/copy-whatsapp-wasm.mjs && wrangler dev --local",
+    "build": "node scripts/patch-baileyrs-runtime.mjs && node scripts/copy-whatsapp-wasm.mjs && wrangler deploy --dry-run --outdir /tmp/oferta-build",
     "test:e2e:full": "node scripts/e2e-full.mjs"
   },
   "devDependencies": {
