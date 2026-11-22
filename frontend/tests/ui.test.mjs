@@ -434,6 +434,7 @@ test('WhatsApp mostra o código por telefone e envia número com confirmação d
  const ui=await boot((m,p,b)=>{if(p==='/v1/me')return [200,me()];if(p.endsWith('/connections'))return [200,{items:[]}];if(p.endsWith('/whatsapp/pair'))return [200,{state:'waiting_for_pairing_code',pairing_code:'1234-5678'}];return [404,{}];});
  t.after(()=>ui.w.close());
  await ui.click('2 · Conectar grupos');ui.q('input[type="checkbox"]').click();ui.type(ui.byLabel('Número com código do país, somente para parear'),'+55 11 99999-9999');
+ assert.ok(ui.byLabel('Número com código do país, somente para parear').classList.contains('text-black'));
  await ui.click('Enviar código por telefone');await ui.waitFor(()=>ui.text().includes('1234-5678'),'código de pareamento');
  const request=ui.calls.find(c=>c.path.endsWith('/whatsapp/pair'));
  assert.deepEqual(request.body,{phone_number:'+55 11 99999-9999',unofficial_risk_accepted:true});

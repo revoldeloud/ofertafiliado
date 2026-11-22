@@ -9,6 +9,8 @@ const M: Record<string, string> = {
   WHATSAPP_SESSION_START_FAILED: 'Não foi possível iniciar a sessão WhatsApp no Cloudflare.',
   WHATSAPP_RETRY_LIMIT: 'A sessão WhatsApp atingiu o limite de reconexões automáticas. Confirme o estado e inicie uma nova conexão pelo painel.',
   WHATSAPP_PAIRING_CODE_FAILED: 'Não foi possível gerar o código de pareamento. Confira o número com código do país e tente novamente.',
+  WHATSAPP_VERSION_UNAVAILABLE: 'Não foi possível consultar a versão atual do WhatsApp Web. Verifique a conexão e tente novamente.',
+  WHATSAPP_CLIENT_OUTDATED: 'O WhatsApp recusou a versão do cliente. Atualize o estado e tente parear novamente.',
   INVALID_PHONE_NUMBER: 'Informe um número válido com código do país, por exemplo +55 11 99999-9999.',
   WHATSAPP_ALREADY_CONNECTED: 'Este WhatsApp já está conectado. Desconecte a sessão antes de iniciar outro pareamento.',
   WHATSAPP_PROVIDER_FAILURE: 'O serviço WhatsApp no Cloudflare não respondeu corretamente.',
@@ -37,7 +39,7 @@ const M: Record<string, string> = {
   UNKNOWN_DELIVERY: 'Entrega incerta (a mensagem pode ou não ter sido enviada).', DESTINATION_REJECTED: 'O Telegram recusou o destino (bot removido ou sem permissão).', REQUEST_REJECTED: 'O Telegram recusou a requisição.',
 };
 export const errorText = (code: string) => M[code] ?? `Erro (${code}).`;
-export const statusText: Record<string, string> = { draft: 'Rascunho', active: 'Ativa', paused: 'Pausada', pending_approval: 'Aguardando aprovação', approved: 'Aprovada', running: 'Enviando', sent: 'Enviada', failed: 'Falhou', cancelled: 'Cancelada', verified: 'Verificada', configured: 'Configurada (não verificada)', error: 'Com erro', not_configured: 'Não configurada' };
+export const statusText: Record<string, string> = { draft: 'Rascunho', active: 'Ativa', paused: 'Pausada', pending_approval: 'Aguardando aprovação', approved: 'Aprovada', running: 'Enviando', sent: 'Enviada', failed: 'Falhou', cancelled: 'Cancelada', verified: 'Verificada', configured: 'Configurada (não verificada)', error: 'Com erro', not_configured: 'Não configurada', stopped: 'Desconectado', connecting: 'Conectando', waiting_for_qr: 'Aguardando QR', waiting_for_pairing_code: 'Aguardando código', closed: 'Conexão interrompida', logged_out: 'Sessão expirada' };
 export const fmtDate = (s: string | null) => (s ? new Date(s.replace(' ', 'T') + 'Z').toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' }) : '—');
 export const fmtBRL = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
