@@ -7,7 +7,8 @@
 - [x] L/S — Causa localizada em `cloudflare/src/scheduler.mjs`: os termos separados por vírgula eram unidos em uma frase e o filtro estrito exigia que todas as palavras de todas as etiquetas estivessem simultaneamente no mesmo título. Ex.: um produto tinha que corresponder a SSD, teclado, monitor, placa de vídeo, processador etc.
 - [x] L/S — Corrigido localmente: cada etiqueta é consultada separadamente e o cursor persistente percorre as etiquetas; todas as palavras significativas dentro de cada etiqueta continuam obrigatórias. Filtros, aprovação, deduplicação e intervalo permanecem aplicados. Adicionada migração `0006_campaign_keyword_cursor.sql` e regressões de busca/cursor.
 - [x] S — `npm test`: 138 aprovados; `npm run check`: sintaxe OK. Os testes usam provedores simulados.
-- [ ] P — Migração e correção ainda precisam ser aplicadas/publicadas e uma nova publicação real observada; nenhum envio real foi disparado durante esta investigação.
+- [x] P — PR #12 aprovado pelo workflow e mesclado na `main` (`3732d52a5d6474dc84474f1d03760e06d484c75f`). Migração `0006_campaign_keyword_cursor.sql` aplicada e registrada no D1 às 11:24:23 (Brasília); Worker API implantado com 100% do tráfego às 11:24:40, versão `dfc91a88-7ded-4d49-85c4-c426cd3a3ed4`. Cron `*/5`, D1, segredos e observabilidade preservados.
+- [x] P — Execução automática seguinte, às 11:25:02, encontrou e enfileirou uma oferta; o envio Telegram foi aceito às 11:25:08 (`provider_message_id` presente). O total aumentou de 43 para 44 envios. Não houve disparo manual. Confirma aceite do provedor, não leitura pelo destinatário. Evidência sanitizada: `docs/evidence/publication-recovery-2026-11-22.json`.
 
 ## OAuth Mercado Livre — 22/11/2026
 
