@@ -116,7 +116,8 @@ Não declarar a missão integral finalizada enquanto persistirem estes bloqueios
 - [x] L/S — Campo de telefone agora usa fundo branco, texto e cursor pretos; erros não exibem mensagem verde dizendo que a solicitação iniciou.
 - [x] S — 141 testes backend, 28 interface, typecheck frontend e dry-run de build Cloudflare passaram; busca real do service worker WhatsApp retornou versão `[2,3000,1055812008]` no teste manual deste ambiente.
 - [x] L/S — Não mostrar sucesso ou “código aparecerá” antes do servidor retornar QR/código; durante a conexão, informar que o WhatsApp ainda não confirmou a geração.
-- [ ] P — Publicar esta revisão, confirmar versões ativas e aguardar nova tentativa do proprietário; ainda não houve novo pareamento real após atualizar a versão.
+- [x] P — PR #16 incorporado à `main` (`3b503f3e41f84960f73b81a3e22ab8639529bf2d`); CI completo #94 passou e publicou API `a6e7d558-6ee7-4181-9997-4d80cfdcb1a4` e painel `27ac323e-1f33-44e4-9ed5-8d0e319c5353`, ambos com 100% do tráfego em 22/11 às 19:39 (Brasília). Migrações sem falhas.
+- [ ] P — Aguardar nova tentativa real do proprietário com versão atual; código, conexão, reconexão e envio reais ainda não foram confirmados após este deploy.
 
 ## Correção do QR e pareamento por telefone — 22/11/2026
 
