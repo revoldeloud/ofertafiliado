@@ -16,7 +16,7 @@
     "test:e2e:full": "node scripts/e2e-full.mjs"
   },
   "devDependencies": {
-    "wrangler": "4.162.0"
+    "wrangler": "^4.166.0"
   },
   "dependencies": {
     "@oxidezap/baileyrs": "^0.3.17",
