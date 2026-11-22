@@ -27,16 +27,17 @@ export async function dispatchDue(env, deps, limit = 20) {
   for (const row of due.results) out.push(await dispatchJob(env, deps, row.id));
   return out;
 }
-/** Bounded rotating cursor: at most two pages/run, advance after an exhausted page.
+/** Bounded rotating cursor: at most two provider pages/run, rotate configured terms after exhaustion.
  * Never bypass approval, deduplication or provider failures by substituting unrelated offers. */
 export async function discoverForCampaign(env, deps, campaign) {
   const db=env.DB, now=deps.now();
   const claimed=await db.prepare("UPDATE campaigns SET last_run_at=?,last_run_status='running',last_run_error=NULL WHERE id=? AND organization_id=? AND status='active' AND (last_run_at IS NULL OR datetime(last_run_at,'+'||interval_minutes||' minutes')<=?)").bind(ts(now),campaign.id,campaign.organization_id,ts(now)).run();
   if (!claimed.meta.changes) return 'skipped';
   let page=campaign.search_page || 1;
+  let keywordCursor=campaign.keyword_cursor || 0;
   const finish=async (status,error=null)=>{
     await db.batch([
-      db.prepare('UPDATE campaigns SET search_page=?,last_run_status=?,last_run_error=? WHERE id=? AND organization_id=? AND last_run_at=?').bind(page,status,error,campaign.id,campaign.organization_id,ts(now)),
+      db.prepare('UPDATE campaigns SET search_page=?,keyword_cursor=?,last_run_status=?,last_run_error=? WHERE id=? AND organization_id=? AND last_run_at=?').bind(page,keywordCursor,status,error,campaign.id,campaign.organization_id,ts(now)),
       db.prepare("INSERT INTO audit_events(id,organization_id,actor_id,action,resource_type,resource_id) VALUES(?,?,NULL,?,'campaign',?)").bind(crypto.randomUUID(),campaign.organization_id,`campaign.discovery_${status}${error ? ':'+error : ''}`,campaign.id),
     ]); return status;
   };
@@ -46,10 +47,12 @@ export async function discoverForCampaign(env, deps, campaign) {
   // as antigas ficam adiadas pelo limite do destino até vencerem.
   if (pending.n>=MAX_PENDING_PER_CAMPAIGN || (campaign.auto_approve===1 && pending.n>0)) return finish('backlog_full');
   try {
-    const keyword=[...new Set((campaign.keywords||'').split(',').map(x=>x.trim()).filter(Boolean))].join(' ');
-    if (!keyword || keyword.length > 150) return finish('failed','INVALID_KEYWORDS');
+    const keywords=[...new Set((campaign.keywords||'').split(',').map(x=>x.trim()).filter(Boolean))];
+    if (!keywords.length || keywords.join(' ').length > 150) return finish('failed','INVALID_KEYWORDS');
+    keywordCursor=((keywordCursor%keywords.length)+keywords.length)%keywords.length;
     let needsLink=false;
     for(let attempt=0;attempt<2;attempt++) {
+      const keyword=keywords[keywordCursor];
       const query={keyword,relevanceQuery:keyword,page,limit:30,categoryId:campaign.category_id || null,sortType:1};
       let found;
       try { found=await (campaign.marketplace==='mercado_livre' ? runMlSearch : runShopeeSearch)(env,deps,campaign.organization_id,query); }
@@ -67,8 +70,8 @@ export async function discoverForCampaign(env, deps, campaign) {
         // Keep current page while it still has candidates; next execution skips sent jobs.
         return finish('queued');
       }
-      page=found.hasNextPage && page<33 ? page+1 : 1;
-      if(!found.hasNextPage)break;
+      if(found.hasNextPage && page<33) page++;
+      else { page=1; keywordCursor=(keywordCursor+1)%keywords.length; }
     }
     return finish(needsLink ? 'awaiting_affiliate_link' : 'no_candidates');
   } catch(e){
