@@ -22,7 +22,7 @@ test('monitor registra produtos novos e quedas observadas sem enfileirar publica
   assert.equal(count(c.db, 'publication_jobs'), 0);
 });
 
-test('evento do radar só entra em aprovação se ainda representa o preço observado', async () => {
+test('evento do radar reconsulta a fonte e só entra em aprovação com preço confirmado', async () => {
   const c = makeCtx();
   const s = await setup(c, { offers: 1, activate: true });
   const monitor = await createSearchMonitor(c.env, c.alice, 'a', { marketplace: 'shopee', keyword: 'panela' }, c.deps.now());

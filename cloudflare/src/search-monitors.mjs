@@ -74,21 +74,32 @@ export async function queueSearchMonitorEvent(env, deps, identity, org, monitorI
   const db = env.DB;
   await requireRole(db, identity, org, 'write');
   if (typeof input.campaign_id !== 'string' || !input.campaign_id || typeof input.destination_id !== 'string' || !input.destination_id) fail('INVALID_PUBLICATION', 400);
-  const event = await db.prepare(`SELECT e.id,e.offer_id,e.new_price_amount,e.observed_at,m.marketplace,o.marketplace AS offer_marketplace,o.price_amount,o.fetched_at
+  const event = await db.prepare(`SELECT e.id,e.offer_id,e.new_price_amount,e.observed_at,m.marketplace,o.external_id,o.title
     FROM search_monitor_events e
     JOIN search_monitors m ON m.id=e.monitor_id AND m.organization_id=e.organization_id
     JOIN offers o ON o.id=e.offer_id AND o.organization_id=e.organization_id
     WHERE e.id=? AND e.monitor_id=? AND e.organization_id=?`).bind(eventId, monitorId, org).first();
   if (!event) fail('NOT_FOUND', 404);
-  const eventAt = parseTs(event.observed_at).getTime();
-  const offerAt = parseTs(event.fetched_at).getTime();
-  const now = deps.now().getTime();
-  if (now - eventAt > 24 * HOUR || offerAt < eventAt) fail('OFFER_STALE', 422);
-  if (event.marketplace !== event.offer_marketplace || event.price_amount !== event.new_price_amount) fail('OFFER_CHANGED_SINCE_EVENT', 409);
   const campaign = await db.prepare('SELECT marketplace,status,destination_id FROM campaigns WHERE id=? AND organization_id=?').bind(input.campaign_id, org).first();
   if (!campaign) fail('NOT_FOUND', 404);
   if (campaign.status !== 'active') fail('CAMPAIGN_NOT_ACTIVE', 409);
   if (campaign.marketplace !== event.marketplace || campaign.destination_id !== input.destination_id) fail('INVALID_DESTINATION', 422);
+
+  const eventAt = parseTs(event.observed_at).getTime();
+  const now = deps.now().getTime();
+  if (now - eventAt > 24 * HOUR || eventAt > now + 5 * 60_000) fail('OFFER_STALE', 422);
+
+  // Reconsultar o marketplace no clique, identificando o mesmo produto.
+  // No Mercado Livre, se a busca por título não retornar o ID exato, não enfileirar.
+  const refreshed = event.marketplace === 'shopee'
+    ? await runShopeeSearch(env, deps, org, { keyword: null, itemId: event.external_id, page: 1, limit: 1 })
+    : await runMlSearch(env, deps, org, { keyword: event.title, page: 1, limit: 50 });
+  const current = refreshed.items.find((offer) => offer.external_id === event.external_id);
+  if (!current) fail('OFFER_NOT_FOUND', 409);
+  if (current.price_amount !== event.new_price_amount) fail('OFFER_CHANGED_SINCE_EVENT', 409);
+
+  // A busca persiste dados novos; o job reutiliza a fila normal, que valida link,
+  // destino, deduplicação e idade novamente antes de montar a mensagem.
   return createJob(env, deps, identity, org, { campaign_id: input.campaign_id, destination_id: input.destination_id, offer_id: event.offer_id });
 }
 
