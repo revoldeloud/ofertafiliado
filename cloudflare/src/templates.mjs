@@ -1,7 +1,7 @@
 import { requireRole, WRITER } from './guards.mjs';
 import { fail } from './errors.mjs';
 import { auditIfChanged } from './audit.mjs';
-export const DEFAULT_TEMPLATE = '🔥 OFERTA IMPERDÍVEL\n\n📦 {nome}\n\nDe: {preco_anterior}\n🔥 Por: {preco_atual}\n\n🏷️ Desconto: {desconto}\n🎟️ Cupom: {cupom}\n\n🔗 Link do produto: {link}';
+export const DEFAULT_TEMPLATE = '{nome}\n\nDe: {preco_anterior}\n💥Por: {preco_atual}\n\n📦 Compre aqui:\n{link}\n\n🎟️ Cupom: {cupom}';
 export const TOKENS = ['nome','preco_atual','preco_anterior','desconto','cupom','link'];
 export async function getTemplate(db,identity,org) {
  await requireRole(db,identity,org);
