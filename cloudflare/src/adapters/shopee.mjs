@@ -37,9 +37,7 @@ export function normalizeNode(node, fetchedAt) {
     offer_period_start: num(node.periodStartTime),
     offer_period_end: num(node.periodEndTime),
     rating: num(node.ratingStar),
-    // Só usado quando uma variante do contrato realmente devolve um cupom.
-    // productOfferV2 atualmente não documenta esse campo; nunca derivar do título.
-    coupon_code: clean(node.couponCode ?? node.coupon ?? node.voucherCode, 80) || null,
+    // productOfferV2 não documenta nem solicita campos de cupom; não inferir.
     fetched_at: fetchedAt,
   };
 }

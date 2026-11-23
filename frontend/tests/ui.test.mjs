@@ -47,6 +47,24 @@ test('WhatsApp Cloudflare inicia pareamento por QR sem host externo ou credencia
   assert.ok(!ui.text().includes('Evolution'));
 });
 
+test('buscas monitoradas permitem criar monitor sem habilitar publicação automática', async (t) => {
+  const ui = await boot((m, p, b) => {
+    if (p === '/v1/me') return [200, me()];
+    if (p.endsWith('/search-monitors') && m === 'GET') return [200, { items: [] }];
+    if (p.endsWith('/search-monitors') && m === 'POST') return [201, { id: 'monitor-1', ...b, status: 'active' }];
+    if (p.endsWith('/connections')) return [200, { items: [] }];
+    return [404, {}];
+  });
+  t.after(() => ui.w.close());
+  await ui.click('Buscas monitoradas');
+  ui.type(await ui.waitFor(() => ui.byLabel('Palavra-chave'), 'palavra-chave'), 'monitor gamer');
+  await ui.click('Salvar busca monitorada');
+  await ui.waitFor(() => ui.calls.some(c => c.method === 'POST' && c.path.endsWith('/search-monitors')), 'monitor salvo');
+  const request = ui.calls.find(c => c.method === 'POST' && c.path.endsWith('/search-monitors'));
+  assert.deepEqual(request.body, { marketplace: 'shopee', keyword: 'monitor gamer', interval_minutes: 60, min_price: null, max_price: null, min_discount: null, min_rating: null });
+  assert.ok(ui.text().includes('publicações continuam manuais'));
+});
+
 test('Shopee remove espaços externos e não confirma reverificação que falhou', async () => {
   let saved = false;
   const ui = await boot((m, p) => {

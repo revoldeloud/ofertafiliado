@@ -12,6 +12,7 @@ import Marketplaces from './pages/Marketplaces';
 import Templates from './pages/Templates';
 import Settings from './pages/Settings';
 import { Info } from './pages/Info';
+import SearchMonitors from './pages/SearchMonitors';
 
 const nav: { id: Section; title: string; icon: string; group: string }[] = [
   { id: 'overview', title: 'Início', icon: '◫', group: 'Principal' },
@@ -19,6 +20,7 @@ const nav: { id: Section; title: string; icon: string; group: string }[] = [
   { id: 'channels', title: '2 · Conectar grupos', icon: '◉', group: 'Preparar' },
   { id: 'campaigns', title: '3 · Criar automação', icon: '⟳', group: 'Preparar' },
   { id: 'offers', title: 'Buscar ofertas', icon: '◇', group: 'Acompanhar' },
+  { id: 'search_monitors', title: 'Buscas monitoradas', icon: '◷', group: 'Acompanhar' },
   { id: 'publications', title: 'Envios e aprovações', icon: '↗', group: 'Acompanhar' },
   { id: 'templates', title: 'Modelo da mensagem', icon: '▤', group: 'Ajustes' },
   { id: 'settings', title: 'Configurações', icon: '⚙', group: 'Ajustes' },
@@ -52,7 +54,7 @@ export default function App() {
       </header>
       <div key={`${ctx.orgId}-${section}`} className="fade-in mx-auto max-w-[1440px] px-4 py-6 pb-28 sm:px-7 lg:px-9 lg:py-8">
         {section === 'overview' && <Overview ctx={ctx} />}{section === 'offers' && <Offers ctx={ctx} />}{section === 'campaigns' && <Campaigns ctx={ctx} />}
-        {section === 'publications' && <Publications ctx={ctx} />}{section === 'channels' && <Channels ctx={ctx} />}{section === 'marketplaces' && <Marketplaces ctx={ctx} />}
+        {section === 'publications' && <Publications ctx={ctx} />}{section === 'search_monitors' && <SearchMonitors ctx={ctx} />}{section === 'channels' && <Channels ctx={ctx} />}{section === 'marketplaces' && <Marketplaces ctx={ctx} />}
         {section === 'templates' && <Templates ctx={ctx} />}{section === 'settings' && <Settings ctx={ctx} />}{section === 'automations' && <Info kind="automations" ctx={ctx} />}{section === 'ai' && <Info kind="ai" ctx={ctx} />}
       </div>
       <nav aria-label="Atalhos no celular" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-line bg-[#0d121d]/95 px-2 pb-[max(.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur-xl lg:hidden">

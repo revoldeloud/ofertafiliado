@@ -17,6 +17,7 @@ import { setAffiliateLink } from './affiliate-links.mjs';
 import * as org from './org.mjs';
 import { beginMercadoLivreOAuth, finishMercadoLivreOAuth } from './mercado-livre-oauth.mjs';
 import { whatsappSession } from './whatsapp.mjs';
+import * as monitors from './search-monitors.mjs';
 
 
 const routes = [];
@@ -69,6 +70,11 @@ route('POST', `${O}/destinations/:id/verify`, (c) => destinations.reverifyDestin
 route('POST', `${O}/destinations/:id/test`, (c) => destinations.testDestination(c.env, c.deps, c.identity, c.p.org, c.p.id));
 
 route('POST', `${O}/offers/search`, async (c) => offers.searchOffers(c.env, c.deps, c.identity, c.p.org, await readJson(c.request)));
+route('GET', `${O}/search-monitors`, async c => monitors.listSearchMonitors(c.env.DB,c.identity,c.p.org));
+route('POST', `${O}/search-monitors`, async c => monitors.createSearchMonitor(c.env,c.identity,c.p.org,await readJson(c.request),c.deps.now()), 201);
+route('GET', `${O}/search-monitors/:id/events`, async c => monitors.listSearchMonitorEvents(c.env.DB,c.identity,c.p.org,c.p.id));
+route('PATCH', `${O}/search-monitors/:id`, async c => monitors.setSearchMonitorStatus(c.env.DB,c.identity,c.p.org,c.p.id,(await readJson(c.request)).status,c.deps.now()));
+route('DELETE', `${O}/search-monitors/:id`, async c => monitors.deleteSearchMonitor(c.env.DB,c.identity,c.p.org,c.p.id));
 route('GET', `${O}/offers`, async (c) => ({ items: await offers.listOffers(c.env.DB, c.identity, c.p.org) }));
 route('POST', `${O}/offers/:id/shopee-short-link`, (c) => offers.shortenShopeeOffer(c.env, c.deps, c.identity, c.p.org, c.p.id));
 route('POST', `${O}/shopee-tools`, async (c) => runShopeeTool(c.env,c.deps,c.identity,c.p.org,await readJson(c.request)));

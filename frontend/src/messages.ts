@@ -33,6 +33,7 @@ const M: Record<string, string> = {
   DESTINATION_EXISTS: 'Este destino já está cadastrado.', DESTINATION_NOT_VERIFIED: 'Destino ainda não verificado.', DESTINATION_DISABLED: 'O destino está desativado.', DESTINATION_NOT_READY: 'A campanha precisa de um destino verificado e habilitado.',
   CONNECTION_CHANGED: 'Credenciais alteradas. Reverifique a conexão e os destinos vinculados.', CONNECTION_DELETED: 'Conexão removida. Conecte o bot novamente.',
   CONNECTION_NOT_READY: 'Verifique a conexão Shopee antes de ativar.', UNSUPPORTED_MARKETPLACE: 'Somente Shopee pode ser ativada nesta versão.',
+  CONNECTION_NOT_VERIFIED: 'Conecte e verifique este marketplace antes de monitorar buscas.',
   PUBLISHING_PAUSED: 'As publicações estão pausadas. O proprietário precisa retomar antes do teste.',
   CAMPAIGN_PAUSED: 'A campanha está pausada.', DUPLICATE: 'Esta oferta já foi enfileirada ou enviada para este destino recentemente.', LINK_NOT_VERIFIED: 'Link de afiliado não verificado pela fonte; não pode ser publicado.',
   OFFER_STALE: 'Oferta desatualizada (mais de 24 h). Busque novamente.', CONFIRMATION_REQUIRED: 'A entrega anterior é incerta. Confirme o risco de duplicidade para reprocessar.',
@@ -41,7 +42,7 @@ const M: Record<string, string> = {
   UNKNOWN_DELIVERY: 'Entrega incerta (a mensagem pode ou não ter sido enviada).', DESTINATION_REJECTED: 'O Telegram recusou o destino (bot removido ou sem permissão).', REQUEST_REJECTED: 'O Telegram recusou a requisição.',
 };
 export const errorText = (code: string) => M[code] ?? `Erro (${code}).`;
-export const statusText: Record<string, string> = { draft: 'Rascunho', active: 'Ativa', paused: 'Pausada', pending_approval: 'Aguardando aprovação', approved: 'Aprovada', running: 'Enviando', sent: 'Enviada', failed: 'Falhou', cancelled: 'Cancelada', verified: 'Verificada', configured: 'Configurada (não verificada)', error: 'Com erro', not_configured: 'Não configurada', stopped: 'Desconectado', connecting: 'Conectando', waiting_for_qr: 'Aguardando QR', waiting_for_pairing_code: 'Aguardando código', closed: 'Conexão interrompida', logged_out: 'Sessão expirada' };
+export const statusText: Record<string, string> = { draft: 'Rascunho', active: 'Ativa', paused: 'Pausada', pending_approval: 'Aguardando aprovação', approved: 'Aprovada', running: 'Executando', sent: 'Enviada', failed: 'Falhou', cancelled: 'Cancelada', verified: 'Verificada', configured: 'Configurada (não verificada)', error: 'Com erro', not_configured: 'Não configurada', stopped: 'Desconectado', connecting: 'Conectando', waiting_for_qr: 'Aguardando QR', waiting_for_pairing_code: 'Aguardando código', closed: 'Conexão interrompida', logged_out: 'Sessão expirada' };
 export const fmtDate = (s: string | null) => (s ? new Date(s.replace(' ', 'T') + 'Z').toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' }) : '—');
 export const fmtBRL = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
