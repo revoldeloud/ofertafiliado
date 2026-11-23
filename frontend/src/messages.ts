@@ -14,6 +14,8 @@ const M: Record<string, string> = {
   INVALID_PHONE_NUMBER: 'Informe um número válido com código do país, por exemplo +55 11 99999-9999.',
   WHATSAPP_ALREADY_CONNECTED: 'Este WhatsApp já está conectado. Desconecte a sessão antes de iniciar outro pareamento.',
   WHATSAPP_PROVIDER_FAILURE: 'O serviço WhatsApp no Cloudflare não respondeu corretamente.',
+  WHATSAPP_GROUP_LIST_FAILED: 'O WhatsApp não conseguiu carregar a lista de grupos agora. Atualize o estado da conexão e tente novamente.',
+  WHATSAPP_GROUP_LIST_UNAVAILABLE: 'O listador de grupos não está disponível nesta versão do serviço. Atualize o painel e tente novamente.',
   WHATSAPP_NOT_CONFIGURED: 'O Durable Object de WhatsApp não está configurado neste Worker.',
   WHATSAPP_RISK_ACK_REQUIRED: 'Confirme que entende os riscos da conexão não oficial antes de parear.',
   DESTINATION_CONSENT_REQUIRED: 'Confirme a autorização para publicar neste grupo.',

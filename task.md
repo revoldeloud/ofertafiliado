@@ -1,5 +1,13 @@
 # Revisão vigente — 22/11/2026 (Brasília)
 
+## Erro ao listar grupos WhatsApp — 23/11/2026
+
+- [x] P — Telemetria do clique em `/whatsapp/groups` confirmou resposta HTTP 500; `/status` no Durable Object respondeu 200 e a exceção foi `WhatsAppError` da ponte WhatsApp. A listagem legada convertia os resumos em metadados completos consultando cada grupo, qualquer falha individual derrubava toda a lista.
+- [x] L/S — Adicionar ao patch pós-instalação do Baileys um método que expõe o `groupFetchAllParticipating` leve da ponte; a rota usa só ID/assunto e valida os JIDs. Preservar a API legada do Baileys para os demais consumidores.
+- [x] L/S — Capturar falhas restantes como `WHATSAPP_GROUP_LIST_FAILED` (HTTP 502), registrar só campos seguros da ponte e exibir mensagem clara em português, sem resposta interna bruta.
+- [x] S — 144 testes backend, 28 interface, sintaxe e builds Worker/frontend aprovados; teste confirma que o patch expõe resumo sem invocar metadados por grupo.
+- [ ] P — Publicar e verificar nova tentativa em produção com a sessão WhatsApp do proprietário; confirmar que grupos autorizados aparecem e não ocorre novo erro 500.
+
 ## Falha ao consultar versão do WhatsApp Web — 23/11/2026
 
 - [x] L/S — O fluxo rejeitava qualquer redirecionamento de `https://web.whatsapp.com/sw.js` (`redirect: 'error'`), embora o utilitário oficial `fetchLatestWaWebVersion` do Baileys use o comportamento padrão do fetch, que segue redirecionamentos.

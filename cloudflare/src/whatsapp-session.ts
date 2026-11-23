@@ -2,6 +2,7 @@ import { DurableObject } from 'cloudflare:workers';
 import type { HostStoreCallbacks, HostWASocket } from '@oxidezap/baileyrs/host';
 import { createWhatsAppStore } from './whatsapp-store.mjs';
 import { fetchWhatsAppWebVersion } from './whatsapp-version.mjs';
+import { normalizeWhatsAppGroups } from './whatsapp-groups.mjs';
 
 type Env = Record<string, unknown>;
 type State = { state: 'stopped' | 'connecting' | 'waiting_for_qr' | 'waiting_for_pairing_code' | 'connected' | 'logged_out' | 'closed'; qr?: string; pairing_code?: string; error?: string };
@@ -133,8 +134,17 @@ export class WhatsAppSession extends DurableObject<Env> {
     }
     if (url.pathname === '/groups' && request.method === 'GET') {
       if (!this.socket || this.status.state !== 'connected') return Response.json({ error: 'WHATSAPP_DISCONNECTED' }, { status: 424 });
-      const groups = await this.socket.groupFetchAllParticipating();
-      return Response.json(Object.values(groups).map(group => ({ id: group.id, title: group.subject })).slice(0, 500));
+      const listOverviews = (this.socket as HostWASocket & { groupFetchParticipatingOverviews?: () => Promise<Record<string, { id?: string; subject?: string }>> }).groupFetchParticipatingOverviews;
+      if (typeof listOverviews !== 'function') return Response.json({ error: 'WHATSAPP_GROUP_LIST_UNAVAILABLE' }, { status: 502 });
+      try {
+        return Response.json(normalizeWhatsAppGroups(await listOverviews.call(this.socket)));
+      } catch (error) {
+        const details = error as { kind?: unknown; serverCode?: unknown; errorType?: unknown };
+        const safe = (value: unknown) => typeof value === 'string' && /^[\w.-]{1,64}$/.test(value) ? value : undefined;
+        const serverCode = typeof details?.serverCode === 'number' && Number.isInteger(details.serverCode) ? details.serverCode : undefined;
+        console.error(JSON.stringify({ level: 'error', msg: 'whatsapp_group_list_failed', name: error instanceof Error ? error.name : typeof error, kind: safe(details?.kind), serverCode, errorType: safe(details?.errorType) }));
+        return Response.json({ error: 'WHATSAPP_GROUP_LIST_FAILED' }, { status: 502 });
+      }
     }
     if (url.pathname === '/send' && request.method === 'POST') {
       if (!this.socket || this.status.state !== 'connected') return Response.json({ error: 'WHATSAPP_DISCONNECTED' }, { status: 424 });
