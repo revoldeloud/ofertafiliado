@@ -73,6 +73,7 @@ route('POST', `${O}/offers/search`, async (c) => offers.searchOffers(c.env, c.de
 route('GET', `${O}/search-monitors`, async c => monitors.listSearchMonitors(c.env.DB,c.identity,c.p.org));
 route('POST', `${O}/search-monitors`, async c => monitors.createSearchMonitor(c.env,c.identity,c.p.org,await readJson(c.request),c.deps.now()), 201);
 route('GET', `${O}/search-monitors/:id/events`, async c => monitors.listSearchMonitorEvents(c.env.DB,c.identity,c.p.org,c.p.id));
+route('POST', `${O}/search-monitors/:id/events/:eventId/publication`, async c => monitors.queueSearchMonitorEvent(c.env,c.deps,c.identity,c.p.org,c.p.id,c.p.eventId,await readJson(c.request)), 201);
 route('PATCH', `${O}/search-monitors/:id`, async c => monitors.setSearchMonitorStatus(c.env.DB,c.identity,c.p.org,c.p.id,(await readJson(c.request)).status,c.deps.now()));
 route('DELETE', `${O}/search-monitors/:id`, async c => monitors.deleteSearchMonitor(c.env.DB,c.identity,c.p.org,c.p.id));
 route('GET', `${O}/offers`, async (c) => ({ items: await offers.listOffers(c.env.DB, c.identity, c.p.org) }));
