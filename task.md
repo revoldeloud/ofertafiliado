@@ -349,3 +349,10 @@ Legenda de evidência: **L** implementado localmente · **S** testado em sandbox
 - [ ] A requisição HTTP externa e o fluxo de login interativo não foram validados neste ambiente; o acesso externo a `workers.dev` foi bloqueado pela ferramenta de execução.
 - [ ] Homologação Shopee com credenciais reais e piloto Telegram autorizado continuam pendentes. A implantação P0 não representa validação dessas integrações.
 
+
+
+## Correção de publicação WhatsApp — 2026-11-23
+- [x] Diagnóstico em produção: campanha ativa e autoaprovada, destino habilitado/verificado, 19 falhas `UNKNOWN_DELIVERY`; URLs de imagem dos jobs usavam `cf.shopee.com.br`, ausente na allowlist do Durable Object.
+- [x] Permitir `https://*.shopee.com.br` e domínio raiz, mantendo validação de protocolo e correspondência estrita de domínio; testes cobrem Shopee, Mercado Livre e hosts falsos parecidos.
+- [x] Suíte backend: 146 testes passaram; `npm run check` e build Wrangler `--dry-run` passaram. Ainda não equivale a teste de envio real.
+- [ ] Mesclar e implantar correção; verificar automação em produção e documentar o aceite do provedor.
