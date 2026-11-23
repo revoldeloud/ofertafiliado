@@ -1,3 +1,11 @@
+## ADR — 2026-11-23 — Formato de mensagem de oferta
+
+**Decisão:** usar título simples, preço anterior somente com observação histórica maior comprovada, linha `💥Por`, e link do produto sob `📦 Compre aqui`. Remover cabeçalho promocional redundante e a linha de desconto. Preservar `#publicidade`. Aplicar o formato ao envio automático e ao compartilhamento manual.
+
+**Cupons:** a API de ofertas usada não disponibiliza um link de resgate verificável, e o armazenamento atual não persiste esse URL. Não converter código de cupom em link nem fabricar uma URL. O campo de cupom permanece condicional à existência de dados reais.
+
+**Validação:** 147 testes backend, 28 frontend, sintaxe, dry-run Wrangler e CI passaram. PR #23 mesclado; API publicada com 100% na versão `97734aa8-9794-4716-873d-41280d39df1e`. O modelo D1 foi atualizado e o job WhatsApp pendente foi alterado antes do envio; o envio às 11:35:16 BRT foi registrado como aceito pelo Baileys, sem erro. Isso não equivale a confirmação de recebimento ou leitura.
+
 ## ADR — 2026-11-23 — Reduzir atraso de despacho em campanhas
 
 **Incidente:** a conexão WhatsApp estava verificada e a fila de produção recebia ofertas. O Cron do Worker disparava a cada cinco minutos enquanto os destinos permitem publicação a cada 15 minutos. Os registros reais mostraram intervalos de 20 minutos entre três envios; os jobs foram aceitos pelo Baileys e receberam IDs, mas isso não confirma entrega ou leitura no grupo.
