@@ -1,5 +1,12 @@
 # Revisão vigente — 22/11/2026 (Brasília)
 
+## Falha ao consultar versão do WhatsApp Web — 23/11/2026
+
+- [x] L/S — O fluxo rejeitava qualquer redirecionamento de `https://web.whatsapp.com/sw.js` (`redirect: 'error'`), embora o utilitário oficial `fetchLatestWaWebVersion` do Baileys use o comportamento padrão do fetch, que segue redirecionamentos.
+- [x] L/S — Alterado para seguir redirecionamentos e acrescentado diagnóstico interno sanitizado para rede/timeout, HTTP, leitura do corpo ou revisão ausente. Nenhuma resposta do WhatsApp ou credencial é registrada; não há fallback silencioso para versão potencialmente obsoleta.
+- [x] S — 142 testes backend e 28 frontend aprovados; sintaxe API, dry-run Worker e build frontend aprovados.
+- [ ] P — Publicar e validar consulta real no Worker; se falhar novamente, consultar a categoria nos logs do Durable Object. Pareamento/código reais continuam dependentes de tentativa autenticada do proprietário.
+
 ## Rodízio de palavras-chave na publicação automática — 22/11/2026
 
 - [x] P — Consulta somente de leitura ao D1 de produção confirmou campanha ativa com 11 etiquetas, `keyword_cursor=0` e oito envios recentes com SSD no título; a busca mantinha a palavra atual enquanto houvesse páginas disponíveis.

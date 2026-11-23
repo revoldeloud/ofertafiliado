@@ -7,18 +7,22 @@ export async function fetchWhatsAppWebVersion(fetchImpl = fetch) {
   try {
     response = await fetchImpl(WA_WEB_URL, {
       headers: { 'sec-fetch-site': 'none', 'user-agent': USER_AGENT },
-      redirect: 'error',
+      // WhatsApp Web may redirect this resource; match fetchLatestWaWebVersion
+      // from Baileys and follow the redirect instead of treating it as a failure.
+      redirect: 'follow',
       signal: AbortSignal.timeout(10_000),
     });
   } catch {
-    throw Object.assign(new Error('WhatsApp Web version unavailable'), { code: 'WHATSAPP_VERSION_UNAVAILABLE' });
+    throw Object.assign(new Error('WhatsApp Web version unavailable'), { code: 'WHATSAPP_VERSION_UNAVAILABLE', reason: 'NETWORK_OR_TIMEOUT' });
   }
-  if (!response.ok) throw Object.assign(new Error('WhatsApp Web version unavailable'), { code: 'WHATSAPP_VERSION_UNAVAILABLE' });
-  const script = await response.text();
+  if (!response.ok) throw Object.assign(new Error('WhatsApp Web version unavailable'), { code: 'WHATSAPP_VERSION_UNAVAILABLE', reason: `HTTP_${response.status}` });
+  let script;
+  try { script = await response.text(); }
+  catch { throw Object.assign(new Error('WhatsApp Web version unavailable'), { code: 'WHATSAPP_VERSION_UNAVAILABLE', reason: 'BODY_READ_FAILED' }); }
   const match = script.match(/\\?"client_revision\\?":\s*(\d+)/);
   const revision = Number(match?.[1]);
   if (!Number.isSafeInteger(revision) || revision <= 0) {
-    throw Object.assign(new Error('WhatsApp Web version unavailable'), { code: 'WHATSAPP_VERSION_UNAVAILABLE' });
+    throw Object.assign(new Error('WhatsApp Web version unavailable'), { code: 'WHATSAPP_VERSION_UNAVAILABLE', reason: 'REVISION_MISSING' });
   }
   return [2, 3000, revision];
 }

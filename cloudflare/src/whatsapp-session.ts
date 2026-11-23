@@ -53,7 +53,8 @@ export class WhatsAppSession extends DurableObject<Env> {
       this.status = { state: 'closed', error: code };
       if (code === 'WHATSAPP_VERSION_UNAVAILABLE') await this.ctx.storage.put('wa:last-error', code);
       else await this.scheduleRetry();
-      console.error(JSON.stringify({ level: 'error', msg: 'whatsapp_session_start_failed', code, name: error instanceof Error ? error.name : typeof error }));
+      const reason = typeof error?.reason === 'string' && /^(NETWORK_OR_TIMEOUT|HTTP_\d{3}|BODY_READ_FAILED|REVISION_MISSING)$/.test(error.reason) ? error.reason : undefined;
+      console.error(JSON.stringify({ level: 'error', msg: 'whatsapp_session_start_failed', code, reason, name: error instanceof Error ? error.name : typeof error }));
     });
     this.startPromise = pending;
     try { await pending; } finally { if (this.startPromise === pending) this.startPromise = undefined; }
