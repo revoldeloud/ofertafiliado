@@ -10,12 +10,12 @@ test('usa revisão atual obtida do service worker do WhatsApp Web', async () => 
   });
   assert.deepEqual(version, [2, 3000, 1044006379]);
   assert.equal(request.url, 'https://web.whatsapp.com/sw.js');
-  assert.equal(request.init.redirect, 'error');
+  assert.equal(request.init.redirect, 'follow');
   assert.ok(request.init.signal);
 });
 
 test('não conecta usando uma versão antiga se a revisão atual não puder ser consultada', async () => {
-  await assert.rejects(() => fetchWhatsAppWebVersion(async () => new Response('unavailable', { status: 503 })), (error) => error.code === 'WHATSAPP_VERSION_UNAVAILABLE');
-  await assert.rejects(() => fetchWhatsAppWebVersion(async () => { throw new TypeError('network'); }), (error) => error.code === 'WHATSAPP_VERSION_UNAVAILABLE');
-  await assert.rejects(() => fetchWhatsAppWebVersion(async () => new Response('no revision here', { status: 200 })), (error) => error.code === 'WHATSAPP_VERSION_UNAVAILABLE');
+  await assert.rejects(() => fetchWhatsAppWebVersion(async () => new Response('unavailable', { status: 503 })), (error) => error.code === 'WHATSAPP_VERSION_UNAVAILABLE' && error.reason === 'HTTP_503');
+  await assert.rejects(() => fetchWhatsAppWebVersion(async () => { throw new TypeError('network'); }), (error) => error.code === 'WHATSAPP_VERSION_UNAVAILABLE' && error.reason === 'NETWORK_OR_TIMEOUT');
+  await assert.rejects(() => fetchWhatsAppWebVersion(async () => new Response('no revision here', { status: 200 })), (error) => error.code === 'WHATSAPP_VERSION_UNAVAILABLE' && error.reason === 'REVISION_MISSING');
 });
