@@ -4,7 +4,7 @@
 
 **Decisão:** executar o agendador uma vez por minuto para reduzir a espera de despacho de até cinco minutos depois que o job se torna elegível. Manter intactos os limites de 15 minutos, teto diário, autorização do grupo, deduplicação e fila idempotente. Um minuto é a frequência máxima suportada por Cron Triggers.
 
-**Validação:** 147 testes backend, checagem de sintaxe e dry-run Wrangler passaram. O Cron de produção foi atualizado às 09:55:11 de Brasília para `* * * * *`; o arquivo `cloudflare/wrangler.jsonc` deve permanecer alinhado. A próxima publicação precisa ser observada em produção. O código ainda não registra recibos de entrega/leitura do WhatsApp, portanto o status `sent` significa aceite do método de envio, não confirmação no aparelho.
+**Validação:** 147 testes backend, checagem de sintaxe e dry-run Wrangler passaram. O Cron de produção foi atualizado às 09:55:11 de Brasília para `* * * * *`; o arquivo `cloudflare/wrangler.jsonc` deve permanecer alinhado. O job que aguardava foi registrado como `sent` às 10:00:12 de Brasília, com ID do Baileys, depois do intervalo mínimo; o Cron de um minuto permanece ativo. Isso confirma aceite pelo método de envio, não recebimento ou leitura. O código ainda não registra recibos de entrega/leitura do WhatsApp.
 
 ## ADR — 19/11/2026 — Integração incremental autorizada
 
