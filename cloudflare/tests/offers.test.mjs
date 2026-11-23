@@ -34,6 +34,13 @@ test('busca real persiste ofertas com origem/horário e faz upsert sem duplicar'
   assert.equal(lower.previous_price_observed_at, '2026-11-13 12:00:00');
   assert.equal(count(c.db, 'offer_price_observations'), 3);
 });
+test('busca manual permite priorizar menor preço e aplica os filtros de preço', async () => {
+  const c=makeCtx(); await ready(c);
+  c.world.shopee.nodes=[node(1,{priceMin:'55',priceDiscountRate:60}),node(2,{priceMin:'12',priceDiscountRate:5}),node(3,{priceMin:'90',priceDiscountRate:40})];
+  const result=await searchOffers(c.env,c.deps,c.alice,'a',{marketplace:'shopee',keywords:'panela',ranking_mode:'lowest_price',min_price:10,max_price:60});
+  assert.deepEqual(result.items.map(o=>o.external_id),['2','1']);
+  await reject(searchOffers(c.env,c.deps,c.alice,'a',{marketplace:'shopee',keywords:'panela',ranking_mode:'invalid'}),'INVALID_QUERY');
+});
 test('link curto Shopee usa URL do produto persistida, atualiza link autorizado e respeita organização/papel', async () => {
   const c = makeCtx(); await ready(c); c.world.shopee.nodes = [node(1)];
   const [offer] = (await searchOffers(c.env, c.deps, c.alice, 'a', { marketplace: 'shopee', keywords: 'panela' })).items;
@@ -69,6 +76,9 @@ test('filtros determinísticos: preço, exclusões sem acento/caixa; ranking est
   assert.deepEqual(filterOffers(items, { min_price: 30, max_price: 100 }).map((i) => i.external_id), ['a']);
   assert.deepEqual(filterOffers(items, { exclude_keywords: 'usáda, refil' }).map((i) => i.external_id), ['a', 'c']);
   assert.deepEqual(rankOffers([{ external_id: 'x', price_amount: 9, discount_rate: 10 }, { external_id: 'y', price_amount: 8, discount_rate: 10, rating: 5 }, { external_id: 'z', price_amount: 1 }]).map((i) => i.external_id), ['y', 'x', 'z']);
+  const candidates = [{ external_id: 'a', price_amount: 25, discount_rate: 40 }, { external_id: 'b', price_amount: 10, discount_rate: 0 }, { external_id: 'c', price_amount: 20, discount_rate: 30 }];
+  assert.deepEqual(rankOffers(candidates,'lowest_price').map((i)=>i.external_id),['b','c','a']);
+  assert.deepEqual(rankOffers([{external_id:'a',price_amount:80,discount_rate:0},{external_id:'b',price_amount:75,discount_rate:10,previous_price_amount:100}], 'best_deal').map((i)=>i.external_id),['b','a']);
 });
 
 

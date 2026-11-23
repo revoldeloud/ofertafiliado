@@ -61,7 +61,7 @@ export async function discoverForCampaign(env, deps, campaign) {
         await db.prepare("INSERT INTO audit_events(id,organization_id,actor_id,action,resource_type,resource_id) VALUES(?,?,NULL,'campaign.search_retry_without_sort','campaign',?)").bind(crypto.randomUUID(),campaign.organization_id,campaign.id).run();
         found=await runShopeeSearch(env,deps,campaign.organization_id,{...query,sortType:null});
       }
-      const fresh=rankOffers(filterOffers(found.items.filter(o=>isOfferStrictlyRelevant(o.title,keyword)),campaign));
+      const fresh=rankOffers(filterOffers(found.items.filter(o=>isOfferStrictlyRelevant(o.title,keyword)),campaign),campaign.ranking_mode || 'best_deal');
       for(const offer of fresh) {
         if(!['source_provided','user_authorized'].includes(offer.affiliate_link_status)){needsLink=true;continue;}
         if(await isDuplicate(db,campaign.organization_id,campaign.destination_id,offer.id,now))continue;

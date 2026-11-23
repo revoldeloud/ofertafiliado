@@ -18,6 +18,13 @@ test('descoberta: busca real, ranqueia e enfileira 1 oferta pendente de aprovaç
   assert.notEqual(jobs(c)[1].offer_id, j[0].offer_id); // deduplicação: próxima oferta
   void s;
 });
+test('campanha em modo menor preço enfileira o item elegível mais barato antes dos demais', async () => {
+  const c=makeCtx(),s=await setup(c,{offers:3,activate:true,campaign:{ranking_mode:'lowest_price'}});
+  c.world.shopee.nodes=[node(1,{priceMin:'80',priceDiscountRate:50}),node(2,{priceMin:'12',priceDiscountRate:5}),node(3,{priceMin:'30',priceDiscountRate:40})];
+  assert.deepEqual(await runDiscovery(c.env,c.deps),['queued']);
+  assert.equal(c.db.raw.prepare('SELECT o.external_id FROM publication_jobs j JOIN offers o ON o.id=j.offer_id').get().external_id,'2');
+  void s;
+});
 test('auto-aprovação (opt-in do dono): scheduler envia sem intervenção, respeitando limites', async () => {
   const c = makeCtx(), s = await setup(c, { offers: 2, activate: true, campaign: { auto_approve: true } });
   const r = await runScheduler(c.env, c.deps);

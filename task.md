@@ -367,11 +367,18 @@ Legenda de evidência: **L** implementado localmente · **S** testado em sandbox
 - [ ] Homologação Shopee com credenciais reais e piloto Telegram autorizado continuam pendentes. A implantação P0 não representa validação dessas integrações.
 
 
-
 ## Correção de publicação WhatsApp — 2026-11-23
 - [x] Diagnóstico em produção: campanha ativa e autoaprovada, destino habilitado/verificado, 19 falhas `UNKNOWN_DELIVERY`; URLs de imagem dos jobs usavam `cf.shopee.com.br`, ausente na allowlist do Durable Object.
 - [x] Permitir `https://*.shopee.com.br` e domínio raiz, mantendo validação de protocolo e correspondência estrita de domínio; testes cobrem Shopee, Mercado Livre e hosts falsos parecidos.
 - [x] Falhas HTTP 400 de validação conhecidas são classificadas como pré-envio definitivo; rede e erros sem confirmação continuam `UNKNOWN_DELIVERY`.
 - [x] Suíte backend: 147 testes passaram; `npm run check` e build Wrangler `--dry-run` passaram. Ainda não equivale a teste de envio real.
-- [x] Correção mesclada e implantada em produção; PR #20, commit `5ece2cf`. O CI `Verify and release OfertaFiliado` passou; API publicada na versão `1fcb7ec5-c3c3-42e0-a3ba-d8c2dc9aab51`.
-- [ ] Validar envio WhatsApp após o proprietário restabelecer a sessão. Em 2026-11-23 11:50 UTC, a primeira oferta após o deploy recebeu `WHATSAPP_DISCONNECTED` (HTTP 424); não houve confirmação de envio. É necessária reconexão/pareamento pelo proprietário.
+- [ ] Mesclar e implantar correção; verificar automação em produção e documentar o aceite do provedor.
+# Ordenação por preço e curadoria de ofertas — 23/11/2026
+
+- [x] L — Acrescentar preferência por menor preço ou melhor oferta à busca manual e às campanhas; o modo de melhor oferta prioriza queda observada, desconto, avaliação, vendas e comissão se a fonte informar.
+- [x] L — Expor filtros de preço mínimo/máximo e mínimos de desconto, comissão e nota na busca; manter filtros de campanhas existentes.
+- [x] L — Persistir ranking_mode das campanhas com migração aditiva 0007_campaign_ranking_mode.sql; campanhas existentes continuam em best_deal.
+- [x] S — npm test: 149 testes backend e 28 frontend passaram; build e typecheck incluídos.
+- [ ] P — Aplicar migração 0007 e implantar/validar API e interface; a ordenação local abrange apenas o lote/página que a API do marketplace retornar.
+- [ ] P — Monitoramento recorrente de buscas e aplicação de cupons com preço final não foram incluídos: as APIs verificadas não confirmam todos os dados de cupom; não inventar cupom ou preço de resgate.
+

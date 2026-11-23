@@ -25,6 +25,8 @@ Migrações em `cloudflare/migrations/`: baseline, plataforma P0, observações 
 
 Campanhas mantêm categoria, termo, filtros e cursor. O Cron faz claim da execução, consulta até duas páginas por ciclo, filtra relevância e valores disponíveis, registra o resultado e enfileira até uma oferta inédita. Página fica estável enquanto houver candidatos e avança após esgotamento. No fim do catálogo volta à primeira. Aprovação manual é padrão; aprovação automática exige opt-in do proprietário.
 
+Cada campanha guarda ranking_mode: lowest_price ordena os produtos elegíveis por preço atual crescente; best_deal ordena por queda de preço realmente observada, desconto retornado pela fonte, nota, vendas e comissão quando disponíveis, e preço como desempate. A busca manual oferece os mesmos modos e filtros de faixa de preço, desconto, nota e comissão. A ordenação é determinística e nunca inventa campos ausentes; resultados ordenados localmente abrangem apenas o lote/página retornado pelo provedor.
+
 A fila congela texto, imagem e horário da oferta. Deduplicação por organização/destino/produto por sete dias, claim atômico de envio e cotas compartilhadas com mensagens de teste. Pausa global e pausa da campanha impedem novas emissões; uma requisição já emitida não pode ser desfeita. Jobs presos e falhas incertas requerem análise antes de reenvio.
 
 Modelos por organização em `message_templates`; campos obrigatórios `{nome}`, `{preco_atual}`, `{link}`. Linhas com preço anterior/cupom/desconto ausentes são omitidas. HTML do Telegram é escapado; WhatsApp recebe formatação própria. Mensagens muito longas usam texto no Telegram para respeitar o limite da legenda. O histórico de publicações distingue aceite do provedor de confirmação de entrega/leitura, que não é implementada.
