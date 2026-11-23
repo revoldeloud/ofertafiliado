@@ -119,7 +119,7 @@ test('publicação congela o preço anterior comprovado sem rodapé de consulta'
   assert.ok(newData.items[0].previous_price_observed_at, 'a origem temporal continua registrada no banco');
   const job = await createJob(c.env, c.deps, c.alice, 'a', payload(s));
   assert.match(job.message_text, /De: R\\$ 29,90/);
-  assert.match(job.message_text, /💥Por: R\\$ 29,90/);
+  assert.match(job.message_text, /💥Por: R\\$ 19,90/);
   assert.doesNotMatch(job.message_text, /Consultado em|Preço anterior observado em|preço e disponibilidade podem mudar/);
   assert.ok(job.message_text.includes('\n'), 'Telegram recebe quebras de linha reais');
   assert.ok(!job.message_text.includes('\\n'), 'não envia sequências literais de barras e letras n');
