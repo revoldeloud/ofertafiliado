@@ -18,6 +18,8 @@ Node ≥ 22.13, conta Cloudflare com o D1 `central-afiliados-prod`, `npx wrangle
 ## 2. Backup e migração do D1
 O binding de produção `central-afiliados-prod` já está configurado em `wrangler.jsonc` com o ID `207c28be-a5a2-44bb-9589-cf6e98a732ef`. A migração `0002_p0_platform.sql` foi aplicada ao D1 de produção em 2026-11-14 e verificada; não a execute novamente nesse banco. Antes de qualquer nova migração, exporte um backup e confirme o banco selecionado.
 
+`0008_search_monitors.sql` adiciona o radar de buscas. Faça backup do D1 selecionado, aplique a sequência de migrações pendentes pelo Wrangler e confira `d1_migrations` e as tabelas `search_monitors`, `search_monitor_items` e `search_monitor_events` antes de publicar a API. A migração é aditiva; não aplique SQL manualmente fora do ledger.
+
 Para um banco novo e vazio, instale as dependências e aplique as migrações versionadas:
 ```bash
 cd cloudflare && npm ci

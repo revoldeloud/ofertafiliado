@@ -4,6 +4,7 @@ import { runShopeeSearch, runMlSearch, filterOffers, rankOffers } from './offers
 import { queueJob, isDuplicate } from './publications.mjs';
 import { DomainError } from './errors.mjs';
 import { isOfferStrictlyRelevant } from './relevance.mjs';
+import { runSearchMonitors } from './search-monitors.mjs';
 
 const STUCK_AFTER = 10 * MINUTE, MAX_PENDING_PER_CAMPAIGN = 10;
 
@@ -102,7 +103,8 @@ export async function runDiscovery(env, deps, limit = 5) {
 export async function runScheduler(env, deps) {
   await recoverStuckJobs(env.DB, deps.now());
   const discovery = await runDiscovery(env, deps);
+  const monitoring = await runSearchMonitors(env, deps);
   const dispatched = await dispatchDue(env, deps);
-  return { discovery, dispatched };
+  return { discovery, monitoring, dispatched };
 }
 

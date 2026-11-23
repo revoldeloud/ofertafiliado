@@ -4,7 +4,7 @@ import fs from 'node:fs';
 /** Shim mínimo de D1 sobre node:sqlite, com batch transacional (semântica equivalente à do D1). */
 export function makeDb() {
   const raw = new DatabaseSync(':memory:');
-  for (const f of ['0001_baseline.sql', '0002_p0_platform.sql', '0003_offer_price_observations.sql', '0004_marketplace_engine.sql', '0005_mercado_livre_oauth.sql', '0006_campaign_keyword_cursor.sql', '0007_campaign_ranking_mode.sql']) raw.exec(fs.readFileSync(new URL('../migrations/' + f, import.meta.url), 'utf8'));
+  for (const f of ['0001_baseline.sql', '0002_p0_platform.sql', '0003_offer_price_observations.sql', '0004_marketplace_engine.sql', '0005_mercado_livre_oauth.sql', '0006_campaign_keyword_cursor.sql', '0007_campaign_ranking_mode.sql', '0008_search_monitors.sql']) raw.exec(fs.readFileSync(new URL('../migrations/' + f, import.meta.url), 'utf8'));
   class Statement {
     constructor(sql) { this.sql = sql; this.params = []; }
     bind(...p) { this.params = p; return this; }

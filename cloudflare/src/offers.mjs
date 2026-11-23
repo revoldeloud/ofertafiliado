@@ -74,7 +74,7 @@ export async function persistOffers(db, org, items) {
         sales:source.sales??null,shop_id:source.shop_id??null,shop_name:source.shop_name??null,
         seller_commission_rate:source.seller_commission_rate??null,shopee_commission_rate:source.shopee_commission_rate??null,
         commission_amount:source.commission_amount??null,product_category_ids:source.product_category_ids??[],shop_type:source.shop_type??[],
-        offer_period_start:source.offer_period_start??null,offer_period_end:source.offer_period_end??null,coupon_code:source.coupon_code??null };
+        offer_period_start:source.offer_period_start??null,offer_period_end:source.offer_period_end??null };
     });
 }
 export async function runMlSearch(env, deps, org, query) {
