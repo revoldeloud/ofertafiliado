@@ -5,7 +5,8 @@
 - [x] L/S — O fluxo rejeitava qualquer redirecionamento de `https://web.whatsapp.com/sw.js` (`redirect: 'error'`), embora o utilitário oficial `fetchLatestWaWebVersion` do Baileys use o comportamento padrão do fetch, que segue redirecionamentos.
 - [x] L/S — Alterado para seguir redirecionamentos e acrescentado diagnóstico interno sanitizado para rede/timeout, HTTP, leitura do corpo ou revisão ausente. Nenhuma resposta do WhatsApp ou credencial é registrada; não há fallback silencioso para versão potencialmente obsoleta.
 - [x] S — 142 testes backend e 28 frontend aprovados; sintaxe API, dry-run Worker e build frontend aprovados.
-- [ ] P — Publicar e validar consulta real no Worker; se falhar novamente, consultar a categoria nos logs do Durable Object. Pareamento/código reais continuam dependentes de tentativa autenticada do proprietário.
+- [x] P — PR #18 mesclado (`ae8286cb8f577a9641d01a947eac84496727798b`); CI de produção passou e Worker API foi publicado com 100% do tráfego na versão `56d6a141-fdd5-4d78-a9f2-b46d833a70f4` em 23/11/2026 às 01:18:41 UTC.
+- [ ] P — Confirmar que o fetch atual retorna a revisão e que o QR/código é gerado na próxima tentativa autenticada do proprietário; em caso de nova falha, classificar pelo motivo sanitizado no log do Durable Object.
 
 ## Rodízio de palavras-chave na publicação automática — 22/11/2026
 
