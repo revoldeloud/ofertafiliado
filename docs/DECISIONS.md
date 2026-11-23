@@ -1,3 +1,11 @@
+## ADR — 2026-11-23 — Reduzir atraso de despacho em campanhas
+
+**Incidente:** a conexão WhatsApp estava verificada e a fila de produção recebia ofertas. O Cron do Worker disparava a cada cinco minutos enquanto os destinos permitem publicação a cada 15 minutos. Os registros reais mostraram intervalos de 20 minutos entre três envios; os jobs foram aceitos pelo Baileys e receberam IDs, mas isso não confirma entrega ou leitura no grupo.
+
+**Decisão:** executar o agendador uma vez por minuto para reduzir a espera de despacho de até cinco minutos depois que o job se torna elegível. Manter intactos os limites de 15 minutos, teto diário, autorização do grupo, deduplicação e fila idempotente. Um minuto é a frequência máxima suportada por Cron Triggers.
+
+**Validação:** 147 testes backend, checagem de sintaxe e dry-run Wrangler passaram. O Cron de produção foi atualizado às 09:55:11 de Brasília para `* * * * *`; o arquivo `cloudflare/wrangler.jsonc` deve permanecer alinhado. A próxima publicação precisa ser observada em produção. O código ainda não registra recibos de entrega/leitura do WhatsApp, portanto o status `sent` significa aceite do método de envio, não confirmação no aparelho.
+
 ## ADR — 19/11/2026 — Integração incremental autorizada
 
 Preservar Workers/D1/Access/React; adaptadores Mercado Livre e canal WhatsApp independentes, sem copiar fontes sem licença explícita. D1/Cron resolvem cursor, modelos e filas, sem n8n/PostgreSQL no núcleo. WhatsApp usa Baileys não oficial em Durable Object, com consentimento explícito, sessão cifrada e aviso no painel. Rede/5xx/envio sem ID não têm fallback nem retry cego; entrega incerta consome intervalo/quota e impede recriação duplicada.
