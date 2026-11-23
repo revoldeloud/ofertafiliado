@@ -142,7 +142,6 @@ A API oficial respondeu intermitentemente com GraphQL `10000` em buscas por pala
 
 **Ferramentas:** Wrangler atualizado de 4.162.0 para 4.166.0 após erros de runtime no E2E local; bundle segue abaixo de 3 MiB gzip. O E2E workerd ainda está em validação no CI.
 
-
 ## ADR — 2026-11-23 — Imagens Shopee na publicação WhatsApp
 
 **Incidente:** campanhas ativas e autoaprovadas geraram ofertas, mas os envios WhatsApp falharam em `POST /send` com HTTP 400. A fila registrou `UNKNOWN_DELIVERY` e, corretamente, não repetiu os envios automaticamente. Os jobs continham URLs de imagem no host `cf.shopee.com.br`; a allowlist do Durable Object só aceitava `susercontent.com` e `mlstatic.com`.
@@ -150,6 +149,11 @@ A API oficial respondeu intermitentemente com GraphQL `10000` em buscas por pala
 **Decisão:** aceitar HTTPS em `shopee.com.br` e subdomínios, mantendo os hosts existentes e rejeitando qualquer outro host. A validação usa correspondência exata de domínio ou sufixo com ponto para evitar domínios como `shopee.com.br.example.net`. Adicionar teste unitário para o host real e hosts maliciosos similares.
 
 **Entrega e cota:** as 19 respostas HTTP 400 aconteceram em `POST /send` e a validação de imagem ocorre antes de chamar `socket.sendMessage`; portanto essas tentativas não publicaram mensagem. Classificar erros de validação conhecidos do WhatsApp como falha definitiva, sem contá-los como entrega incerta nem reenviá-los. Não transformar os 19 jobs em envios retroativos; após limpar a classificação comprovada, deixar a automação gerar ofertas novas normalmente.
+# ADR — 2026-11-23 — Prioridade de preço e curadoria de ofertas
 
+**Decisão:** acrescentar dois modos explícitos à busca e às campanhas: lowest_price (preço atual crescente) e best_deal (queda de preço observada, desconto informado, avaliação, vendas e comissão disponíveis; preço crescente como desempate). Adicionar à busca manual filtros de preço mínimo/máximo e mínimos de desconto, comissão e avaliação. Persistir a preferência da campanha em D1 com migração aditiva; a opção padrão fica em best_deal.
 
-**Produção em 2026-11-23:** PR #20 foi implantado após os testes locais e CI (147 testes; build Wrangler dry-run). A versão da API é `1fcb7ec5-c3c3-42e0-a3ba-d8c2dc9aab51`. O despacho de 11:50 UTC retornou `WHATSAPP_DISCONNECTED` (HTTP 424) antes de chamar Baileys `sendMessage`; nenhum envio real foi confirmado. A conta precisa voltar a `connected` por reconexão/pareamento do proprietário. Não repetir os 19 jobs antigos, cuja rejeição anterior era determinística (`INVALID_IMAGE_URL`).
+**Limites:** a ordenação compara apenas resultados entregues pelo lote/página das APIs; não afirma encontrar o menor preço de todo o catálogo. Campos ausentes não são estimados. Cupom e preço final com cupom seguem indisponíveis sem campo oficial confirmado; o modo best_deal não simula preço com cupom. O Mercado Livre continua exigindo link de afiliado autorizado antes da publicação.
+
+**Validação local:** 149 testes backend e 28 frontend, incluindo migração, criação/edição de campanha, ranqueamento e build/typecheck, passaram em 23/11/2026. A publicação em produção depende de aplicar 0007_campaign_ranking_mode.sql e implantar API/painel; ainda não foi validada em produção.
+

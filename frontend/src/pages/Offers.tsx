@@ -34,7 +34,8 @@ function shareOffer(offer: Offer) {
 }
 export default function Offers({ ctx }: { ctx: Ctx }) {
   const [marketplace,setMarketplace] = useState('shopee');
-  const [form, setForm] = useState({ niche: '', keywords: '' });
+  const [form, setForm] = useState({ niche: '', keywords: '', min_price: '', max_price: '', min_discount: '', min_commission: '', min_rating: '' });
+  const [rankingMode,setRankingMode] = useState<'best_deal'|'lowest_price'>('best_deal');
   const [advanced,setAdvanced] = useState({category_id:'',list_type:'',match_id:'',item_id:'',shop_id:'',sort_type:'',is_ams_offer:false,is_key_seller:false});
   const [resultPage, setResultPage] = useState(1), [hasNext, setHasNext] = useState(false);
   const [found, setFound] = useState<Offer[] | null>(null);
@@ -48,7 +49,8 @@ export default function Offers({ ctx }: { ctx: Ctx }) {
     // Pagination failures still preserve the last successful page.
     if (page === 1) { setFound([]); setHasNext(false); setResultPage(1); }
     void act.run(async () => {
-      const query:Record<string,unknown>={ marketplace, mode: 'search', ...form, limit: 20, page };
+      const query:Record<string,unknown>={ marketplace, mode: 'search', niche:form.niche, keywords:form.keywords, ranking_mode:rankingMode, limit: 20, page };
+      for(const key of ['min_price','max_price','min_discount','min_commission','min_rating'] as const)if(form[key]!=='')query[key]=key==='min_commission'?Number(form[key])/100:Number(form[key]);
       if(marketplace==='shopee'){
         if(advanced.category_id)query.category_id=advanced.category_id;
         for(const key of ['list_type','match_id','item_id','shop_id','sort_type'] as const){const value=advanced[key];if(value!=='')query[key]=Number(value);}
@@ -71,6 +73,15 @@ export default function Offers({ ctx }: { ctx: Ctx }) {
         <Field label="Palavras-chave"><KeywordInput value={form.keywords} onChange={keywords=>{setForm(prev=>({...prev,keywords}));reset();}} placeholder="Ex.: panela antiaderente" /></Field>
         <Btn type="submit" kind="primary" busy={act.busy} disabled={!ctx.canWrite || form.keywords.split(',').every(k=>k.trim().length<2)}>Buscar ofertas</Btn>
       </form>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+        <Field label="Priorizar"><select className={inputClass} value={rankingMode} onChange={e=>{setRankingMode(e.target.value as typeof rankingMode);reset();}}><option value="best_deal">Melhor oferta</option><option value="lowest_price">Menor preço</option></select></Field>
+        <Field label="Preço mín. (R$)"><input className={inputClass} inputMode="decimal" value={form.min_price} onChange={e=>{setForm(v=>({...v,min_price:e.target.value}));reset();}} /></Field>
+        <Field label="Preço máx. (R$)"><input className={inputClass} inputMode="decimal" value={form.max_price} onChange={e=>{setForm(v=>({...v,max_price:e.target.value}));reset();}} /></Field>
+        <Field label="Desconto mín. (%)"><input className={inputClass} type="number" min="0" max="100" step="1" value={form.min_discount} onChange={e=>{setForm(v=>({...v,min_discount:e.target.value}));reset();}} /></Field>
+        <Field label="Comissão mín. (%)"><input className={inputClass} type="number" min="0" max="100" step="0.1" value={form.min_commission} onChange={e=>{setForm(v=>({...v,min_commission:e.target.value}));reset();}} /></Field>
+        <Field label="Nota mín. (0–5)"><input className={inputClass} type="number" min="0" max="5" step="0.1" value={form.min_rating} onChange={e=>{setForm(v=>({...v,min_rating:e.target.value}));reset();}} /></Field>
+      </div>
+      <p className="mt-2 text-[10px] text-slate-500">Melhor oferta ordena por queda de preço observada, desconto informado, nota, vendas e comissão, usando apenas os campos fornecidos pela loja. Dados indisponíveis não são estimados.</p>
       {marketplace==='shopee'&&<details className="mt-4 rounded-xl border border-line/70 p-3"><summary className="cursor-pointer text-xs font-medium text-slate-300">Filtros avançados da Shopee</summary><div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{([['category_id','ID da categoria'],['list_type','Tipo de oferta (0–6)'],['match_id','ID de campanha'],['item_id','ID do produto'],['shop_id','ID da loja']] as const).map(([key,label])=><Field key={key} label={label}><input className={inputClass} inputMode="numeric" value={advanced[key]} onChange={e=>{setAdvanced(v=>({...v,[key]:e.target.value.replace(/\D/g,'')}));reset();}} /></Field>)}<Field label="Ordenação (1–5)"><select className={inputClass} value={advanced.sort_type} onChange={e=>{setAdvanced(v=>({...v,sort_type:e.target.value}));reset();}}><option value="">Padrão da Shopee</option>{[1,2,3,4,5].map(n=><option key={n} value={n}>Opção {n}</option>)}</select></Field><label className="flex items-center gap-2 text-xs text-slate-300"><input type="checkbox" checked={advanced.is_ams_offer} onChange={e=>{setAdvanced(v=>({...v,is_ams_offer:e.target.checked}));reset();}} />Somente ofertas AMS</label><label className="flex items-center gap-2 text-xs text-slate-300"><input type="checkbox" checked={advanced.is_key_seller} onChange={e=>{setAdvanced(v=>({...v,is_key_seller:e.target.checked}));reset();}} />Somente vendedores-chave</label></div></details>}
       <p className="mt-3 text-[11px] text-slate-500">Adicione ao menos uma palavra-chave. O nicho é opcional; os resultados só aparecem quando correspondem a todas as palavras-chave informadas.</p>
       <p className="mt-3 text-[10px] text-slate-500">Shopee: links curtos usam a API oficial. O contrato atual de busca não informa cupom; o sistema só exibirá um quando houver campo oficial retornado.</p>

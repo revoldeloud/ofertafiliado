@@ -8,6 +8,7 @@ test('cria rascunho e registra auditoria sem dados falsos', async () => {
   const { db, alice } = makeCtx();
   const c = await createCampaign(db, alice, 'a', input);
   assert.equal(c.status, 'draft'); assert.equal(c.interval_minutes, 60); assert.equal(c.auto_approve, 0);
+  assert.equal(c.ranking_mode, 'best_deal');
   assert.equal((await listCampaigns(db, alice, 'a')).length, 1);
   assert.equal(count(db, 'audit_events'), 1);
 });
@@ -26,11 +27,18 @@ test('exige identidade e restringe gravação por papel', async () => {
   await reject(createCampaign(db, viewer, 'a', input), 'FORBIDDEN');
   assert.deepEqual(await listCampaigns(db, viewer, 'a'), []);
 });
-test('valida entrada (nome, marketplace, intervalo, preços, destino alheio)', async () => {
+test('valida entrada (nome, marketplace, intervalo, preços, priorização e destino alheio)', async () => {
   const { db, alice } = makeCtx();
-  for (const bad of [{ ...input, name: ' ' }, { ...input, marketplace: 'fake' }, { ...input, interval_minutes: 5 }, { ...input, min_price: 10, max_price: 5 }, { ...input, auto_approve: 'sim' }, { ...input, min_price: -1 }]) await reject(createCampaign(db, alice, 'a', bad), 'INVALID_CAMPAIGN');
+  for (const bad of [{ ...input, name: ' ' }, { ...input, marketplace: 'fake' }, { ...input, interval_minutes: 5 }, { ...input, min_price: 10, max_price: 5 }, { ...input, auto_approve: 'sim' }, { ...input, min_price: -1 }, { ...input, ranking_mode: 'cheapish' }]) await reject(createCampaign(db, alice, 'a', bad), 'INVALID_CAMPAIGN');
   db.raw.exec("INSERT INTO destinations(id,organization_id,channel,external_id) VALUES('dB','b','telegram','x')");
   await reject(createCampaign(db, alice, 'a', { ...input, destination_id: 'dB' }), 'INVALID_DESTINATION');
+});
+test('salva e edita a priorização da campanha com valor permitido', async () => {
+  const { db, alice } = makeCtx();
+  const c=await createCampaign(db,alice,'a',{...input,ranking_mode:'lowest_price'});
+  assert.equal(c.ranking_mode,'lowest_price');
+  const updated=await updateCampaign(db,alice,'a',c.id,{...input,ranking_mode:'best_deal'});
+  assert.equal(updated.ranking_mode,'best_deal');
 });
 test('edita, pausa e retoma somente como rascunho, com auditoria', async () => {
   const { db, alice, bob } = makeCtx();

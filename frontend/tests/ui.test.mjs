@@ -93,13 +93,17 @@ test('busca exige palavra-chave e mantém os termos na próxima página', async 
   assert.equal(ui.byLabel('Tipo de busca'), undefined);
   assert.equal(ui.btn('Buscar ofertas').disabled, true);
   ui.type(ui.byLabel('Palavras-chave'), 'SSD');
+  ui.type(ui.byLabel('Priorizar'), 'lowest_price');
+  ui.type(ui.byLabel('Preço máx. (R$)'), '100');
   await ui.click('Buscar ofertas');
   await ui.waitFor(() => ui.btn('Próxima') && !ui.btn('Próxima').disabled, 'paginação');
   await ui.click('Próxima');
   await ui.waitFor(() => ui.text().includes('Página 2'), 'segunda página');
   const searches = ui.calls.filter((c) => c.path.endsWith('/offers/search'));
   assert.deepEqual(searches.map((c) => c.body.page), [1, 2]);
-  assert.ok(searches.every((c) => c.body.mode === 'search' && c.body.keywords === 'SSD'));
+  assert.ok(searches.every((c) => c.body.mode === 'search' && c.body.keywords === 'SSD' && c.body.ranking_mode === 'lowest_price' && c.body.max_price === 100));
+  assert.ok(ui.byLabel('Priorizar'));
+  assert.ok(ui.byLabel('Preço máx. (R$)'));
 });
 
 test('configurações removem membro aceito sem oferecer remoção do proprietário', async () => {
@@ -166,6 +170,7 @@ test('criar campanha: valida via API, envia corpo tipado e atualiza a lista; ati
   assert.ok(ui.byLabel('Palavras-chave'));
   ui.type(ui.byLabel('Nicho (opcional)'), 'casa');
   ui.type(ui.byLabel('Palavras-chave'), 'panela');
+  ui.type(ui.byLabel('Priorizar ofertas'), 'lowest_price');
   await ui.click('Opções avançadas');
   ui.type(ui.byLabel('Nome da automação'), 'Cozinha');
   ui.type(ui.byLabel('Preço mín.'), '30'); ui.type(ui.byLabel('Grupo ou canal autorizado'), 'd1');
@@ -173,7 +178,7 @@ test('criar campanha: valida via API, envia corpo tipado e atualiza a lista; ati
   await ui.click('Salvar e ativar');
   await ui.waitFor(() => ui.text().includes('Cozinha') && !ui.q('[role=dialog]'), 'lista');
   const post = ui.calls.find((c) => c.method === 'POST' && c.path.endsWith('/campaigns'));
-  assert.deepEqual({ ...post.body }, { category_id: null, min_discount: null, min_commission: null, min_rating: null, name: 'Cozinha', marketplace: 'shopee', niche: 'casa', keywords: 'panela', exclude_keywords: '', min_price: 30, max_price: null, interval_minutes: 60, destination_id: 'd1', auto_approve: false });
+  assert.deepEqual({ ...post.body }, { ranking_mode: 'lowest_price', category_id: null, min_discount: null, min_commission: null, min_rating: null, name: 'Cozinha', marketplace: 'shopee', niche: 'casa', keywords: 'panela', exclude_keywords: '', min_price: 30, max_price: null, interval_minutes: 60, destination_id: 'd1', auto_approve: false });
   await ui.waitFor(() => ui.text().includes('Ativa'), 'ativa');
   assert.ok(ui.calls.some((c) => c.path.endsWith('/c1/activate')), 'a automação é ativada sem segunda configuração');
 });
@@ -258,6 +263,7 @@ test('automação simples: salva uma vez com nome gerado, mantém campos técnic
   assert.equal(post.body.name, 'Ofertas de Informática');
   assert.equal(post.body.niche, 'Informática');
   assert.equal(post.body.auto_approve, false);
+  assert.equal(post.body.ranking_mode, 'best_deal');
   assert.equal(post.body.destination_id, null);
   assert.equal(ui.calls.some((c) => c.path.endsWith('/activate')), false);
 });

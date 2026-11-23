@@ -21,9 +21,22 @@ export function filterOffers(items, rules = {}) {
     return !banned.some((b) => title.includes(b));
   });
 }
-/** Ranking determinístico: maior desconto informado, melhor nota, menor preço, id. Não usa IA nem comissões. */
-export const rankOffers = (items) => [...items].sort((a, b) =>
-  (b.discount_rate ?? 0) - (a.discount_rate ?? 0) || (b.rating ?? 0) - (a.rating ?? 0) || a.price_amount - b.price_amount || a.external_id.localeCompare(b.external_id));
+/** Curadoria determinística, usando apenas preço e sinais comerciais recebidos da fonte. */
+export const rankOffers = (items, mode = 'best_deal') => [...items].sort((a, b) => {
+  if (mode === 'lowest_price') return a.price_amount - b.price_amount
+    || (b.discount_rate ?? 0) - (a.discount_rate ?? 0)
+    || (b.rating ?? 0) - (a.rating ?? 0)
+    || a.external_id.localeCompare(b.external_id);
+  const drop = (o) => o.previous_price_amount > o.price_amount
+    ? (o.previous_price_amount - o.price_amount) / o.previous_price_amount : 0;
+  return drop(b) - drop(a)
+    || (b.discount_rate ?? 0) - (a.discount_rate ?? 0)
+    || (b.rating ?? 0) - (a.rating ?? 0)
+    || (b.sales ?? 0) - (a.sales ?? 0)
+    || (b.commission_rate ?? 0) - (a.commission_rate ?? 0)
+    || a.price_amount - b.price_amount
+    || a.external_id.localeCompare(b.external_id);
+});
 
 // Apenas preços que o sistema observou em consultas anteriores, nunca priceMax
 // (que representa variações) nem uma estimativa invertida do percentual de desconto.
@@ -115,9 +128,11 @@ export async function searchOffers(env, deps, identity, org, input) {
   const keyword = keywordTerms.join(' ');
   const limit = i.limit === undefined ? 20 : i.limit;
   const page = i.page === undefined ? 1 : i.page;
+  const rankingMode = i.ranking_mode === undefined ? 'best_deal' : i.ranking_mode;
   if ((mode === 'search' ? !keywordTerms.length || keyword.length < 2 || keyword.length > 150 : niche.length > 0 || rawKeywords.length > 0)
     || !Number.isInteger(limit) || limit < 1 || limit > 30
-    || !Number.isInteger(page) || page < 1 || page > 50) fail('INVALID_QUERY', 400);
+    || !Number.isInteger(page) || page < 1 || page > 50
+    || !['best_deal','lowest_price'].includes(rankingMode)) fail('INVALID_QUERY', 400);
   const filters = {};
   for (const [key,max] of [['min_discount',100],['min_commission',1],['min_rating',5],['min_price',1e7],['max_price',1e7]]) {
     if (i[key] != null && (typeof i[key] !== 'number' || !Number.isFinite(i[key]) || i[key] < 0 || i[key] > max)) fail('INVALID_QUERY',400);
@@ -128,12 +143,12 @@ export async function searchOffers(env, deps, identity, org, input) {
   if (i.marketplace === 'mercado_livre') {
     const result = await runMlSearch(env,deps,org,{keyword:mode === 'catalog' ? null : keyword,categoryId,page,limit,relevanceQuery:mode === 'catalog' ? null : keyword});
     await env.DB.batch([auditNow(env.DB,org,identity.userId,'offers.searched','marketplace','mercado_livre')]);
-    return {...result,mode,items:filterOffers(result.items,filters),affiliate_generation:'unavailable',notice:'Links de afiliado Mercado Livre exigem geração autorizada no painel oficial.'};
+    return {...result,mode,items:rankOffers(filterOffers(result.items,filters),rankingMode),affiliate_generation:'unavailable',notice:'Links de afiliado Mercado Livre exigem geração autorizada no painel oficial.'};
   }
   let found, items, hasNextPage;
   if (mode === 'catalog') {
     found = await runShopeeSearch(env, deps, org, { keyword: null, limit, page, categoryId });
-    items = rankOffers(found.items);
+    items = rankOffers(found.items,rankingMode);
     hasNextPage = found.hasNextPage;
   } else {
     // Duas páginas de interface são atendidas pela mesma página Shopee.
@@ -149,8 +164,9 @@ export async function searchOffers(env, deps, identity, org, input) {
     });
     // Mantém a relevância da ordem retornada pela API: o maior desconto não
     // deve colocar um produto sem relação à frente de produtos pertinentes.
+    const priority = new Map(rankOffers(found.items, rankingMode).map((offer, index) => [offer.external_id, index]));
     const ranked = found.items.map((offer, index) => ({ offer, index, score: offerRelevance(offer.title, keyword) }))
-      .sort((a, b) => b.score - a.score || (b.offer.discount_rate ?? 0) - (a.offer.discount_rate ?? 0) || a.index - b.index)
+      .sort((a, b) => b.score - a.score || priority.get(a.offer.external_id) - priority.get(b.offer.external_id) || a.index - b.index)
       .map((entry) => entry.offer);
     items = ranked.slice(offset, offset + limit);
     hasNextPage = ranked.length > offset + limit

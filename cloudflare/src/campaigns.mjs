@@ -13,10 +13,11 @@ function validate(input) {
   const name = text(input.name, 100);
   const exclude = input.exclude_keywords === undefined ? '' : (typeof input.exclude_keywords === 'string' && input.exclude_keywords.length <= 500 ? input.exclude_keywords.trim() : null);
   const interval = input.interval_minutes === undefined ? 60 : input.interval_minutes;
+  const ranking_mode = input.ranking_mode === undefined ? 'best_deal' : input.ranking_mode;
   const min = price(input.min_price), max = price(input.max_price);
   const dest = input.destination_id === undefined || input.destination_id === null ? null : (typeof input.destination_id === 'string' && input.destination_id.length > 0 && input.destination_id.length <= 64 ? input.destination_id : undefined);
   const auto = input.auto_approve === undefined ? false : input.auto_approve;
-  if (!name || niche === null || niche.length > 100 || !keywords || keywords.split(',').every(x=>!x.trim()) || exclude === null || !['shopee', 'mercado_livre'].includes(input.marketplace)) fail('INVALID_CAMPAIGN', 400);
+  if (!name || niche === null || niche.length > 100 || !keywords || keywords.split(',').every(x=>!x.trim()) || exclude === null || !['shopee', 'mercado_livre'].includes(input.marketplace) || !['best_deal','lowest_price'].includes(ranking_mode)) fail('INVALID_CAMPAIGN', 400);
   if (!Number.isInteger(interval) || interval < 15 || interval > 1440) fail('INVALID_CAMPAIGN', 400);
   if (min === undefined || max === undefined || dest === undefined || typeof auto !== 'boolean') fail('INVALID_CAMPAIGN', 400);
   if (min !== null && max !== null && min > max) fail('INVALID_CAMPAIGN', 400);
@@ -25,9 +26,9 @@ function validate(input) {
   const bounded = (v, max) => v == null || v === '' ? null : typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= max ? v : undefined;
   const min_discount = bounded(input.min_discount, 100), min_commission = bounded(input.min_commission, 1), min_rating = bounded(input.min_rating, 5);
   if ([min_discount,min_commission,min_rating].includes(undefined)) fail('INVALID_CAMPAIGN', 400);
-  return { category_id, min_discount, min_commission, min_rating, name, niche, keywords, marketplace: input.marketplace, interval_minutes: interval, min_price: min, max_price: max, exclude_keywords: exclude, destination_id: dest, auto_approve: auto ? 1 : 0 };
+  return { category_id, min_discount, min_commission, min_rating, ranking_mode, name, niche, keywords, marketplace: input.marketplace, interval_minutes: interval, min_price: min, max_price: max, exclude_keywords: exclude, destination_id: dest, auto_approve: auto ? 1 : 0 };
 }
-const fields = 'id,name,marketplace,niche,keywords,status,interval_minutes,min_price,max_price,exclude_keywords,destination_id,auto_approve,last_run_at,created_at,search_page,category_id,min_discount,min_commission,min_rating,last_run_status,last_run_error';
+const fields = 'id,name,marketplace,niche,keywords,status,interval_minutes,min_price,max_price,exclude_keywords,destination_id,auto_approve,last_run_at,created_at,search_page,category_id,min_discount,min_commission,min_rating,ranking_mode,last_run_status,last_run_error';
 const destGuard = '(? IS NULL OR EXISTS (SELECT 1 FROM destinations WHERE id=? AND organization_id=?))';
 const getOne = (db, org, id) => db.prepare(`SELECT ${fields} FROM campaigns WHERE organization_id=? AND id=?`).bind(org, id).first();
 
@@ -48,8 +49,8 @@ export async function createCampaign(db, identity, org, input) {
   await checkDestination(db, org, d.destination_id);
   const id = crypto.randomUUID();
   const result = await db.batch([
-    db.prepare(`INSERT INTO campaigns(id,organization_id,name,marketplace,niche,keywords,interval_minutes,min_price,max_price,exclude_keywords,destination_id,auto_approve,category_id,min_discount,min_commission,min_rating) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE ${WRITER} AND ${destGuard} AND (? = 0 OR ${OWNER})`)
-      .bind(id, org, d.name, d.marketplace, d.niche, d.keywords, d.interval_minutes, d.min_price, d.max_price, d.exclude_keywords, d.destination_id, d.auto_approve, d.category_id, d.min_discount, d.min_commission, d.min_rating, identity.userId, org, d.destination_id, d.destination_id, org, d.auto_approve, identity.userId, org),
+    db.prepare(`INSERT INTO campaigns(id,organization_id,name,marketplace,niche,keywords,interval_minutes,min_price,max_price,exclude_keywords,destination_id,auto_approve,category_id,min_discount,min_commission,min_rating,ranking_mode) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE ${WRITER} AND ${destGuard} AND (? = 0 OR ${OWNER})`)
+      .bind(id, org, d.name, d.marketplace, d.niche, d.keywords, d.interval_minutes, d.min_price, d.max_price, d.exclude_keywords, d.destination_id, d.auto_approve, d.category_id, d.min_discount, d.min_commission, d.min_rating, d.ranking_mode, identity.userId, org, d.destination_id, d.destination_id, org, d.auto_approve, identity.userId, org),
     auditIfChanged(db, org, identity.userId, 'campaign.created', 'campaign', id),
   ]);
   if (!result[0].meta.changes) fail('FORBIDDEN', 403);
@@ -62,8 +63,8 @@ export async function updateCampaign(db, identity, org, id, input) {
   if (d.auto_approve) await requireRole(db, identity, org, 'owner');
   await checkDestination(db, org, d.destination_id);
   const results = await db.batch([
-    db.prepare(`UPDATE campaigns SET name=?,marketplace=?,niche=?,keywords=?,interval_minutes=?,min_price=?,max_price=?,exclude_keywords=?,destination_id=?,auto_approve=?,category_id=?,min_discount=?,min_commission=?,min_rating=?,search_page=1,last_run_error=NULL,status=CASE WHEN status='active' THEN 'draft' ELSE status END WHERE organization_id=? AND id=? AND ${WRITER} AND ${destGuard} AND (? = 0 OR ${OWNER})`)
-      .bind(d.name, d.marketplace, d.niche, d.keywords, d.interval_minutes, d.min_price, d.max_price, d.exclude_keywords, d.destination_id, d.auto_approve, d.category_id, d.min_discount, d.min_commission, d.min_rating, org, id, identity.userId, org, d.destination_id, d.destination_id, org, d.auto_approve, identity.userId, org),
+    db.prepare(`UPDATE campaigns SET name=?,marketplace=?,niche=?,keywords=?,interval_minutes=?,min_price=?,max_price=?,exclude_keywords=?,destination_id=?,auto_approve=?,category_id=?,min_discount=?,min_commission=?,min_rating=?,ranking_mode=?,search_page=1,last_run_error=NULL,status=CASE WHEN status='active' THEN 'draft' ELSE status END WHERE organization_id=? AND id=? AND ${WRITER} AND ${destGuard} AND (? = 0 OR ${OWNER})`)
+      .bind(d.name, d.marketplace, d.niche, d.keywords, d.interval_minutes, d.min_price, d.max_price, d.exclude_keywords, d.destination_id, d.auto_approve, d.category_id, d.min_discount, d.min_commission, d.min_rating, d.ranking_mode, org, id, identity.userId, org, d.destination_id, d.destination_id, org, d.auto_approve, identity.userId, org),
     auditIfChanged(db, org, identity.userId, 'campaign.updated', 'campaign', id),
   ]);
   if (!results[0].meta.changes) fail('NOT_FOUND', 404);
