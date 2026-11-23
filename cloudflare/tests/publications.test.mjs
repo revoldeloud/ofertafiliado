@@ -24,7 +24,7 @@ test('cria job pendente com novo modelo: preço, link de afiliado e #publicidade
   const job = await createJob(c.env, c.deps, c.alice, 'a', payload(s));
   assert.equal(job.status, 'pending_approval');
   assert.match(job.message_text, /💥Por: R\\$ 29,90/);
-  assert.match(job.message_text, /📦 Compre aqui:\\nhttps:\\/\\/s\\.shopee\\.com\\.br\\/link/); assert.match(job.message_text, /#publicidade/);
+  assert.match(job.message_text, /📦 Compre aqui:\nhttps:\/\/s\.shopee\.com\.br\/link/); assert.match(job.message_text, /#publicidade/);
   assert.doesNotMatch(job.message_text, /<s>|Cupom:/);
   assert.ok(job.image_url.startsWith('https://down-br.img.susercontent.com/'));
   assert.equal(count(c.db, 'audit_events', "action='publication.queued'"), 1);
