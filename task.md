@@ -5,7 +5,7 @@
 - [x] L/S — Mensagem no formato solicitado: título, preço “De” somente quando histórico comprova um valor maior, “💥Por”, e “📦 Compre aqui”. Removidos “OFERTA IMPERDÍVEL” e a linha de desconto.
 - [x] L/S — Compartilhamento manual e modelo salvo atualizados; `#publicidade` preservado. Código de cupom é condicional.
 - [x] S — 147 testes backend, 28 frontend, checagem de sintaxe, build Wrangler dry-run e CI do PR #23 passaram.
-- [x] P — PR #23 mesclado no commit `b6f97fdb729c141c1cc4fc3be3919bcdde6f4899`; Worker API implantado com 100% na versão `97734aa8-9794-4716-873d-41280d39df1e`. Modelo salvo em D1 atualizado e uma publicação WhatsApp pendente foi atualizada antes do envio; às 11:35:16 BRT o job foi registrado como `sent` sem erro, no novo formato.
+- [x] P — PR #23 mesclado no commit `b6f97fdb729c141c1cc4fc3be3919bcdde6f4899`; Worker API implantado com 100% na versão `a23af621-d567-4ec2-a2df-cd86fa325db0`. Modelo salvo em D1 atualizado e uma publicação WhatsApp pendente foi atualizada antes do envio; às 11:35:16 BRT o job foi registrado como `sent` sem erro, no novo formato.
 - [ ] P — A Shopee não fornece atualmente um link de resgate de cupom verificável no fluxo integrado; a aplicação não inventa essa URL. O cupom/link só poderá ser mostrado quando a fonte o disponibilizar e o dado for persistido.
 
 ## Atraso na publicação WhatsApp — 23/11/2026
