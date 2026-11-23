@@ -125,3 +125,12 @@ A API oficial respondeu intermitentemente com GraphQL `10000` em buscas por pala
 **Ajuste adicional:** importar Baileys, QRCode e o WASM sob demanda apenas ao iniciar a sessão, para que os outros endpoints do Worker não carreguem o runtime WhatsApp. Reconexões usam backoff crescente e param após oito tentativas; o proprietário pode iniciar nova tentativa no painel. O polling de estado mostra QR/conexão sem exigir atualização manual.
 
 **Ferramentas:** Wrangler atualizado de 4.162.0 para 4.166.0 após erros de runtime no E2E local; bundle segue abaixo de 3 MiB gzip. O E2E workerd ainda está em validação no CI.
+
+
+## ADR — 2026-11-23 — Imagens Shopee na publicação WhatsApp
+
+**Incidente:** campanhas ativas e autoaprovadas geraram ofertas, mas os envios WhatsApp falharam em `POST /send` com HTTP 400. A fila registrou `UNKNOWN_DELIVERY` e, corretamente, não repetiu os envios automaticamente. Os jobs continham URLs de imagem no host `cf.shopee.com.br`; a allowlist do Durable Object só aceitava `susercontent.com` e `mlstatic.com`.
+
+**Decisão:** aceitar HTTPS em `shopee.com.br` e subdomínios, mantendo os hosts existentes e rejeitando qualquer outro host. A validação usa correspondência exata de domínio ou sufixo com ponto para evitar domínios como `shopee.com.br.example.net`. Adicionar teste unitário para o host real e hosts maliciosos similares.
+
+**Entrega e cota:** as 19 respostas HTTP 400 aconteceram em `POST /send` e a validação de imagem ocorre antes de chamar `socket.sendMessage`; portanto essas tentativas não publicaram mensagem. Classificar erros de validação conhecidos do WhatsApp como falha definitiva, sem contá-los como entrega incerta nem reenviá-los. Não transformar os 19 jobs em envios retroativos; após limpar a classificação comprovada, deixar a automação gerar ofertas novas normalmente.

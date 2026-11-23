@@ -6,6 +6,13 @@ import { MAX_OFFER_AGE_MS } from './publications.mjs';
 
 export const MAX_ATTEMPTS = 4;
 const backoff = (attempt, random) => Math.min(2 ** attempt * MINUTE, HOUR) * (0.8 + 0.4 * random());
+const PRE_SEND_REJECTIONS = new Set(['INVALID_MESSAGE','INVALID_IMAGE_URL','IMAGE_UNAVAILABLE','IMAGE_TOO_LARGE','WHATSAPP_DISCONNECTED','WHATSAPP_NOT_CONFIGURED']);
+export function classifyFailure(error, requestEmitted) {
+  if (error instanceof TelegramError || error?.info) return error.info;
+  const rejectedBeforeSend = PRE_SEND_REJECTIONS.has(error?.code);
+  const definite = !requestEmitted || rejectedBeforeSend;
+  return { code: definite ? String(error?.code || 'INTERNAL_ERROR').slice(0, 60) : 'UNKNOWN_DELIVERY', retryable: false, definite };
+}
 const evt = (db, org, action, jobId) => db.prepare("INSERT INTO audit_events(id,organization_id,actor_id,action,resource_type,resource_id) SELECT ?,?,NULL,?,'publication_job',? WHERE changes()>0").bind(crypto.randomUUID(), org, action, jobId);
 
 /** Claim atômico: só um executor muda approved→running, e somente se pausa/destino/limites permitirem. */
@@ -80,7 +87,7 @@ export async function dispatchJob(env, deps, jobId) {
     await finish(db, job, deps.now(), 'sent', { messageId: String(result.message_id) });
     return 'sent';
   } catch (e) {
-    const info = e instanceof TelegramError || e?.info ? e.info : { code: definite ? String(e.code || 'INTERNAL_ERROR').slice(0, 60) : 'UNKNOWN_DELIVERY', retryable: false, definite };
+    const info = classifyFailure(e, !definite);
     if (info.retryable && info.definite && attempts < MAX_ATTEMPTS) {
       const wait = info.retryAfter ? (info.retryAfter + 1) * 1000 : backoff(attempts, deps.random);
       await finish(db, job, deps.now(), 'retry', { code: info.code, next: addMs(deps.now(), wait) });

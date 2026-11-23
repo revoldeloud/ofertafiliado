@@ -3,6 +3,7 @@ import type { HostStoreCallbacks, HostWASocket } from '@oxidezap/baileyrs/host';
 import { createWhatsAppStore } from './whatsapp-store.mjs';
 import { fetchWhatsAppWebVersion } from './whatsapp-version.mjs';
 import { normalizeWhatsAppGroups } from './whatsapp-groups.mjs';
+import { isAllowedWhatsAppImageUrl } from './whatsapp-image.mjs';
 
 type Env = Record<string, unknown>;
 type State = { state: 'stopped' | 'connecting' | 'waiting_for_qr' | 'waiting_for_pairing_code' | 'connected' | 'logged_out' | 'closed'; qr?: string; pairing_code?: string; error?: string };
@@ -152,8 +153,8 @@ export class WhatsAppSession extends DurableObject<Env> {
       if (!body.jid || !/^\d{5,30}(?:-\d{5,20})?@g\.us$/.test(body.jid) || typeof body.text !== 'string' || !body.text.trim() || body.text.length > 4000) return Response.json({ error: 'INVALID_MESSAGE' }, { status: 400 });
       let content: Record<string,unknown>={text:body.text};
       if(body.image_url){
-        let imageUrl:URL;try{imageUrl=new URL(body.image_url)}catch{return Response.json({error:'INVALID_IMAGE_URL'},{status:400})}
-        if(imageUrl.protocol!=='https:'||!['susercontent.com','mlstatic.com'].some(host=>imageUrl.hostname===host||imageUrl.hostname.endsWith(`.${host}`)))return Response.json({error:'INVALID_IMAGE_URL'},{status:400});
+        if(!isAllowedWhatsAppImageUrl(body.image_url))return Response.json({error:'INVALID_IMAGE_URL'},{status:400});
+        const imageUrl=new URL(body.image_url);
         const image=await fetch(imageUrl,{redirect:'manual',headers:{accept:'image/*'}});
         if(!image.ok||!image.headers.get('content-type')?.startsWith('image/'))return Response.json({error:'IMAGE_UNAVAILABLE'},{status:422});
         const declaredSize=Number(image.headers.get('content-length')||0);
