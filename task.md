@@ -1,5 +1,22 @@
 # Revisão vigente — 23/11/2026 (Brasília)
 
+## Fechamento do fluxo do radar — 23/11/2026
+
+- [x] PR #29 — encaminhar eventos do radar para a fila de aprovação, com seleção de campanha ativa do mesmo marketplace e destino; sem publicação direta nem aprovação automática. Merge: `74ac14403bbbca319efc3f685a3e2fee183f0846`.
+- [x] PR #30 — validar idade do evento, campanha/destino e preço persistido antes de enfileirar. Merge: `05cb588a1ee709eb823446174f0f6fc125eea247`.
+- [x] PR #31 — reconsultar o provedor ao encaminhar: Shopee por ID do item; Mercado Livre por título, exigindo o mesmo ID; bloquear preço divergente, item ausente ou não confirmado. Mantém aprovação humana e validações da fila.
+- [x] CI e publicação de produção do PR #31 concluídos com sucesso no workflow `45288227187`: migrações rastreadas, API Worker e frontend Worker publicados em `main` (commit `6bf9ced279e91f8b702c90868fc0fee1251552a3`).
+
+## Pendências atuais
+
+Estas são as verificações ainda abertas; as listas históricas mais abaixo são registro e não reabrem itens já fechados nesta seção.
+
+- [ ] **Homologação Shopee + Telegram:** executar busca recorrente e envio controlado usando a conta e um destino autorizados; registrar evidência sanitizada. A resposta aceita do provedor não comprova leitura.
+- [ ] **Homologação WhatsApp:** parear sessão real, testar reconexão/listagem e envio em grupo autorizado. O pareamento exige ação do proprietário no aparelho; Baileys é uma integração não oficial. Recibo de entrega/leitura continua sem suporte confirmado.
+- [ ] **Homologação Mercado Livre:** completar OAuth com app/scopes reais, verificar busca e confirmar fluxo oficialmente suportado de link de afiliado antes de habilitar publicação.
+- [ ] **Métricas atribuíveis:** verificar disponibilidade de relatórios oficiais e implementar separação entre clique próprio, conversão pendente e comissão confirmada; não inferir comissão.
+- [ ] **Operação e conformidade:** concluir QA em celular real, restauração de backup, carga, exportação/exclusão LGPD e revisão formal de segurança antes de declarar o produto integralmente pronto.
+
 ## Formato das mensagens de oferta — 23/11/2026
 
 - [x] L/S — Mensagem no formato solicitado: título, preço “De” somente quando histórico comprova um valor maior, “💥Por”, e “📦 Compre aqui”. Removidos “OFERTA IMPERDÍVEL” e a linha de desconto.
