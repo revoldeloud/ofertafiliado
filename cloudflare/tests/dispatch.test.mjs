@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createJob, approveJob, retryJob } from '../src/publications.mjs';
-import { dispatchJob, MAX_ATTEMPTS } from '../src/dispatch.mjs';
+import { dispatchJob, MAX_ATTEMPTS, classifyFailure } from '../src/dispatch.mjs';
 import { recoverStuckJobs, dispatchDue } from '../src/scheduler.mjs';
 import { pauseCampaign } from '../src/campaigns.mjs';
 import { setPublishing } from '../src/org.mjs';
@@ -91,6 +91,13 @@ test('erro de rede/5xx = entrega incerta: não reenvia sozinho; retry exige conf
     await retryJob(c.db, c.alice, 'a', j.id, { confirm_duplicate_risk: true });
     assert.equal(await dispatchJob(c.env, c.deps, j.id), 'sent');
   }
+});
+test('rejeições de validação do WhatsApp são confirmadas como pré-envio; rede segue incerta', () => {
+  const invalidImage = classifyFailure({ code: 'INVALID_IMAGE_URL' }, true);
+  assert.deepEqual(invalidImage, { code: 'INVALID_IMAGE_URL', retryable: false, definite: true });
+  const disconnected = classifyFailure({ code: 'WHATSAPP_DISCONNECTED' }, true);
+  assert.equal(disconnected.definite, true);
+  assert.deepEqual(classifyFailure(new Error('timeout'), true), { code: 'UNKNOWN_DELIVERY', retryable: false, definite: false });
 });
 test('dois executores simultâneos: exatamente um envio (claim atômico)', async () => {
   const c = makeCtx(), s = await setup(c), j = await queued(c, s);
