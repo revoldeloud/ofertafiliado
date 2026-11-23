@@ -2,7 +2,8 @@ import { requireRole } from './guards.mjs';
 import { fail } from './errors.mjs';
 import { auditIfChanged, auditNow } from './audit.mjs';
 import { runMlSearch, runShopeeSearch, filterOffers } from './offers.mjs';
-import { ts } from './time.mjs';
+import { ts, parseTs, HOUR } from './time.mjs';
+import { createJob } from './publications.mjs';
 import { DomainError } from './errors.mjs';
 
 const MAX_PER_ORG = 20;
@@ -67,6 +68,28 @@ export async function listSearchMonitorEvents(db, identity, org, id) {
     FROM search_monitor_events e JOIN offers o ON o.id=e.offer_id
     WHERE e.monitor_id=? AND e.organization_id=? ORDER BY e.observed_at DESC,e.id DESC LIMIT 100`).bind(id, org).all();
   return { items: rows.results };
+}
+
+export async function queueSearchMonitorEvent(env, deps, identity, org, monitorId, eventId, input = {}) {
+  const db = env.DB;
+  await requireRole(db, identity, org, 'write');
+  if (typeof input.campaign_id !== 'string' || !input.campaign_id || typeof input.destination_id !== 'string' || !input.destination_id) fail('INVALID_PUBLICATION', 400);
+  const event = await db.prepare(`SELECT e.id,e.offer_id,e.new_price_amount,e.observed_at,m.marketplace,o.marketplace AS offer_marketplace,o.price_amount,o.fetched_at
+    FROM search_monitor_events e
+    JOIN search_monitors m ON m.id=e.monitor_id AND m.organization_id=e.organization_id
+    JOIN offers o ON o.id=e.offer_id AND o.organization_id=e.organization_id
+    WHERE e.id=? AND e.monitor_id=? AND e.organization_id=?`).bind(eventId, monitorId, org).first();
+  if (!event) fail('NOT_FOUND', 404);
+  const eventAt = parseTs(event.observed_at).getTime();
+  const offerAt = parseTs(event.fetched_at).getTime();
+  const now = deps.now().getTime();
+  if (now - eventAt > 24 * HOUR || offerAt < eventAt) fail('OFFER_STALE', 422);
+  if (event.marketplace !== event.offer_marketplace || event.price_amount !== event.new_price_amount) fail('OFFER_CHANGED_SINCE_EVENT', 409);
+  const campaign = await db.prepare('SELECT marketplace,status,destination_id FROM campaigns WHERE id=? AND organization_id=?').bind(input.campaign_id, org).first();
+  if (!campaign) fail('NOT_FOUND', 404);
+  if (campaign.status !== 'active') fail('CAMPAIGN_NOT_ACTIVE', 409);
+  if (campaign.marketplace !== event.marketplace || campaign.destination_id !== input.destination_id) fail('INVALID_DESTINATION', 422);
+  return createJob(env, deps, identity, org, { campaign_id: input.campaign_id, destination_id: input.destination_id, offer_id: event.offer_id });
 }
 
 export async function setSearchMonitorStatus(db, identity, org, id, status, now = new Date()) {

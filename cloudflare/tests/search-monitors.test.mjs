@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createSearchMonitor, deleteSearchMonitor, listSearchMonitorEvents, listSearchMonitors, runSearchMonitors, setSearchMonitorStatus } from '../src/search-monitors.mjs';
+import { createSearchMonitor, deleteSearchMonitor, listSearchMonitorEvents, listSearchMonitors, queueSearchMonitorEvent, runSearchMonitors, setSearchMonitorStatus } from '../src/search-monitors.mjs';
 import { makeCtx, setup, count, node, reject } from './helpers.mjs';
 
 test('monitor registra produtos novos e quedas observadas sem enfileirar publicações', async () => {
@@ -20,6 +20,24 @@ test('monitor registra produtos novos e quedas observadas sem enfileirar publica
   assert.equal(events.items.length, 4);
   assert.ok(events.items.some(e => e.event_type === 'price_drop' && e.previous_price_amount === 100 && e.new_price_amount === 80));
   assert.equal(count(c.db, 'publication_jobs'), 0);
+});
+
+test('evento do radar só entra em aprovação se ainda representa o preço observado', async () => {
+  const c = makeCtx();
+  const s = await setup(c, { offers: 1, activate: true });
+  const monitor = await createSearchMonitor(c.env, c.alice, 'a', { marketplace: 'shopee', keyword: 'panela' }, c.deps.now());
+  c.advance(60 * 60_000);
+  c.world.shopee.nodes = [node(501, { productName: 'Panela inox', priceMin: '100' })];
+  await runSearchMonitors(c.env, c.deps);
+  const event = (await listSearchMonitorEvents(c.db, c.alice, 'a', monitor.id)).items[0];
+  const queued = await queueSearchMonitorEvent(c.env, c.deps, c.alice, 'a', monitor.id, event.id, { campaign_id: s.campaign.id, destination_id: s.destination.id });
+  assert.equal(queued.status, 'pending_approval');
+  assert.equal(queued.offer_price, 100);
+
+  const newer = await import('../src/offers.mjs');
+  c.world.shopee.nodes = [node(501, { productName: 'Panela inox', priceMin: '80' })];
+  await newer.searchOffers(c.env, c.deps, c.alice, 'a', { marketplace: 'shopee', keywords: 'panela' });
+  await reject(queueSearchMonitorEvent(c.env, c.deps, c.alice, 'a', monitor.id, event.id, { campaign_id: s.campaign.id, destination_id: s.destination.id }), 'OFFER_CHANGED_SINCE_EVENT');
 });
 
 test('monitor é isolado por organização, respeita viewer e permite pausar/remover', async () => {

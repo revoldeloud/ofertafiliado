@@ -30,7 +30,7 @@ export default function SearchMonitors({ ctx }: { ctx: Ctx }) {
   });
   const queueEvent = (event: SearchMonitorEvent) => action.run(async () => {
     if (!selectedCampaign?.destination_id || selectedCampaign.marketplace !== event.marketplace) return;
-    await api('POST', `${ctx.base}/publications`, { campaign_id: selectedCampaign.id, destination_id: selectedCampaign.destination_id, offer_id: event.offer_id });
+    await api('POST', `${ctx.base}/search-monitors/${event.monitor_id}/events/${event.id}/publication`, { campaign_id: selectedCampaign.id, destination_id: selectedCampaign.destination_id });
     setMessage('Oferta enviada para aprovações. O servidor valida link, destino, duplicidade e idade do preço antes de criar a fila.');
     ctx.refresh();
   });
