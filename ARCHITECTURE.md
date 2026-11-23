@@ -8,7 +8,7 @@ flowchart TD
   ACCESS --> FE["Worker frontend"]
   FE --> API["API por service binding"]
   CRON["Cron a cada minuto"] --> API
-  API --> D1["D1: organizações, ofertas e fila"]
+  API --> D1["D1: organizações, ofertas, radar e fila"]
   API --> MARKET["Shopee / Mercado Livre"]
   API --> CHANNEL["Telegram / WhatsApp Durable Object"]
 ```
