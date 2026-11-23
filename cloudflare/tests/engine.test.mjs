@@ -70,7 +70,14 @@ test('Modelo persistente: isolamento, campos obrigatórios, preço/cupom ausente
  assert.equal((historical.match(/#publicidade/g)||[]).length,1);
  const standard=renderMessage(history);
  assert.match(standard,/De: R\\$ 120,00/);
- assert.match(standard,/💥Por: R\\$ 90,00/);\n assert.match(standard,/📦 Compre aqui:/);\n assert.ok(!standard.includes('OFERTA IMPERDÍVEL'));\n assert.ok(!standard.includes('Desconto:'));\n const coupon=renderMessage({...history,coupon_code:'CUPOM10'});\n assert.match(coupon,/🎟️ Cupom: CUPOM10/);\n assert.equal((coupon.match(/📦 Compre aqui:/g)||[]).length,1);\n assert.ok(!standard.includes('Consultado em'));
+ assert.match(standard,/💥Por: R\\$ 90,00/);
+ assert.match(standard,/📦 Compre aqui:/);
+ assert.ok(!standard.includes('OFERTA IMPERDÍVEL'));
+ assert.ok(!standard.includes('Desconto:'));
+ const coupon=renderMessage({...history,coupon_code:'CUPOM10'});
+ assert.match(coupon,/🎟️ Cupom: CUPOM10/);
+ assert.equal((coupon.match(/📦 Compre aqui:/g)||[]).length,1);
+ assert.ok(!standard.includes('Consultado em'));
 });
 
 test('Entrega incerta bloqueia nova criação duplicada e consome intervalo antes de outro produto',async()=>{
