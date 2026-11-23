@@ -134,3 +134,6 @@ A API oficial respondeu intermitentemente com GraphQL `10000` em buscas por pala
 **Decisão:** aceitar HTTPS em `shopee.com.br` e subdomínios, mantendo os hosts existentes e rejeitando qualquer outro host. A validação usa correspondência exata de domínio ou sufixo com ponto para evitar domínios como `shopee.com.br.example.net`. Adicionar teste unitário para o host real e hosts maliciosos similares.
 
 **Entrega e cota:** as 19 respostas HTTP 400 aconteceram em `POST /send` e a validação de imagem ocorre antes de chamar `socket.sendMessage`; portanto essas tentativas não publicaram mensagem. Classificar erros de validação conhecidos do WhatsApp como falha definitiva, sem contá-los como entrega incerta nem reenviá-los. Não transformar os 19 jobs em envios retroativos; após limpar a classificação comprovada, deixar a automação gerar ofertas novas normalmente.
+
+
+**Produção em 2026-11-23:** PR #20 foi implantado após os testes locais e CI (147 testes; build Wrangler dry-run). A versão da API é `1fcb7ec5-c3c3-42e0-a3ba-d8c2dc9aab51`. O despacho de 11:50 UTC retornou `WHATSAPP_DISCONNECTED` (HTTP 424) antes de chamar Baileys `sendMessage`; nenhum envio real foi confirmado. A conta precisa voltar a `connected` por reconexão/pareamento do proprietário. Não repetir os 19 jobs antigos, cuja rejeição anterior era determinística (`INVALID_IMAGE_URL`).

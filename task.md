@@ -356,4 +356,5 @@ Legenda de evidência: **L** implementado localmente · **S** testado em sandbox
 - [x] Permitir `https://*.shopee.com.br` e domínio raiz, mantendo validação de protocolo e correspondência estrita de domínio; testes cobrem Shopee, Mercado Livre e hosts falsos parecidos.
 - [x] Falhas HTTP 400 de validação conhecidas são classificadas como pré-envio definitivo; rede e erros sem confirmação continuam `UNKNOWN_DELIVERY`.
 - [x] Suíte backend: 147 testes passaram; `npm run check` e build Wrangler `--dry-run` passaram. Ainda não equivale a teste de envio real.
-- [ ] Mesclar e implantar correção; verificar automação em produção e documentar o aceite do provedor.
+- [x] Correção mesclada e implantada em produção; PR #20, commit `5ece2cf`. O CI `Verify and release OfertaFiliado` passou; API publicada na versão `1fcb7ec5-c3c3-42e0-a3ba-d8c2dc9aab51`.
+- [ ] Validar envio WhatsApp após o proprietário restabelecer a sessão. Em 2026-11-23 11:50 UTC, a primeira oferta após o deploy recebeu `WHATSAPP_DISCONNECTED` (HTTP 424); não houve confirmação de envio. É necessária reconexão/pareamento pelo proprietário.
