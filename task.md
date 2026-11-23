@@ -1,4 +1,12 @@
-# Revisão vigente — 22/11/2026 (Brasília)
+# Revisão vigente — 23/11/2026 (Brasília)
+
+## Atraso na publicação WhatsApp — 23/11/2026
+
+- [x] P — Consulta ao D1 de produção às 09:53 identificou três envios ao grupo WhatsApp selecionado, registrados como aceitos pelo Baileys com IDs do provedor: 09:05, 09:25 e 09:45. O status `sent` comprova o retorno do método de envio e o ID gerado, não confirmação de recebimento ou leitura no dispositivo do participante.
+- [x] P — A fila tinha nova publicação aprovada às 09:50 e a conexão/destino estavam verificados e habilitados. O Worker executava Cron a cada cinco minutos, limitando a precisão com que envia jobs elegíveis.
+- [x] P — Cron em produção alterado para `* * * * *` às 09:55:11. D1, configuração da sessão, intervalo mínimo de 15 minutos e limite diário foram preservados.
+- [x] L/S — Atualizado `cloudflare/wrangler.jsonc` para espelhar a frequência de um minuto; 147 testes backend, sintaxe e build dry-run do Worker passaram.
+- [ ] P — Confirmar o próximo job pendente após a mudança e consultar recibo do WhatsApp. A integração atual não captura eventos de recibo; a confirmação de entrega/leitura permanece indisponível até essa instrumentação.
 
 ## Erro ao listar grupos WhatsApp — 23/11/2026
 
