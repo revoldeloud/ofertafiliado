@@ -24,12 +24,10 @@ export function renderMessage(offer, template = null) {
   const hasPrevious = previous !== null && Number.isFinite(previous) && previous > price && !!observedAt;
   const coupon = clean(offer.coupon_code ?? offer.coupon, 80);
   const rate = Number(offer.discount_rate);
-  const lines = ['🔥 <b>OFERTA IMPERDÍVEL!</b>', '', '🛍 <b>' + title + '</b>', ''];
-  if (hasPrevious) lines.push('❌ <b>De (monitorado):</b> <s>' + brl(previous) + '</s>');
-  lines.push('🔥 <b>Por:</b> <b>' + brl(price) + '</b>');
-  if (rate > 0 && rate <= 100) lines.push('🏷 <b>Desconto informado pela fonte:</b> ' + Math.round(rate) + '%');
-  if (coupon) lines.push('🎟 <b>Cupom:</b> <code>' + escapeHtml(coupon) + '</code>');
-  lines.push('', '🔗 <b>Link do produto:</b>', escapeHtml(offer.affiliate_url));
+  const lines = [title, ''];
+  if (hasPrevious) lines.push('De: ' + brl(previous));
+  lines.push('💥Por: ' + brl(price), '', '📦 Compre aqui:', escapeHtml(offer.affiliate_url));
+  if (coupon) lines.push('', '🎟️ Cupom: ' + escapeHtml(coupon));
   lines.push('', '#publicidade');
   return lines.join('\n');
 }
@@ -38,7 +36,7 @@ export function renderMessage(offer, template = null) {
 function renderCustom(offer,template) {
   const previous=Number(offer.previous_price_amount), price=Number(offer.price_amount), rate=Number(offer.discount_rate);
   const data={nome:escapeHtml(clean(offer.title,180)),preco_atual:brl(price),
-    preco_anterior:previous>price && offer.previous_price_observed_at ? '<s>'+brl(previous)+'</s>' : null,
+    preco_anterior:previous>price && offer.previous_price_observed_at ? brl(previous) : null,
     desconto:rate>0 && rate<=100 ? Math.round(rate)+'%' : null,
     cupom:offer.coupon_code ? escapeHtml(clean(offer.coupon_code,80)) : null,
     link:escapeHtml(offer.affiliate_url)};
