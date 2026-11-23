@@ -4,7 +4,7 @@
 
 **Cupons:** a API de ofertas usada não disponibiliza um link de resgate verificável, e o armazenamento atual não persiste esse URL. Não converter código de cupom em link nem fabricar uma URL. O campo de cupom permanece condicional à existência de dados reais.
 
-**Validação:** 147 testes backend, 28 frontend, sintaxe, dry-run Wrangler e CI passaram. PR #23 mesclado; API publicada com 100% na versão `97734aa8-9794-4716-873d-41280d39df1e`. O modelo D1 foi atualizado e o job WhatsApp pendente foi alterado antes do envio; o envio às 11:35:16 BRT foi registrado como aceito pelo Baileys, sem erro. Isso não equivale a confirmação de recebimento ou leitura.
+**Validação:** 147 testes backend, 28 frontend, sintaxe, dry-run Wrangler e CI passaram. PR #23 mesclado; API publicada com 100% na versão `a23af621-d567-4ec2-a2df-cd86fa325db0`. O modelo D1 foi atualizado e o job WhatsApp pendente foi alterado antes do envio; o envio às 11:35:16 BRT foi registrado como aceito pelo Baileys, sem erro. Isso não equivale a confirmação de recebimento ou leitura.
 
 ## ADR — 2026-11-23 — Reduzir atraso de despacho em campanhas
 
