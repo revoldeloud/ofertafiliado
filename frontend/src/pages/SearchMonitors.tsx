@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import type { Ctx, SearchMonitor, SearchMonitorEvent } from '../types';
+import type { Campaign, Ctx, SearchMonitor, SearchMonitorEvent } from '../types';
 import { api } from '../api';
 import { useResource } from '../hooks';
 import { Badge, Btn, Card, Empty, Field, Heading, Notice, inputClass, useAction } from '../ui';
@@ -12,17 +12,27 @@ export default function SearchMonitors({ ctx }: { ctx: Ctx }) {
   const [message, setMessage] = useState('');
   const action = useAction();
   const list = useResource<{ items: SearchMonitor[] }>(`${ctx.base}/search-monitors`, ctx.version);
+  const campaignList = useResource<{ items: Campaign[] }>(`${ctx.base}/campaigns`, ctx.version);
   const monitors = list.data?.items ?? [];
   const activeId = selected && monitors.some((m) => m.id === selected) ? selected : monitors[0]?.id ?? '';
   const eventsPath = activeId ? `${ctx.base}/search-monitors/${activeId}/events` : null;
   const events = useResource<{ items: SearchMonitorEvent[] }>(eventsPath, ctx.version);
   const selectedMonitor = useMemo(() => monitors.find((m) => m.id === activeId), [monitors, activeId]);
+  const eligibleCampaigns = (campaignList.data?.items ?? []).filter((c) => c.status === 'active' && c.destination_id && c.marketplace === selectedMonitor?.marketplace);
+  const [campaignId, setCampaignId] = useState('');
+  const selectedCampaign = eligibleCampaigns.find((c) => c.id === campaignId) ?? eligibleCampaigns[0];
   const create = () => action.run(async () => {
     await api('POST', `${ctx.base}/search-monitors`, {
       marketplace: form.marketplace, keyword: form.keyword.trim(), interval_minutes: Number(form.interval_minutes),
       min_price: money(form.min_price), max_price: money(form.max_price), min_discount: money(form.min_discount), min_rating: money(form.min_rating),
     });
     setForm((x) => ({ ...x, keyword: '' })); setMessage('Busca salva. A primeira consulta será executada no intervalo configurado.'); list.reload();
+  });
+  const queueEvent = (event: SearchMonitorEvent) => action.run(async () => {
+    if (!selectedCampaign?.destination_id || selectedCampaign.marketplace !== event.marketplace) return;
+    await api('POST', `${ctx.base}/publications`, { campaign_id: selectedCampaign.id, destination_id: selectedCampaign.destination_id, offer_id: event.offer_id });
+    setMessage('Oferta enviada para aprovações. O servidor valida link, destino, duplicidade e idade do preço antes de criar a fila.');
+    ctx.refresh();
   });
   const changeStatus = (monitor: SearchMonitor) => action.run(async () => {
     await api('PATCH', `${ctx.base}/search-monitors/${monitor.id}`, { status: monitor.status === 'active' ? 'paused' : 'active' });
@@ -57,9 +67,9 @@ export default function SearchMonitors({ ctx }: { ctx: Ctx }) {
           {ctx.canWrite && <div className="mt-2 flex gap-2"><Btn onClick={() => void changeStatus(m)}>{m.status === 'active' ? 'Pausar' : 'Retomar'}</Btn><Btn kind="danger" onClick={() => void remove(m)}>Excluir</Btn></div>}
         </li>)}</ul>}
       </Card>
-      <Card><div className="flex items-center justify-between gap-3"><div><h2 className="text-sm font-semibold">Novidades e quedas</h2><p className="mt-1 text-[10px] text-slate-500">{selectedMonitor ? `Histórico de “${selectedMonitor.keyword}”` : 'Selecione uma busca monitorada'}</p></div><Btn onClick={() => { list.reload(); events.reload(); }}>Atualizar</Btn></div>
+      <Card><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-sm font-semibold">Novidades e quedas</h2><p className="mt-1 text-[10px] text-slate-500">{selectedMonitor ? `Histórico de “${selectedMonitor.keyword}”` : 'Selecione uma busca monitorada'}</p></div><div className="flex flex-wrap items-center gap-2">{eligibleCampaigns.length > 0 && <select aria-label="Automação para aprovar ofertas do radar" className={inputClass} value={selectedCampaign?.id ?? ''} onChange={(e) => setCampaignId(e.target.value)}>{eligibleCampaigns.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>}<Btn onClick={() => { list.reload(); events.reload(); campaignList.reload(); }}>Atualizar</Btn></div></div>
         {events.error && <Notice kind="error">{errorText(events.error)}</Notice>}
-        {!activeId || !events.data?.items.length ? <Empty icon="◇" title="Sem alterações registradas" text="O primeiro resultado será registrado na próxima consulta agendada. As publicações continuam manuais e não são disparadas por este radar." /> : <ul className="mt-3 divide-y divide-line/60">{events.data.items.map((e) => <li key={e.id} className="flex gap-3 py-3">{e.image_url && <img src={e.image_url} alt="" className="h-12 w-12 shrink-0 rounded-lg bg-white object-contain" />}<div className="min-w-0 flex-1"><div className="text-xs font-medium">{e.title}</div><div className="mt-1 text-[10px] text-slate-400">{e.event_type === 'new_offer' ? 'Novo resultado' : `Preço caiu de ${fmtBRL(e.previous_price_amount ?? 0)} para ${fmtBRL(e.new_price_amount)}`} · {fmtDate(e.observed_at)}</div>{e.event_type === 'new_offer' && <div className="mt-1 text-[10px] text-slate-400">Preço observado: {fmtBRL(e.new_price_amount)}</div>}{e.affiliate_url && <a className="mt-1 inline-block text-[10px] text-lime hover:underline" href={e.affiliate_url} target="_blank" rel="noopener noreferrer">Abrir link de afiliado</a>}</div></li>)}</ul>}
+        {!activeId || !events.data?.items.length ? <Empty icon="◇" title="Sem alterações registradas" text="O primeiro resultado será registrado na próxima consulta agendada. As publicações continuam manuais e não são disparadas por este radar." /> : <ul className="mt-3 divide-y divide-line/60">{events.data.items.map((e) => <li key={e.id} className="flex gap-3 py-3">{e.image_url && <img src={e.image_url} alt="" className="h-12 w-12 shrink-0 rounded-lg bg-white object-contain" />}<div className="min-w-0 flex-1"><div className="text-xs font-medium">{e.title}</div><div className="mt-1 text-[10px] text-slate-400">{e.event_type === 'new_offer' ? 'Novo resultado' : `Preço caiu de ${fmtBRL(e.previous_price_amount ?? 0)} para ${fmtBRL(e.new_price_amount)}`} · {fmtDate(e.observed_at)}</div>{e.event_type === 'new_offer' && <div className="mt-1 text-[10px] text-slate-400">Preço observado: {fmtBRL(e.new_price_amount)}</div>}{e.affiliate_url && <a className="mt-1 inline-block text-[10px] text-lime hover:underline" href={e.affiliate_url} target="_blank" rel="noopener noreferrer">Abrir link de afiliado</a>}{ctx.canWrite && <div className="mt-2"><Btn kind="primary" busy={action.busy} disabled={!selectedCampaign || selectedCampaign.marketplace !== e.marketplace} onClick={() => void queueEvent(e)}>Enviar para aprovações</Btn></div>}</div></li>)}</ul>}
       </Card>
     </div>
     <Card className="mt-5"><h2 className="text-sm font-semibold">Sobre cupons e preço final</h2><p className="mt-2 text-xs leading-5 text-slate-400">O sistema só publica preço e desconto retornados por fonte oficial. A API de afiliados Shopee não documenta cupom em productOfferV2; cupons do Mercado Livre documentados são campanhas do vendedor e alguns só calculam no checkout. Por isso o radar não reduz o preço por conta própria nem anuncia um cupom sem termos verificáveis.</p></Card>
