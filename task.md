@@ -6,7 +6,8 @@
 - [x] P — A fila tinha nova publicação aprovada às 09:50 e a conexão/destino estavam verificados e habilitados. O Worker executava Cron a cada cinco minutos, limitando a precisão com que envia jobs elegíveis.
 - [x] P — Cron em produção alterado para `* * * * *` às 09:55:11. D1, configuração da sessão, intervalo mínimo de 15 minutos e limite diário foram preservados.
 - [x] L/S — Atualizado `cloudflare/wrangler.jsonc` para espelhar a frequência de um minuto; 147 testes backend, sintaxe e build dry-run do Worker passaram.
-- [ ] P — Confirmar o próximo job pendente após a mudança e consultar recibo do WhatsApp. A integração atual não captura eventos de recibo; a confirmação de entrega/leitura permanece indisponível até essa instrumentação.
+- [x] P — O job pendente foi registrado como `sent` às 10:00:12 de Brasília (12 segundos após o tick de 10:00), com `provider_message_id` e sem erro. Confirma aceite pelo Baileys, não recebimento ou leitura no aparelho.
+- [ ] P — Capturar recibo de entrega/leitura do WhatsApp. A integração atual não registra esses eventos; esse ponto permanece sem confirmação técnica.
 
 ## Erro ao listar grupos WhatsApp — 23/11/2026
 
