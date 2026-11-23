@@ -164,4 +164,4 @@ A API oficial respondeu intermitentemente com GraphQL `10000` em buscas por pala
 
 **Cupons:** a documentação oficial não declara cupom em `productOfferV2`; o Mercado Livre documenta campanhas de cupons de vendedores próprios, e cupom aplicado no checkout não garante preço final para qualquer comprador. Retirar a inferência de `couponCode` da busca Shopee. O feed segue consultável sem associar código ao preço/offer até contrato verificável.
 
-**Validação:** migração 0008, cobertura de eventos/isolamento/falhas e tela de gestão incluídos. CI hospedado passou; implementação publicada segue sujeita a conferir o deploy e aplicação da migração.
+**Validação e produção (23/11/2026):** PR #25 incorporado à `main` (merge commit `011cb935793de37a760b401e0eb870c195da862a`); workflow #45260111179 passou. Migração `0008_search_monitors.sql` está registrada no D1 e as três tabelas do radar foram confirmadas. API e painel estão publicados com 100% do tráfego. Ainda não houve consulta recorrente porque nenhuma busca foi cadastrada pelo proprietário. Evidências de deploy em `docs/evidence/search-monitors-release-2026-11-23.json`.

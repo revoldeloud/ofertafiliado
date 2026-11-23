@@ -1,0 +1,38 @@
+{
+  "date": "2026-11-23",
+  "timezone": "UTC",
+  "pull_request": 25,
+  "pull_request_url": "https://github.com/revoldeloud/ofertafiliado/pull/25",
+  "main_merge_commit": "011cb935793de37a760b401e0eb870c195da862a",
+  "workflow_run": {
+    "id": 45260111179,
+    "conclusion": "success",
+    "url": "https://github.com/revoldeloud/ofertafiliado/actions/runs/45260111179"
+  },
+  "d1": {
+    "migration": "0008_search_monitors.sql",
+    "confirmed": true,
+    "tables": [
+      "search_monitors",
+      "search_monitor_items",
+      "search_monitor_events"
+    ]
+  },
+  "workers": [
+    {
+      "name": "central-afiliados-api",
+      "version_id": "21f31417-2461-46e7-bb3d-e57437645372",
+      "deployment_id": "c93c013f-f95d-4960-a9a5-4bc87d0842fc",
+      "traffic_percent": 100,
+      "deployed_at": "2026-11-23T20:32:26Z"
+    },
+    {
+      "name": "ofertafiliado",
+      "version_id": "3c99021d-27c3-4220-884f-ef15aecb0a57",
+      "deployment_id": "996bc753-0c55-47e7-9bd1-ff19dc9bbe0a",
+      "traffic_percent": 100,
+      "deployed_at": "2026-11-23T20:32:53Z"
+    }
+  ],
+  "runtime_note": "No recurring marketplace query had run at verification time because no owner-configured monitor existed."
+}
