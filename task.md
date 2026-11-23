@@ -1,4 +1,20 @@
-# Revisão vigente — 23/11/2026 (Brasília)
+# Prioridades atuais após revisão — 23/11/2026
+
+Esta seção substitui como fila de trabalho as listas históricas abaixo. Itens antigos permanecem como registro; não devem ser tratados como pendências atuais sem nova confirmação.
+
+## Próximas entregas recomendadas
+
+- [ ] **P0 — Homologar o caminho real de operação:** executar busca Shopee e publicação Telegram com contas/destinos autorizados; acompanhar ciclos recorrentes e registrar evidência sanitizada. Confirmar separadamente aceite do provedor e entrega/leitura quando o canal expuser esse dado.
+- [ ] **P0 — Homologar WhatsApp em Durable Object:** parear sessão real, confirmar reconexão, listar grupos consentidos e testar envio controlado; manter explícito o risco da biblioteca não oficial e não afirmar entrega sem recibo do provedor.
+- [ ] **P1 — Fechar o fluxo do radar:** oferecer encaminhamento opcional de evento do radar para revisão/aprovação e fila de publicação. Reconsultar preço, disponibilidade e link imediatamente antes de enfileirar; respeitar autorização, deduplicação, limites, pausa e auditoria. O padrão deve continuar sem publicação automática até o proprietário ativá-la.
+- [ ] **P1 — Métricas atribuíveis:** associar publicações e destinos a identificadores de rastreio permitidos e importar relatórios oficiais de conversão/comissão quando disponíveis. Separar clique próprio, estimativa, conversão pendente e comissão confirmada.
+- [ ] **P1 — Homologar Mercado Livre:** concluir OAuth em conta autorizada e verificar scopes/consulta real. Só habilitar publicação quando houver link afiliado obtido por fluxo oficialmente suportado e evidência de atribuição; não usar scraping nem cookies.
+- [ ] **P2 — Revisar roadmap e estado:** consolidar caixas pendentes repetidas das fases históricas numa lista curta de bloqueios atuais, preservando evidências de deploy sem transformar lacunas de homologação em “concluído”.
+- [ ] **P3 — Novos marketplaces:** avaliar Amazon, AliExpress e Magalu apenas após contratos oficiais, elegibilidade da conta e teste de ponta a ponta; implementar como adaptadores independentes sem alterar o núcleo de publicação.
+
+## Critério de aceite do próximo fluxo
+
+Uma oferta só pode chegar à fila quando vier de fonte autorizada, tiver link publicável válido, preço com timestamp recente, destino autorizado e chave de deduplicação. O histórico precisa mostrar a origem do evento, a decisão de aprovação, a última validação e o resultado confirmado pelo provedor. Testes simulados não substituem homologação real.
 
 ## Formato das mensagens de oferta — 23/11/2026
 
