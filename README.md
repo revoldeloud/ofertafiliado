@@ -67,12 +67,12 @@ No histórico de 15/11, Mercado Livre e WhatsApp não estavam integrados; veja a
 
 ## Preços automáticos monitorados
 
-O painel **Buscas monitoradas** repete consultas Shopee/Mercado Livre de hora em hora até diariamente, e mantém histórico de novos itens e quedas entre observações. É somente radar: não envia ofertas automaticamente. Cada ciclo consulta até uma página de 30 itens retornada pela API, não todo o catálogo.
+O painel **Buscas monitoradas** repete consultas Shopee/Mercado Livre de hora em hora até diariamente e registra novos itens e quedas entre observações. É um radar sem publicação automática; cada ciclo compara até uma página de 30 itens retornada pela API, não todo o catálogo.
 
 Na descoberta manual e nas campanhas, escolha **Menor preço** ou **Melhor oferta**. Menor preço ordena os produtos elegíveis pelo valor atual. Melhor oferta usa queda anterior realmente observada, desconto, nota, vendas e comissão conforme os campos que a fonte disponibiliza. Busca manual também aceita limites de preço e mínimos de desconto, comissão e nota. A ordenação local compara os produtos recebidos no lote do provedor; não representa uma varredura de todo o catálogo.
 
 Cada busca Shopee registra o `priceMin` efetivamente observado pela API. Se o menor preço do mesmo produto cair em relação a uma consulta anterior feita nos últimos sete dias, a oferta mostra "De (monitorado)" riscado e o "Por" atual. A mensagem explica que variações/SKUs podem alterar o menor preço. Na primeira consulta, o sistema ainda não possui um preço anterior comprovado e publica apenas o atual e o percentual de desconto retornado pela Shopee. `priceMax` **não** é o preço antigo e cupons não são inventados.
 
-O banco D1 guarda mudanças de preço observadas por oferta e por monitor nas tabelas `offer_price_observations` e `search_monitor_items`, além de novos itens/quedas em `search_monitor_events`. A migração `0008_search_monitors.sql` deve ser aplicada antes do deploy. Não há scraping nem cálculo de "preço antigo" a partir de desconto percentual. Nenhuma API validada oferece cupom e preço final universais para buscas de afiliado: a API de ofertas Shopee não documenta cupom em `productOfferV2`; cupons ML documentados são campanhas do vendedor e alguns só descontam no checkout. O sistema não calcula preço de cupom nem cria link de resgate.
+O banco D1 guarda mudanças de preço observadas por oferta e por monitor em `offer_price_observations`, `search_monitor_items` e `search_monitor_events`; a migração `0008_search_monitors.sql` cria as tabelas do radar. Não há scraping nem cálculo de preço antigo por percentual. Nenhuma API validada fornece cupom e preço final universais para buscas de afiliado: Shopee não documenta cupom em `productOfferV2` e os cupons documentados do Mercado Livre são campanhas de vendedor, algumas aplicadas no checkout. O sistema não calcula preço de cupom nem cria link de resgate.
 
 

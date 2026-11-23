@@ -155,13 +155,13 @@ A API oficial respondeu intermitentemente com GraphQL `10000` em buscas por pala
 
 **Limites:** a ordenação compara apenas resultados entregues pelo lote/página das APIs; não afirma encontrar o menor preço de todo o catálogo. Campos ausentes não são estimados. Cupom e preço final com cupom seguem indisponíveis sem campo oficial confirmado; o modo best_deal não simula preço com cupom. O Mercado Livre continua exigindo link de afiliado autorizado antes da publicação.
 
-**Validação local:** 149 testes backend e 28 frontend, incluindo migração, criação/edição de campanha, ranqueamento e build/typecheck, passaram em 23/11/2026. A publicação em produção depende de aplicar 0007_campaign_ranking_mode.sql e implantar API/painel; ainda não foi validada em produção.
+**Validação local:** 149 testes backend e 28 frontend, incluindo migração, criação/edição de campanha, ranqueamento e build/typecheck, passaram em 23/11/2026. **Produção:** PR #24 incorporado à main (`6e2c87aa68b21d45d0ebe2915af41ef305dfd15c`); CI hospedado passou. A migração D1 foi aplicada e a consulta de produção confirmou `ranking_mode` com padrão `best_deal`. API publicada com 100% na versão `c140d355-2482-48b8-b70b-b2ce5a0c5f82`; painel com 100% na versão `11bc8175-74da-4f18-b8dd-b58900563f8a`; Cron de um minuto preservado em 23/11/2026.
+
 
 ## ADR — 2026-11-23 — Radar recorrente sem publicação implícita
 
-**Decisão:** adicionar buscas monitoradas independentes de campanhas, limitadas a 20 por organização, com intervalo mínimo de 60 minutos e máximo de 24 horas. Cada execução consulta uma página de até 30 itens da API, compara observações anteriores e grava eventos de primeira aparição e queda de preço. A listagem, pausa, retomada, exclusão e histórico usam RBAC e isolamento por organização. Monitoramento é somente leitura; não cria jobs nem envia notificações/publicações.
+**Decisão:** adicionar buscas monitoradas independentes de campanhas, limitadas a 20 por organização, com intervalo mínimo de 60 minutos e máximo de 24 horas. Cada execução consulta uma página de até 30 resultados da API, compara observações anteriores e grava eventos de primeira aparição e queda de preço. Listagem, pausa, retomada, exclusão e histórico usam RBAC e isolamento por organização. Monitoramento é somente leitura; não cria jobs nem envia mensagens.
 
-**Cupons:** revisão da documentação oficial confirmou que `productOfferV2` não declara cupom e que o Mercado Livre documenta campanhas de cupons de vendedores próprios; cupom aplicado em checkout não garante preço final para qualquer comprador. Retirar qualquer inferência de `couponCode` de respostas da busca Shopee. O feed Shopee permanece visível como resposta bruta, mas não vira cupom aplicável ou preço calculado sem contrato e critérios verificáveis.
+**Cupons:** a documentação oficial não declara cupom em `productOfferV2`; o Mercado Livre documenta campanhas de cupons de vendedores próprios, e cupom aplicado no checkout não garante preço final para qualquer comprador. Retirar a inferência de `couponCode` da busca Shopee. O feed segue consultável sem associar código ao preço/offer até contrato verificável.
 
-**Validação:** migração 0008, teste de eventos/isolamento/falha e tela com criação/gestão incluídos localmente. A migração e publicação ainda precisam de validação de produção.
-
+**Validação:** migração 0008, cobertura de eventos/isolamento/falhas e tela de gestão incluídos. CI hospedado passou; implementação publicada segue sujeita a conferir o deploy e aplicação da migração.

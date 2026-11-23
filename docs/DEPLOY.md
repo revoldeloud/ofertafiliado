@@ -2,7 +2,7 @@
 
 A migração 0004 foi aplicada e o ledger `d1_migrations` registra 0001–0004 após conferência do esquema antigo. Para esta instalação, use `npx wrangler d1 migrations apply DB --remote`; não reaplique arquivos ALTER manualmente. Consulte `docs/evidence/release-2026-11-19.json` para versões e bookmark anterior à migração. A restauração não foi exercitada e reverter Worker não restaura o banco.
 
-O workflow verifica PRs/pushes; produção exige dispatch manual em main. Deploy externo nesta revisão foi autorizado pelo proprietário e preservou os bindings existentes. Nunca gere uma nova ENCRYPTION_KEY em uma instalação existente sem rotação planejada. Os comandos de criação de secrets abaixo servem para instalação inicial, não para substituir os valores atuais.
+O workflow verifica PRs; o merge autorizado em `main` aciona o deploy de produção depois da verificação hospedada. Deploy externo nesta revisão foi autorizado pelo proprietário e preservou os bindings existentes. Nunca gere uma nova ENCRYPTION_KEY em uma instalação existente sem rotação planejada. Os comandos de criação de secrets abaixo servem para instalação inicial, não para substituir os valores atuais.
 
 WhatsApp usa Baileys no Durable Object Cloudflare; nenhum servidor externo ou URL Evolution é necessário. A publicação do binding e da migração `v1-whatsapp-sessions` requer Wrangler. A sessão exige o segredo `ENCRYPTION_KEY` já configurado. O proprietário deve aceitar o risco não oficial, ler o QR e autorizar cada grupo. Alarmes tentam reconectar, mas a disponibilidade contínua não é garantida. Mercado Livre requer tokens/permissões e não dispõe de geração automática de links homologada nesta entrega.
 
@@ -17,8 +17,6 @@ Node ≥ 22.13, conta Cloudflare com o D1 `central-afiliados-prod`, `npx wrangle
 
 ## 2. Backup e migração do D1
 O binding de produção `central-afiliados-prod` já está configurado em `wrangler.jsonc` com o ID `207c28be-a5a2-44bb-9589-cf6e98a732ef`. A migração `0002_p0_platform.sql` foi aplicada ao D1 de produção em 2026-11-14 e verificada; não a execute novamente nesse banco. Antes de qualquer nova migração, exporte um backup e confirme o banco selecionado.
-
-`0008_search_monitors.sql` adiciona o radar de buscas. Faça backup do D1 selecionado, aplique a sequência de migrações pendentes pelo Wrangler e confira `d1_migrations` e as tabelas `search_monitors`, `search_monitor_items` e `search_monitor_events` antes de publicar a API. A migração é aditiva; não aplique SQL manualmente fora do ledger.
 
 Para um banco novo e vazio, instale as dependências e aplique as migrações versionadas:
 ```bash
@@ -52,3 +50,7 @@ O frontend acessa a API por service binding (`API` → `central-afiliados-api`);
 ## 6. Reversão
 Desative o cron e pause tudo em Configurações → "Pausar tudo agora". Reimplante a versão anterior com `npx wrangler rollback`. O 0002 é aditivo (não remove colunas); restaure o backup apenas se necessário.
 
+
+### Radar de buscas monitoradas
+
+A migração `0008_search_monitors.sql` cria o radar. Antes de publicar a API, faça backup do D1 selecionado, aplique as migrações versionadas pendentes por `npx wrangler d1 migrations apply DB --remote` e confirme `search_monitors`, `search_monitor_items`, `search_monitor_events` e a entrada 0008 em `d1_migrations`. Não aplique SQL manualmente fora do ledger. A migração é aditiva.
