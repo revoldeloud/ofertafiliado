@@ -64,13 +64,13 @@ test('Modelo persistente: isolamento, campos obrigatórios, preço/cupom ausente
  assert.ok(!text.includes('Consultado em'));assert.ok(!text.includes('preço e disponibilidade podem mudar'));
  const history={title:'SSD 1TB',price_amount:90,previous_price_amount:120,previous_price_observed_at:'2026-11-12 12:00:00',affiliate_url:'https://s.shopee.com.br/a',fetched_at:'2026-11-13 12:00:00'};
  const historical=renderMessage(history,DEFAULT_TEMPLATE);
- assert.match(historical,/De: R\\$ 120,00/);
- assert.match(whatsappText(historical),/De: R\\$ 120,00/);
+ assert.match(historical,/De: R\$ 120,00/);
+ assert.match(whatsappText(historical),/De: R\$ 120,00/);
  assert.ok(!historical.includes('Consultado em'));
  assert.equal((historical.match(/#publicidade/g)||[]).length,1);
  const standard=renderMessage(history);
- assert.match(standard,/De: R\\$ 120,00/);
- assert.match(standard,/💥Por: R\\$ 90,00/);
+ assert.match(standard,/De: R\$ 120,00/);
+ assert.match(standard,/💥Por: R\$ 90,00/);
  assert.match(standard,/📦 Compre aqui:/);
  assert.ok(!standard.includes('OFERTA IMPERDÍVEL'));
  assert.ok(!standard.includes('Desconto:'));
