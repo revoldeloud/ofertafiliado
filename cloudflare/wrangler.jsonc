@@ -10,7 +10,7 @@
     "enabled": true,
     "traces": { "enabled": true, "persist": true, "head_sampling_rate": 1 }
   },
-  "triggers": { "crons": ["* * * * *"] },
+  // Executa o agendador em minuto a minuto; limites de publicação continuam no banco.\n  "triggers": { "crons": ["* * * * *"] },
   "d1_databases": [
     // Substitua pelo ID real do banco existente (central-afiliados-prod). Ver docs/DEPLOY.md.
     { "binding": "DB", "database_name": "central-afiliados-prod", "database_id": "207c28be-a5a2-44bb-9589-cf6e98a732ef", "migrations_dir": "migrations" }
