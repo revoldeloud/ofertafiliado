@@ -379,6 +379,6 @@ Legenda de evidência: **L** implementado localmente · **S** testado em sandbox
 - [x] L — Expor filtros de preço mínimo/máximo e mínimos de desconto, comissão e nota na busca; manter filtros de campanhas existentes.
 - [x] L — Persistir ranking_mode das campanhas com migração aditiva 0007_campaign_ranking_mode.sql; campanhas existentes continuam em best_deal.
 - [x] S — npm test: 149 testes backend e 28 frontend passaram; build e typecheck incluídos.
-- [ ] P — Aplicar migração 0007 e implantar/validar API e interface; a ordenação local abrange apenas o lote/página que a API do marketplace retornar.
+- [x] P — PR #24 incorporado à main (`6e2c87aa68b21d45d0ebe2915af41ef305dfd15c`); CI hospedado passou, migração D1 aplicada e API (`c140d355-2482-48b8-b70b-b2ce5a0c5f82`) e painel (`11bc8175-74da-4f18-b8dd-b58900563f8a`) publicados com 100% em 23/11/2026. Cron de um minuto preservado; consulta D1 confirmou `ranking_mode` disponível com padrão `best_deal`. A ordenação local abrange o lote/página retornado pela API do marketplace.
 - [ ] P — Monitoramento recorrente de buscas e aplicação de cupons com preço final não foram incluídos: as APIs verificadas não confirmam todos os dados de cupom; não inventar cupom ou preço de resgate.
 
