@@ -13,14 +13,14 @@ export default function SearchMonitors({ ctx }: { ctx: Ctx }) {
   const action = useAction();
   const list = useResource<{ items: SearchMonitor[] }>(`${ctx.base}/search-monitors`, ctx.version);
   const campaignList = useResource<{ items: Campaign[] }>(`${ctx.base}/campaigns`, ctx.version);
-  const eligibleCampaigns = (campaignList.data?.items ?? []).filter((c) => c.status === 'active' && c.destination_id && c.marketplace === selectedMonitor?.marketplace);
-  const [campaignId, setCampaignId] = useState('');
-  const selectedCampaign = eligibleCampaigns.find((c) => c.id === campaignId) ?? eligibleCampaigns[0];
   const monitors = list.data?.items ?? [];
   const activeId = selected && monitors.some((m) => m.id === selected) ? selected : monitors[0]?.id ?? '';
   const eventsPath = activeId ? `${ctx.base}/search-monitors/${activeId}/events` : null;
   const events = useResource<{ items: SearchMonitorEvent[] }>(eventsPath, ctx.version);
   const selectedMonitor = useMemo(() => monitors.find((m) => m.id === activeId), [monitors, activeId]);
+  const eligibleCampaigns = (campaignList.data?.items ?? []).filter((c) => c.status === 'active' && c.destination_id && c.marketplace === selectedMonitor?.marketplace);
+  const [campaignId, setCampaignId] = useState('');
+  const selectedCampaign = eligibleCampaigns.find((c) => c.id === campaignId) ?? eligibleCampaigns[0];
   const create = () => action.run(async () => {
     await api('POST', `${ctx.base}/search-monitors`, {
       marketplace: form.marketplace, keyword: form.keyword.trim(), interval_minutes: Number(form.interval_minutes),
