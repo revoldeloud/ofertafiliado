@@ -6,7 +6,8 @@
 - [x] L/S — Adicionar ao patch pós-instalação do Baileys um método que expõe o `groupFetchAllParticipating` leve da ponte; a rota usa só ID/assunto e valida os JIDs. Preservar a API legada do Baileys para os demais consumidores.
 - [x] L/S — Capturar falhas restantes como `WHATSAPP_GROUP_LIST_FAILED` (HTTP 502), registrar só campos seguros da ponte e exibir mensagem clara em português, sem resposta interna bruta.
 - [x] S — 144 testes backend, 28 interface, sintaxe e builds Worker/frontend aprovados; teste confirma que o patch expõe resumo sem invocar metadados por grupo.
-- [ ] P — Publicar e verificar nova tentativa em produção com a sessão WhatsApp do proprietário; confirmar que grupos autorizados aparecem e não ocorre novo erro 500.
+- [x] P — PR #19 mesclado (`7aedf5634e3d29c4e1bb2014ea32ef9c3137edaa`); CI de produção passou. API publicada com 100% do tráfego na versão `f36c474b-749c-4ad0-94f2-81e453438f15` às 02:11:58 UTC; painel publicado na versão `22e587ab-962d-48be-b87b-daf12db6c66f` às 02:12:25 UTC.
+- [ ] P — Não houve nova chamada `/whatsapp/groups` depois do deploy; aguardar nova tentativa do proprietário para confirmar que a sessão real devolve os grupos autorizados.
 
 ## Falha ao consultar versão do WhatsApp Web — 23/11/2026
 
