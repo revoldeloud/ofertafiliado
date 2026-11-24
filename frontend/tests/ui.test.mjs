@@ -472,3 +472,22 @@ test('WhatsApp não anuncia sucesso antes de receber QR ou código',async(t)=>{
  assert.ok(ui.text().includes('o código/QR ainda não foi confirmado'));
  assert.ok(!ui.text().includes('Solicitação de código iniciada'));
 });
+
+test('busca destaca o anúncio de SSD 512 GB mais barato sem comparar interface conflitante', async () => {
+  const items = [
+    { id: 'ssd-900', marketplace: 'shopee', title: 'SSD NVMe M.2 512GB Marca A', price_amount: 900, fetched_at: '2026-11-24 12:00:00' },
+    { id: 'ssd-650', marketplace: 'shopee', title: 'SSD M.2 NVMe 512 GB Marca B', price_amount: 650, fetched_at: '2026-11-24 12:00:00' },
+    { id: 'ssd-sata', marketplace: 'shopee', title: 'SSD SATA 512GB Marca C', price_amount: 500, fetched_at: '2026-11-24 12:00:00' },
+  ];
+  const ui = await boot((m, p) => {
+    if (p === '/v1/me') return [200, me()];
+    if (p.endsWith('/offers/search')) return [200, { items, hasNextPage: false }];
+    return [404, {}];
+  });
+  await ui.click('Buscar ofertas');
+  ui.type(await ui.waitFor(() => ui.byLabel('Palavras-chave'), 'palavra-chave'), 'SSD');
+  await ui.click('Buscar ofertas');
+  await ui.waitFor(() => ui.text().includes('SSD NVMe M.2 512GB Marca A'), 'resultados');
+  assert.ok(ui.text().includes('SSD similar mais barato: R$ 650,00 (economize R$ 250,00)'));
+  assert.ok(!ui.text().includes('economize R$ 400,00'), 'não compara NVMe com SATA');
+});
