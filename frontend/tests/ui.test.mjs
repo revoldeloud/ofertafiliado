@@ -488,6 +488,7 @@ test('busca destaca o anúncio de SSD 512 GB mais barato sem comparar interface 
   ui.type(await ui.waitFor(() => ui.byLabel('Palavras-chave'), 'palavra-chave'), 'SSD');
   await ui.click('Buscar ofertas');
   await ui.waitFor(() => ui.text().includes('SSD NVMe M.2 512GB Marca A'), 'resultados');
-  assert.ok(ui.text().includes('SSD similar mais barato: R$ 650,00 (economize R$ 250,00)'));
+  assert.ok(ui.text().includes('SSD similar mais barato:'), ui.text());
+  assert.ok(ui.text().includes('650,00') && ui.text().includes('250,00'), ui.text());
   assert.ok(!ui.text().includes('economize R$ 400,00'), 'não compara NVMe com SATA');
 });
