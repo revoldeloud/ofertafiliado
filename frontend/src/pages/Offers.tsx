@@ -45,7 +45,8 @@ function productProfile(title: string) {
   const family = PRODUCT_FAMILIES.find(([, pattern]) => pattern.test(title))?.[0] ?? null;
   const first = (pattern: RegExp) => title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().match(pattern)?.[0] ?? null;
   const capacityMatch = title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().match(/\b(\d+(?:[.,]\d+)?)\s*(tb|gb|mb)\b/);
-  const capacity = capacityMatch ? String(Number(capacityMatch[1].replace(',', '.')) * ({ tb: 1024, gb: 1, mb: 1 / 1024 }[capacityMatch[2]])) + 'gb' : null;
+  const capacityFactor = capacityMatch?.[2] === 'tb' ? 1024 : capacityMatch?.[2] === 'mb' ? 1 / 1024 : 1;
+  const capacity = capacityMatch ? String(Number(capacityMatch[1].replace(',', '.')) * capacityFactor) + 'gb' : null;
   const screenMatch = title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().match(/\b(\d+(?:[.,]\d+)?)\s*(?:in|inch|inches|pol|polegadas|")/);
   const screen = screenMatch ? String(Number(screenMatch[1].replace(',', '.'))) + 'in' : null;
   const generation = first(/\bddr[3-5]\b/);
