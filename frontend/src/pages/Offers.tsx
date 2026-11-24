@@ -27,7 +27,8 @@ function normalizedProductTokens(title: string) {
     .replace(/full\s*hd/g, 'fhd').replace(/\b(\d+(?:[.,]\d+)?)\s*(tb|gb|mb|ml|mah|hz|w|kw|v|kg|mg|cm|mm|pcs|unidades|pares)\b/g, '$1$2')
     .replace(/\b(\d+(?:[.,]\d+)?)\s*(?:polegadas|pol|inches|inch|")/g, '$1in');
   return normalized.match(/[a-z]+[a-z0-9]*|\d+(?:[.,]\d+)?(?:tb|gb|mb|ml|mah|hz|w|kw|v|kg|mg|cm|mm|pcs|unidades|pares|in)?/g)
-    ?.filter(t => !['de','da','do','com','para','e','o','a','novo','original','oferta','promocao','preco','gamer','produto','unidade'].includes(t)) ?? [];
+    ?.map(t => t.length > 4 && t.endsWith('s') ? t.slice(0, -1) : t)
+    .filter(t => !['de','da','do','com','para','e','o','a','novo','original','oferta','promocao','preco','gamer','produto','unidade'].includes(t)) ?? [];
 }
 function universalAttributes(title: string) {
   const text = title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -62,7 +63,7 @@ function comparableProducts(a: Offer, b: Offer) {
   const overlap = union ? common / union : 0;
   if (tokensA.length < 3 || tokensB.length < 3) return false;
   const categoryConfirmed = catsA.length > 0 && catsB.length > 0 && catsA.some(id => catsB.includes(id));
-  if (overlap < (categoryConfirmed ? 0.48 : 0.68)) return false;
+  if (overlap < (categoryConfirmed ? 0.35 : 0.68)) return false;
   const left = universalAttributes(a.title), right = universalAttributes(b.title);
   for (const [dimension, values] of Object.entries(left)) {
     const other = right[dimension];
