@@ -6,9 +6,10 @@ import { whatsappSession } from './whatsapp.mjs';
 import { mlRequest } from './adapters/mercadolivre.mjs';
 import { ts } from './time.mjs';
 import { searchShopee } from './adapters/shopee.mjs';
+import { searchAliExpress } from './adapters/aliexpress.mjs';
 import { getMe, TelegramError } from './adapters/telegram.mjs';
 
-export const PROVIDERS = ['shopee', 'telegram', 'whatsapp_cloudflare', 'mercado_livre'];
+export const PROVIDERS = ['shopee', 'telegram', 'whatsapp_cloudflare', 'mercado_livre', 'aliexpress'];
 const aad = (org, provider) => `conn:${org}:${provider}`;
 
 function parseCredentials(provider, input, env) {
@@ -62,7 +63,7 @@ export async function replaceCredentials(env, org, provider, previous, next) {
 async function probe(env, deps, org, provider) {
   if (provider === 'whatsapp_cloudflare') { const state=await whatsappSession(env,org,'/status'); if(state.state!=='connected') fail('WHATSAPP_DISCONNECTED',424); return; }
   const creds = await getCredentials(env, org, provider);
-  if (provider === 'mercado_livre') { await mlRequest(env, deps, creds.access_token, '/users/me'); return; }
+  if (provider === 'mercado_livre') { await mlRequest(env, deps, creds.access_token, '/users/me'); return; }\n  if (provider === 'aliexpress') { await searchAliExpress(env, deps, creds, { keyword: 'oferta', page: 1, limit: 1 }); return; }
   if (provider === 'telegram') { await getMe(env, deps, creds.bot_token); return; }
   await searchShopee({ env, deps, appId: creds.app_id, secret: creds.secret, keyword: null, limit: 1 });
 }
