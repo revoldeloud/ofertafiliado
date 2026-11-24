@@ -10,6 +10,7 @@ export default function Marketplaces({ ctx }: { ctx: Ctx }) {
   const conns = useResource<{ items: Connection[] }>(`${ctx.base}/connections`, ctx.version);
   const [f, setF] = useState({ app_id: '', secret: '' }), [ok, setOk] = useState('');
   const [ml,setMl]=useState({client_id:'',client_secret:''});
+  const [ae,setAe]=useState({app_key:'',app_secret:'',tracking_id:''});
   const act = useAction();
   const sp = conns.data?.items.find((c) => c.provider === 'shopee');
   const mlConn = conns.data?.items.find((c) => c.provider === 'mercado_livre');
