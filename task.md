@@ -5,7 +5,7 @@
 - [x] Produção — migração `gallery_json` confirmada no D1 `central-afiliados-prod`; API e worker público publicados em 24/11 às 18:55 UTC (15:55 Brasília).
 - [x] Busca ao vivo — pesquisa por “SSD” na vitrine retornou produtos; cards mostraram imagem e título encurtado.
 - [x] PR #41 — altura fixa de duas linhas com reticências para títulos dos cards; CI #151 aprovado, merge `dc6ec0bb68c105e0b8363525de5319c8c26aca2c`; API publicada às 19:01 UTC (16:01 Brasília).
-- [ ] Confirmar visualmente a altura exata de duas linhas após o último deploy.
+- [x] Verificação visual em produção após o deploy: títulos longos aparecem em exatamente duas linhas, com reticências; busca `SSD` mantém o termo na URL e carrega resultados.
 - Limites atuais: APIs de Shopee, Mercado Livre e AliExpress usadas aqui retornam só a imagem principal. Para mais fotos, o proprietário informa URLs oficiais do mesmo anúncio no editor. O vídeo é um link YouTube informado pelo proprietário. A vitrine não raspa páginas nem inventa mídia.
 
 # Revisão vigente — 23/11/2026 (Brasília)
