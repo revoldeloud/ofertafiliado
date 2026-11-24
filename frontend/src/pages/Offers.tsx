@@ -44,8 +44,10 @@ function productProfile(title: string) {
   const tokens = normalizedProductTokens(title);
   const family = PRODUCT_FAMILIES.find(([, pattern]) => pattern.test(title))?.[0] ?? null;
   const first = (pattern: RegExp) => title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().match(pattern)?.[0] ?? null;
-  const capacity = first(/\b\d+(?:[.,]\d+)?\s*(?:tb|gb|mb)\b/);
-  const screen = first(/\b\d+(?:[.,]\d+)?\s*(?:in|inch|inches|pol|polegadas|")/);
+  const capacityMatch = title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().match(/\b(\d+(?:[.,]\d+)?)\s*(tb|gb|mb)\b/);
+  const capacity = capacityMatch ? String(Number(capacityMatch[1].replace(',', '.')) * ({ tb: 1024, gb: 1, mb: 1 / 1024 }[capacityMatch[2]])) + 'gb' : null;
+  const screenMatch = title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().match(/\b(\d+(?:[.,]\d+)?)\s*(?:in|inch|inches|pol|polegadas|")/);
+  const screen = screenMatch ? String(Number(screenMatch[1].replace(',', '.'))) + 'in' : null;
   const generation = first(/\bddr[3-5]\b/);
   const interfaceType = first(/\b(?:nvme|sata|pcie[34])\b/);
   const form = first(/\b(?:m\.2|2\.5)\b/);
