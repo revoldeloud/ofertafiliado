@@ -2,7 +2,11 @@
 const ALLOW = {
   ml_product: ['mercadolivre.com.br','mercadolibre.com.br'],
   ml_link: ['mercadolivre.com.br','mercadolibre.com.br','meli.la'],
-  ml_image: ['mlstatic.com'],\n  ae_product: ['aliexpress.com'],\n  ae_link: ['aliexpress.com'],\n  ae_image: ['alicdn.com', 'aliexpress-media.com'],\n
+  ml_image: ['mlstatic.com'],
+  ae_product: ['aliexpress.com'],
+  ae_link: ['aliexpress.com'],
+  ae_image: ['alicdn.com', 'aliexpress-media.com'],
+
   shopee_link: ['shopee.com.br', 'shope.ee'],
   shopee_image: ['susercontent.com', 'shopee.com.br'],
 };
