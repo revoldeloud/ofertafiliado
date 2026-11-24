@@ -63,7 +63,8 @@ export async function replaceCredentials(env, org, provider, previous, next) {
 async function probe(env, deps, org, provider) {
   if (provider === 'whatsapp_cloudflare') { const state=await whatsappSession(env,org,'/status'); if(state.state!=='connected') fail('WHATSAPP_DISCONNECTED',424); return; }
   const creds = await getCredentials(env, org, provider);
-  if (provider === 'mercado_livre') { await mlRequest(env, deps, creds.access_token, '/users/me'); return; }\n  if (provider === 'aliexpress') { await searchAliExpress(env, deps, creds, { keyword: 'oferta', page: 1, limit: 1 }); return; }
+  if (provider === 'mercado_livre') { await mlRequest(env, deps, creds.access_token, '/users/me'); return; }
+  if (provider === 'aliexpress') { await searchAliExpress(env, deps, creds, { keyword: 'oferta', page: 1, limit: 1 }); return; }
   if (provider === 'telegram') { await getMe(env, deps, creds.bot_token); return; }
   await searchShopee({ env, deps, appId: creds.app_id, secret: creds.secret, keyword: null, limit: 1 });
 }
