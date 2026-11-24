@@ -473,7 +473,7 @@ test('WhatsApp não anuncia sucesso antes de receber QR ou código',async(t)=>{
  assert.ok(!ui.text().includes('Solicitação de código iniciada'));
 });
 
-test('busca destaca o anúncio de SSD 512 GB mais barato sem comparar interface conflitante', async () => {
+test('busca destaca SSD 512 GB equivalente sem comparar interface conflitante', async () => {
   const items = [
     { id: 'ssd-900', marketplace: 'shopee', title: 'SSD NVMe M.2 512GB Marca A', price_amount: 900, fetched_at: '2026-11-24 12:00:00' },
     { id: 'ssd-650', marketplace: 'shopee', title: 'SSD M.2 NVMe 512 GB Marca B', price_amount: 650, fetched_at: '2026-11-24 12:00:00' },
@@ -488,7 +488,27 @@ test('busca destaca o anúncio de SSD 512 GB mais barato sem comparar interface 
   ui.type(await ui.waitFor(() => ui.byLabel('Palavras-chave'), 'palavra-chave'), 'SSD');
   await ui.click('Buscar ofertas');
   await ui.waitFor(() => ui.text().includes('SSD NVMe M.2 512GB Marca A'), 'resultados');
-  assert.ok(ui.text().includes('SSD similar mais barato:'), ui.text());
+  assert.ok(ui.text().includes('Produto semelhante mais barato:'), ui.text());
   assert.ok(ui.text().includes('650,00') && ui.text().includes('250,00'), ui.text());
   assert.ok(!ui.text().includes('economize R$ 400,00'), 'não compara NVMe com SATA');
+});
+
+test('comparação de produtos também identifica monitores equivalentes', async () => {
+  const items = [
+    { id: 'monitor-1200', marketplace: 'shopee', title: 'Monitor Pichau Athen V3S 27 IPS Full HD 100Hz', price_amount: 1200, fetched_at: '2026-11-24 12:00:00' },
+    { id: 'monitor-650', marketplace: 'shopee', title: 'Pichau Athen V3S Monitor 27 polegadas IPS FHD 100 Hz', price_amount: 650, fetched_at: '2026-11-24 12:00:00' },
+    { id: 'monitor-24', marketplace: 'shopee', title: 'Monitor Pichau Athen V3S 24 polegadas IPS FHD 100 Hz', price_amount: 500, fetched_at: '2026-11-24 12:00:00' },
+  ];
+  const ui = await boot((m, p) => {
+    if (p === '/v1/me') return [200, me()];
+    if (p.endsWith('/offers/search')) return [200, { items, hasNextPage: false }];
+    return [404, {}];
+  });
+  await ui.click('Buscar ofertas');
+  ui.type(await ui.waitFor(() => ui.byLabel('Palavras-chave'), 'palavra-chave'), 'monitor');
+  await ui.click('Buscar ofertas');
+  await ui.waitFor(() => ui.text().includes('Monitor Pichau Athen V3S 27 IPS Full HD 100Hz'), 'resultados');
+  assert.ok(ui.text().includes('Produto semelhante mais barato:'), ui.text());
+  assert.ok(ui.text().includes('650,00'), ui.text());
+  assert.ok(!ui.text().includes('economize R$ 700,00'), 'não compara tamanhos de tela diferentes');
 });
