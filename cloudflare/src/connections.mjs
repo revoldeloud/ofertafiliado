@@ -24,6 +24,11 @@ function parseCredentials(provider, input, env) {
     return { app_id, secret };
   }
   if (provider === 'whatsapp_cloudflare') return { unofficial_risk_accepted: input.unofficial_risk_accepted === true };
+  if (provider === 'aliexpress') {
+    const app_key = s(input.app_key, /^[A-Za-z0-9_-]{3,64}$/), app_secret = s(input.app_secret, /^\S{8,256}$/), tracking_id = s(input.tracking_id, /^[A-Za-z0-9_-]{1,80}$/);
+    if (!app_key || !app_secret || !tracking_id) fail('INVALID_CREDENTIALS', 400);
+    return { app_key, app_secret, tracking_id };
+  }
   if (provider === 'mercado_livre') {
     const access_token = s(input.access_token, /^\S{10,2048}$/);
     const client_id = s(input.client_id, /^\d{4,64}$/), client_secret = s(input.client_secret, /^\S{8,256}$/), refresh_token = s(input.refresh_token, /^\S{8,2048}$/);
