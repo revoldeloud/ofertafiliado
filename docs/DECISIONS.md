@@ -173,3 +173,12 @@ A API oficial respondeu intermitentemente com GraphQL `10000` em buscas por pala
 **Decisão:** restringir títulos de cards a duas linhas e corrigir a submissão GET da busca. Oferecer na edição do produto uma lista opcional de até 11 URLs extras de imagem, validadas por HTTPS e allowlist da loja correspondente; a imagem principal segue sendo fornecida pelo anúncio. Renderizar carrossel com rolagem horizontal/miniaturas, sem JavaScript inline. Aceitar somente links YouTube validados e embuti-los por youtube-nocookie.com com CSP específica. Guardar URLs adicionais em JSON via migração aditiva D1 e expor a leitura somente ao proprietário da organização.
 
 **Limites:** não raspar páginas de marketplace nem fabricar mídia. Como os contratos atuais só retornam uma capa, a galeria completa exige URLs autorizadas fornecidas pelo proprietário. Upload de arquivos e extração automática de vídeos não fazem parte desta mudança. CI dos PRs #39, #40 e #41 passou; os PRs foram incorporados à `main`, a migração D1 foi confirmada e as versões de produção foram publicadas em 24/11/2026. Verificação visual em produção confirmou busca funcional e títulos com exatamente duas linhas.
+
+
+## ADR — 2026-11-24 — Relevância da busca pública
+
+**Incidente:** a busca por “notebook” apresentava primeiro acessórios recentes cujo título mencionava notebook, enquanto notebooks completos ficavam mais abaixo. A vitrine só considera ofertas publicadas em grupos nas últimas 24 horas, evitando expor snapshots antigos de preço.
+
+**Decisão:** aplicar o termo de pesquisa na consulta D1 antes do limite de resultados e priorizar títulos que correspondam exatamente ao termo ou comecem por ele; em seguida, manter recência. Filtros de loja e preço continuam aplicados. Manter o limite de 24 horas e a origem de ofertas enviadas, sem criar produtos ou exibir preços expirados para aumentar artificialmente o catálogo.
+
+**Validação:** CI e conferência do deploy ficam pendentes neste registro.
