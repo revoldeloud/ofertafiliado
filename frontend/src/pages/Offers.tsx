@@ -22,58 +22,54 @@ function Enqueue({ offer, ctx, close, done }: { offer: Offer; ctx: Ctx; close: (
     </div>
   </Modal>;
 }
-const PRODUCT_FAMILIES: [string, RegExp][] = [
-  ['ssd', /\bssd\b|solid state/i], ['hd', /\bhdd\b|hard drive|disco rigido/i],
-  ['ram', /\b(?:memoria ram|ram|ddr[3-5])\b/i], ['monitor', /\bmonitor(?: gamer)?\b/i],
-  ['tv', /\b(?:smart tv|televis[aã]o|tv)\b/i], ['notebook', /\b(?:notebook|laptop)\b/i],
-  ['phone', /\b(?:smartphone|celular|iphone|galaxy|redmi|poco)\b/i], ['tablet', /\btablet\b|ipad/i],
-  ['gpu', /\b(?:placa de video|placa grafica|geforce|radeon|rtx|gtx)\b/i], ['cpu', /\b(?:processador|ryzen|core i[3579]|intel core)\b/i],
-  ['keyboard', /\b(?:teclado|keyboard)\b/i], ['mouse', /\bmouse\b/i], ['headset', /\b(?:headset|fone de ouvido|earbuds)\b/i],
-  ['printer', /\b(?:impressora|printer)\b/i], ['chair', /\b(?:cadeira gamer|cadeira de escritorio)\b/i],
-  ['airfryer', /\b(?:air fryer|airfryer|fritadeira sem oleo)\b/i], ['blender', /\b(?:liquidificador|mixer)\b/i],
-  ['refrigerator', /\b(?:geladeira|refrigerador)\b/i], ['washer', /\b(?:lavadora|maquina de lavar)\b/i],
-  ['shoe', /\b(?:tenis|sapato|bota)\b/i], ['vacuum', /\b(?:aspirador|robo aspirador)\b/i],
-];
 function normalizedProductTokens(title: string) {
   const normalized = title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-    .replace(/full\s*hd/g, 'fhd').replace(/\b(\d+)\s*gb\b/g, '$1gb').replace(/\b(\d+)\s*tb\b/g, '$1tb')
-    .replace(/\b(\d+)\s*hz\b/g, '$1hz').replace(/\b(\d+(?:[.,]\d+)?)\s*(?:polegadas|pol|inches|inch|")/g, '$1in');
-  return normalized.match(/[a-z]+[a-z0-9]*|\d+(?:[.,]\d+)?(?:gb|tb|hz|in|w|l|ml|kg|mm|cm)?/g)?.filter(t => !['de','da','do','com','para','e','o','a','novo','original','oferta','promocao','preco','gamer'].includes(t)) ?? [];
+    .replace(/full\s*hd/g, 'fhd').replace(/\b(\d+(?:[.,]\d+)?)\s*(tb|gb|mb|ml|mah|hz|w|kw|v|kg|mg|cm|mm|pcs|unidades|pares)\b/g, '$1$2')
+    .replace(/\b(\d+(?:[.,]\d+)?)\s*(?:polegadas|pol|inches|inch|")/g, '$1in');
+  return normalized.match(/[a-z]+[a-z0-9]*|\d+(?:[.,]\d+)?(?:tb|gb|mb|ml|mah|hz|w|kw|v|kg|mg|cm|mm|pcs|unidades|pares|in)?/g)
+    ?.map(t => t.length > 4 && t.endsWith('s') ? t.slice(0, -1) : t)
+    .filter(t => !['de','da','do','com','para','e','o','a','novo','original','oferta','promocao','preco','gamer','produto','unidade'].includes(t)) ?? [];
 }
-function productProfile(title: string) {
-  const tokens = normalizedProductTokens(title);
-  const family = PRODUCT_FAMILIES.find(([, pattern]) => pattern.test(title))?.[0] ?? null;
-  const first = (pattern: RegExp) => title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().match(pattern)?.[0] ?? null;
-  const capacityMatch = title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().match(/\b(\d+(?:[.,]\d+)?)\s*(tb|gb|mb)\b/);
-  const capacityFactor = capacityMatch?.[2] === 'tb' ? 1024 : capacityMatch?.[2] === 'mb' ? 1 / 1024 : 1;
-  const capacity = capacityMatch ? String(Number(capacityMatch[1].replace(',', '.')) * capacityFactor) + 'gb' : null;
-  const screenMatch = title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().match(/\b(\d+(?:[.,]\d+)?)\s*(?:in|inch|inches|pol|polegadas|")/);
-  const screen = screenMatch ? String(Number(screenMatch[1].replace(',', '.'))) + 'in' : null;
-  const generation = first(/\bddr[3-5]\b/);
-  const interfaceType = first(/\b(?:nvme|sata|pcie[34])\b/);
-  const form = first(/\b(?:m\.2|2\.5)\b/);
-  const resolution = first(/\b(?:[0-9]{3,4}\s*x\s*[0-9]{3,4}|8k|4k|uhd|fhd|qhd)\b/);
-  const power = first(/\b\d+\s*w\b/);
-  const core = family === 'ssd' || family === 'hd' || family === 'ram' ? capacity
-    : family === 'monitor' || family === 'tv' ? screen
-    : family === 'phone' || family === 'tablet' || family === 'gpu' || family === 'cpu' || family === 'notebook'
-      ? tokens.find(t => /[a-z]+\d+|\d+[a-z]+/.test(t)) ?? null
-      : capacity ?? screen ?? generation ?? power;
-  return { tokens: new Set(tokens), family, capacity, screen, generation, interfaceType, form, resolution, power, core };
+function universalAttributes(title: string) {
+  const text = title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const specs: Record<string, Set<string>> = {};
+  const add = (dimension: string, value: string) => (specs[dimension] ??= new Set()).add(value);
+  const factors: Record<string, [string, number]> = {
+    tb: ['storage_gb', 1024], gb: ['storage_gb', 1], mb: ['storage_gb', 1 / 1024],
+    l: ['volume_ml', 1000], ml: ['volume_ml', 1],
+    kg: ['weight_g', 1000], g: ['weight_g', 1], mg: ['weight_g', 0.001],
+    kw: ['power_w', 1000], w: ['power_w', 1], v: ['voltage_v', 1],
+    mah: ['battery_mah', 1], hz: ['frequency_hz', 1],
+    cm: ['length_mm', 10], mm: ['length_mm', 1], m: ['length_mm', 1000],
+    in: ['diagonal_in', 1], inch: ['diagonal_in', 1], inches: ['diagonal_in', 1], pol: ['diagonal_in', 1], polegadas: ['diagonal_in', 1],
+    pcs: ['count', 1], unidades: ['count', 1], pares: ['count', 1],
+  };
+  for (const match of text.matchAll(/\b(\d+(?:[.,]\d+)?)\s*(tb|gb|mb|l|ml|kg|g|mg|kw|w|v|mah|hz|cm|mm|m|in|inch|inches|pol|polegadas|pcs|unidades|pares)\b/g)) {
+    const value = Number(match[1].replace(',', '.')), unit = match[2], factor = factors[unit];
+    if (factor && Number.isFinite(value)) add(factor[0], String(value * factor[1]));
+  }
+  for (const match of text.matchAll(/\b(\d+(?:[.,]\d+)?)\s*"/g)) add('diagonal_in', String(Number(match[1].replace(',', '.'))));
+  for (const match of text.matchAll(/\b\d{3,4}\s*x\s*\d{3,4}\b/g)) add('resolution', match[0].replace(/\s/g, ''));
+  for (const term of ['nvme','sata','ddr3','ddr4','ddr5','m.2','2.5']) if (new RegExp('\\b' + term.replace('.', '\\.') + '\\b').test(text)) add('interface', term);
+  return specs;
 }
 function comparableProducts(a: Offer, b: Offer) {
   if (a.id === b.id || a.marketplace !== b.marketplace) return false;
-  const left = productProfile(a.title), right = productProfile(b.title);
-  if (left.family && right.family && left.family !== right.family) return false;
-  for (const key of ['capacity', 'screen', 'generation', 'interfaceType', 'form', 'resolution', 'power'] as const) {
-    if (left[key] && right[key] && left[key] !== right[key]) return false;
-  }
-  const family = left.family ?? right.family;
-  const common = [...left.tokens].filter(token => right.tokens.has(token)).length;
-  const union = new Set([...left.tokens, ...right.tokens]).size;
+  const catsA = a.product_category_ids ?? [], catsB = b.product_category_ids ?? [];
+  if (catsA.length && catsB.length && !catsA.some(id => catsB.includes(id))) return false;
+  const tokensA = normalizedProductTokens(a.title), tokensB = normalizedProductTokens(b.title);
+  const common = tokensA.filter(token => tokensB.includes(token)).length;
+  const union = new Set([...tokensA, ...tokensB]).size;
   const overlap = union ? common / union : 0;
-  if (!family) return left.tokens.size >= 4 && right.tokens.size >= 4 && overlap >= 0.72;
-  return Boolean(left.core && right.core && left.core === right.core && overlap >= 0.38);
+  if (tokensA.length < 3 || tokensB.length < 3) return false;
+  const categoryConfirmed = catsA.length > 0 && catsB.length > 0 && catsA.some(id => catsB.includes(id));
+  if (overlap < (categoryConfirmed ? 0.35 : 0.68)) return false;
+  const left = universalAttributes(a.title), right = universalAttributes(b.title);
+  for (const [dimension, values] of Object.entries(left)) {
+    const other = right[dimension];
+    if (other?.size && [...values].some(value => !other.has(value))) return false;
+  }
+  return true;
 }
 function cheapestComparable(offer: Offer, offers: Offer[]) {
   return offers.filter((candidate) => comparableProducts(offer, candidate)).sort((a, b) => a.price_amount - b.price_amount)[0] ?? null;
@@ -137,7 +133,7 @@ export default function Offers({ ctx }: { ctx: Ctx }) {
         <Field label="Comissão mín. (%)"><input className={inputClass} type="number" min="0" max="100" step="0.1" value={form.min_commission} onChange={e=>{setForm(v=>({...v,min_commission:e.target.value}));reset();}} /></Field>
         <Field label="Nota mín. (0–5)"><input className={inputClass} type="number" min="0" max="5" step="0.1" value={form.min_rating} onChange={e=>{setForm(v=>({...v,min_rating:e.target.value}));reset();}} /></Field>
       </div>
-      <p className="mt-2 text-[10px] text-slate-500">Melhor oferta ordena por queda de preço observada, desconto informado, nota, vendas e comissão, usando apenas os campos fornecidos pela loja. Dados indisponíveis não são estimados. A comparação usa categoria e especificações reconhecidas; itens sem correspondência segura são omitidos. Considera apenas resultados desta página.</p>
+      <p className="mt-2 text-[10px] text-slate-500">Melhor oferta ordena por queda de preço observada, desconto informado, nota, vendas e comissão, usando apenas os campos fornecidos pela loja. Dados indisponíveis não são estimados. Compare produtos de qualquer categoria Shopee quando categoria, título e especificações disponíveis sustentarem a correspondência. Itens inconclusivos são omitidos. A comparação considera apenas resultados desta página.</p>
       {marketplace==='shopee'&&<details className="mt-4 rounded-xl border border-line/70 p-3"><summary className="cursor-pointer text-xs font-medium text-slate-300">Filtros avançados da Shopee</summary><div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{([['category_id','ID da categoria'],['list_type','Tipo de oferta (0–6)'],['match_id','ID de campanha'],['item_id','ID do produto'],['shop_id','ID da loja']] as const).map(([key,label])=><Field key={key} label={label}><input className={inputClass} inputMode="numeric" value={advanced[key]} onChange={e=>{setAdvanced(v=>({...v,[key]:e.target.value.replace(/\D/g,'')}));reset();}} /></Field>)}<Field label="Ordenação (1–5)"><select className={inputClass} value={advanced.sort_type} onChange={e=>{setAdvanced(v=>({...v,sort_type:e.target.value}));reset();}}><option value="">Padrão da Shopee</option>{[1,2,3,4,5].map(n=><option key={n} value={n}>Opção {n}</option>)}</select></Field><label className="flex items-center gap-2 text-xs text-slate-300"><input type="checkbox" checked={advanced.is_ams_offer} onChange={e=>{setAdvanced(v=>({...v,is_ams_offer:e.target.checked}));reset();}} />Somente ofertas AMS</label><label className="flex items-center gap-2 text-xs text-slate-300"><input type="checkbox" checked={advanced.is_key_seller} onChange={e=>{setAdvanced(v=>({...v,is_key_seller:e.target.checked}));reset();}} />Somente vendedores-chave</label></div></details>}
       <p className="mt-3 text-[11px] text-slate-500">Adicione ao menos uma palavra-chave. O nicho é opcional; os resultados só aparecem quando correspondem a todas as palavras-chave informadas.</p>
       <p className="mt-3 text-[10px] text-slate-500">Shopee: links curtos usam a API oficial. O contrato atual de busca não informa cupom; o sistema só exibirá um quando houver campo oficial retornado.</p>
