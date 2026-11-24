@@ -16,7 +16,7 @@ test('public catalog scopes SQL and escapes vendor titles',async()=>{
  assert.ok(calls[1].sql.includes("j.status='sent'"));assert.ok(calls[1].sql.includes('julianday(o.fetched_at)'));
 });
 
-test('catalog renders authorized gallery and an embedded YouTube video while retaining search',async()=>{
+test('product detail renders authorized gallery and an embedded YouTube video while retaining search',async()=>{
  const row={id:'fone-1',title:'Fone Bluetooth',marketplace:'shopee',price_amount:45,currency:'BRL',image_url:'https://img.susercontent.com/file/capa',affiliate_url:'https://s.shopee.com.br/example',affiliate_link_status:'source_provided',fetched_at:'2026-11-24 12:00:00',gallery_json:'["https://img.susercontent.com/file/foto2"]',video_url:'https://youtu.be/dQw4w9WgXcQ'};
  const env={DB:{prepare(){return {bind(){return {first:async()=>({title:'Achados'}),all:async()=>({results:[row]})};}};}}};
  const r=await publicStore(new Request('https://test/achados/org-a/produto/fone-1?q=fone'),env,new Date('2026-11-24T13:00:00Z'));
@@ -26,6 +26,6 @@ test('catalog renders authorized gallery and an embedded YouTube video while ret
  assert.ok(body.includes('file/capa'));
  assert.ok(body.includes('file/foto2'));
  assert.ok(body.includes('youtube-nocookie.com/embed/dQw4w9WgXcQ'));
- assert.ok(body.includes('frame-src https://www.youtube-nocookie.com'));
+ assert.ok(r.headers.get('content-security-policy').includes('frame-src https://www.youtube-nocookie.com'));
  assert.ok(body.includes('name="q" value="fone"'));
 });
