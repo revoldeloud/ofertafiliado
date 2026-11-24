@@ -495,7 +495,7 @@ test('busca destaca SSD 512 GB equivalente sem comparar interface conflitante', 
 
 test('comparação de produtos também identifica monitores equivalentes', async () => {
   const items = [
-    { id: 'monitor-1200', marketplace: 'shopee', title: 'Monitor Pichau Athen V3S 27 IPS Full HD 100Hz', price_amount: 1200, fetched_at: '2026-11-24 12:00:00' },
+    { id: 'monitor-1200', marketplace: 'shopee', title: 'Monitor Pichau Athen V3S 27\" IPS Full HD 100Hz', price_amount: 1200, fetched_at: '2026-11-24 12:00:00' },
     { id: 'monitor-650', marketplace: 'shopee', title: 'Pichau Athen V3S Monitor 27 polegadas IPS FHD 100 Hz', price_amount: 650, fetched_at: '2026-11-24 12:00:00' },
     { id: 'monitor-24', marketplace: 'shopee', title: 'Monitor Pichau Athen V3S 24 polegadas IPS FHD 100 Hz', price_amount: 500, fetched_at: '2026-11-24 12:00:00' },
   ];
