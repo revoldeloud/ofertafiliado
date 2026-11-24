@@ -17,7 +17,7 @@ function validate(input) {
   const min = price(input.min_price), max = price(input.max_price);
   const dest = input.destination_id === undefined || input.destination_id === null ? null : (typeof input.destination_id === 'string' && input.destination_id.length > 0 && input.destination_id.length <= 64 ? input.destination_id : undefined);
   const auto = input.auto_approve === undefined ? false : input.auto_approve;
-  if (!name || niche === null || niche.length > 100 || !keywords || keywords.split(',').every(x=>!x.trim()) || exclude === null || !['shopee', 'mercado_livre'].includes(input.marketplace) || !['best_deal','lowest_price'].includes(ranking_mode)) fail('INVALID_CAMPAIGN', 400);
+  if (!name || niche === null || niche.length > 100 || !keywords || keywords.split(',').every(x=>!x.trim()) || exclude === null || !['shopee', 'mercado_livre', 'aliexpress'].includes(input.marketplace) || !['best_deal','lowest_price'].includes(ranking_mode)) fail('INVALID_CAMPAIGN', 400);
   if (!Number.isInteger(interval) || interval < 15 || interval > 1440) fail('INVALID_CAMPAIGN', 400);
   if (min === undefined || max === undefined || dest === undefined || typeof auto !== 'boolean') fail('INVALID_CAMPAIGN', 400);
   if (min !== null && max !== null && min > max) fail('INVALID_CAMPAIGN', 400);
@@ -88,13 +88,13 @@ export async function activateCampaign(db, identity, org, id) {
   await requireRole(db, identity, org, 'write');
   const before = await getOne(db, org, id);
   if (!before) fail('NOT_FOUND', 404);
-  const sql = `UPDATE campaigns SET status='active' WHERE organization_id=? AND id=? AND status='draft' AND marketplace IN ('shopee','mercado_livre') AND destination_id IS NOT NULL
+  const sql = `UPDATE campaigns SET status='active' WHERE organization_id=? AND id=? AND status='draft' AND marketplace IN ('shopee','mercado_livre','aliexpress') AND destination_id IS NOT NULL
     AND EXISTS (SELECT 1 FROM destinations d WHERE d.id=campaigns.destination_id AND d.organization_id=campaigns.organization_id AND d.enabled=1 AND d.verified_at IS NOT NULL)
     AND EXISTS (SELECT 1 FROM connections c WHERE c.organization_id=campaigns.organization_id AND c.provider=campaigns.marketplace AND c.status='verified') AND ${WRITER}`;
   const r = await db.batch([db.prepare(sql).bind(org, id, identity.userId, org), auditIfChanged(db, org, identity.userId, 'campaign.activated', 'campaign', id)]);
   if (r[0].meta.changes) return getOne(db, org, id);
   if (before.status !== 'draft') fail('INVALID_STATE', 409);
-  if (!['shopee','mercado_livre'].includes(before.marketplace)) fail('UNSUPPORTED_MARKETPLACE', 422);
+  if (!['shopee','mercado_livre','aliexpress'].includes(before.marketplace)) fail('UNSUPPORTED_MARKETPLACE', 422);
   const dest = before.destination_id && await db.prepare('SELECT enabled,verified_at FROM destinations WHERE id=? AND organization_id=?').bind(before.destination_id, org).first();
   if (!dest || !dest.enabled || !dest.verified_at) fail('DESTINATION_NOT_READY', 422);
   const conn = await db.prepare("SELECT status FROM connections WHERE organization_id=? AND provider=?").bind(org,before.marketplace).first();

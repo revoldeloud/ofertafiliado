@@ -1,4 +1,4 @@
-const IMAGE_HOSTS = ['susercontent.com', 'shopee.com.br', 'mlstatic.com'];
+const IMAGE_HOSTS = ['susercontent.com', 'shopee.com.br', 'mlstatic.com', 'alicdn.com', 'aliexpress-media.com'];
 
 export function isAllowedWhatsAppImageUrl(value) {
   if (typeof value !== 'string' || !value) return false;

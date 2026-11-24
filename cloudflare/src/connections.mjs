@@ -6,9 +6,10 @@ import { whatsappSession } from './whatsapp.mjs';
 import { mlRequest } from './adapters/mercadolivre.mjs';
 import { ts } from './time.mjs';
 import { searchShopee } from './adapters/shopee.mjs';
+import { searchAliExpress } from './adapters/aliexpress.mjs';
 import { getMe, TelegramError } from './adapters/telegram.mjs';
 
-export const PROVIDERS = ['shopee', 'telegram', 'whatsapp_cloudflare', 'mercado_livre'];
+export const PROVIDERS = ['shopee', 'telegram', 'whatsapp_cloudflare', 'mercado_livre', 'aliexpress'];
 const aad = (org, provider) => `conn:${org}:${provider}`;
 
 function parseCredentials(provider, input, env) {
@@ -23,6 +24,11 @@ function parseCredentials(provider, input, env) {
     return { app_id, secret };
   }
   if (provider === 'whatsapp_cloudflare') return { unofficial_risk_accepted: input.unofficial_risk_accepted === true };
+  if (provider === 'aliexpress') {
+    const app_key = s(input.app_key, /^[A-Za-z0-9_-]{3,64}$/), app_secret = s(input.app_secret, /^\S{8,256}$/), tracking_id = s(input.tracking_id, /^[A-Za-z0-9_-]{1,80}$/);
+    if (!app_key || !app_secret || !tracking_id) fail('INVALID_CREDENTIALS', 400);
+    return { app_key, app_secret, tracking_id };
+  }
   if (provider === 'mercado_livre') {
     const access_token = s(input.access_token, /^\S{10,2048}$/);
     const client_id = s(input.client_id, /^\d{4,64}$/), client_secret = s(input.client_secret, /^\S{8,256}$/), refresh_token = s(input.refresh_token, /^\S{8,2048}$/);
@@ -63,6 +69,7 @@ async function probe(env, deps, org, provider) {
   if (provider === 'whatsapp_cloudflare') { const state=await whatsappSession(env,org,'/status'); if(state.state!=='connected') fail('WHATSAPP_DISCONNECTED',424); return; }
   const creds = await getCredentials(env, org, provider);
   if (provider === 'mercado_livre') { await mlRequest(env, deps, creds.access_token, '/users/me'); return; }
+  if (provider === 'aliexpress') { await searchAliExpress(env, deps, creds, { keyword: 'oferta', page: 1, limit: 1 }); return; }
   if (provider === 'telegram') { await getMe(env, deps, creds.bot_token); return; }
   await searchShopee({ env, deps, appId: creds.app_id, secret: creds.secret, keyword: null, limit: 1 });
 }

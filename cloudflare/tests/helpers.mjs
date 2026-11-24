@@ -28,6 +28,7 @@ export const count = (db, table, where = '1=1') => db.raw.prepare(`SELECT count(
 const KEY = Buffer.alloc(32, 7).toString('base64');
 export const TOKEN = '123456789:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
 export const SHOPEE = { appId: 'app12345', secret: 'segredo-super-secreto' };
+export const ALIEXPRESS = { appKey: '12345678', appSecret: 'ali-segredo-super-secreto', trackingId: 'meutracking' };
 
 /** Mundo simulado: Telegram + Shopee. Nenhuma chamada de rede real. */
 export function makeWorld() {
@@ -37,8 +38,10 @@ export function makeWorld() {
       chats: { '@canalofertas': { id: -1001234567890, type: 'channel', title: 'Canal Ofertas', member: { status: 'administrator', can_post_messages: true } } },
     },
     shopee: { calls: [], status: 200, errors: null, nodes: [], shortLink: 'https://shopee.com.br/short', results: {} },
+    aliexpress: { calls: [], status: 200, products: [], totalPages: 1, error: null },
   };
 }
+export const aliProduct = (id, extra = {}) => ({ product_id: String(id), product_title: `Produto AliExpress ${id}`, product_detail_url: `https://www.aliexpress.com/item/${id}.html`, promotion_link: `http://s.click.aliexpress.com/e/${id}`, product_main_image_url: `https://ae01.alicdn.com/kf/${id}.jpg`, target_app_sale_price: '29.90', target_app_sale_price_currency: 'BRL', target_original_price: '39.90', target_original_price_currency: 'BRL', discount: '25%', commission_rate: '3.5%', lastest_volume: 120, ...extra });
 export const node = (id, extra = {}) => ({
   itemId: String(id), productName: `Panela SSD Produto ${id}`, productLink: `https://shopee.com.br/product/1/${id}`, offerLink: `https://s.shopee.com.br/link${id}`,
   imageUrl: `https://down-br.img.susercontent.com/file/${id}`, priceMin: '29.90', priceMax: '29.90', priceDiscountRate: 20, ratingStar: '4.8', commissionRate: '0.1', ...extra,
@@ -74,6 +77,14 @@ export function makeFetch(world) {
       const tool=query.match(/(?:query|mutation)\s*\{\s*(shopOfferV2|shopeeOfferV2|conversionReport|validatedReport|listItemFeeds|getItemFeedData|generateBatchShortLink)\b/);
       if(tool){const key=tool[1];return json(200,{data:{[key]:world.shopee.results[key]??(key==='generateBatchShortLink'?{total:0,successCount:0,links:[]}:{nodes:[],pageInfo:{page:1,limit:20,hasNextPage:false,scrollId:null}})}});}
       return json(200, { data: { productOfferV2: { nodes: world.shopee.nodes, pageInfo: { hasNextPage: false } } } });
+    }
+    if (url.hostname === 'api-sg.aliexpress.com') {
+      const ae = world.aliexpress;
+      ae.calls.push({ body: init.body, headers: init.headers, redirect: init.redirect });
+      if (ae.status !== 200) return json(ae.status, ae.error ? { error_response: ae.error } : {});
+      const params = new URLSearchParams(init.body || '');
+      const key = `${params.get('method')?.replaceAll('.', '_')}_response`;
+      return json(200, { [key]: { resp_result: { resp_code: 200, resp_msg: 'success', result: { products: { product: ae.products }, current_page_no: Number(params.get('page_no') || 1), total_page_no: ae.totalPages, is_finished: Number(params.get('page_no') || 1) >= ae.totalPages } } } });
     }
     throw new Error('host inesperado: ' + url.hostname);
   };
