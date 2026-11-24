@@ -40,7 +40,7 @@ export async function queueJob(env, deps, { org, campaignId, destinationId, offe
   // A chave inclui quantos jobs anteriores (cancelados/falhos) existem para o mesmo trio: recriar é permitido, criar em paralelo colide.
   const prior = await db.prepare('SELECT count(*) AS n FROM publication_jobs WHERE organization_id=? AND campaign_id=? AND destination_id=? AND offer_id=?').bind(org, campaignId, destinationId, offerId).first();
   const key = await sha256hex(`${org}|${campaignId}|${destinationId}|${offerId}|${prior.n}`);
-  const image = isAllowedUrl(offer.image_url, offer.marketplace === 'mercado_livre' ? 'ml_image' : 'shopee_image') ? offer.image_url : null;
+  const imageKind = offer.marketplace === 'mercado_livre' ? 'ml_image' : offer.marketplace === 'aliexpress' ? 'ae_image' : 'shopee_image';\n  const image = isAllowedUrl(offer.image_url, imageKind) ? offer.image_url : null;
   const template = await db.prepare('SELECT body FROM message_templates WHERE organization_id=?').bind(org).first();
   const rendered = renderMessage(offer, template?.body);
   const message = dest.channel === 'whatsapp' ? whatsappText(rendered) : rendered;
