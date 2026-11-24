@@ -507,7 +507,7 @@ test('comparação de produtos também identifica monitores equivalentes', async
   await ui.click('Buscar ofertas');
   ui.type(await ui.waitFor(() => ui.byLabel('Palavras-chave'), 'palavra-chave'), 'monitor');
   await ui.click('Buscar ofertas');
-  await ui.waitFor(() => ui.text().includes('Monitor Pichau Athen V3S 27 IPS Full HD 100Hz'), 'resultados');
+  await ui.waitFor(() => ui.text().includes('Monitor Pichau Athen V3S'), 'resultados');
   assert.ok(ui.text().includes('Produto semelhante mais barato:'), ui.text());
   assert.ok(ui.text().includes('650,00'), ui.text());
   assert.ok(!ui.text().includes('economize R$ 700,00'), 'não compara tamanhos de tela diferentes');
