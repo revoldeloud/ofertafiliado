@@ -39,14 +39,17 @@ export async function publicStore(request,env,now) {
  const url=new URL(request.url), match=/^\/achados\/([^/]+)(?:\/produto\/([^/]+))?$/.exec(url.pathname);
  if(!match) return new Response('Não encontrado',{status:404});
  const org=match[1],id=match[2];
+ const rawQ=(url.searchParams.get('q')||'').trim().replace(/\\s+/g,' '), q=rawQ.toLocaleLowerCase('pt-BR'), market=url.searchParams.get('loja')||'';
  const config=await env.DB.prepare('SELECT title FROM storefront_settings WHERE organization_id=? AND enabled=1').bind(org).first();
  if(!config) return new Response('Vitrine indisponível',{status:404});
+ const searchClause=rawQ?' AND instr(lower(o.title),lower(?))>0':'';
+ const orderClause=rawQ?" ORDER BY CASE WHEN lower(trim(o.title))=lower(?) THEN 0 WHEN lower(trim(o.title)) LIKE lower(?) || '%' THEN 1 ELSE 2 END, o.fetched_at DESC":' ORDER BY o.fetched_at DESC';
+ const params=[org,new Date(now.getTime()-86400000).toISOString().replace('T',' ').slice(0,19),...(rawQ?[rawQ]:[]),...(id?[id]:[]),...(rawQ?[rawQ,rawQ]:[])];
  const rows=await env.DB.prepare(`SELECT o.id,o.title,o.marketplace,o.price_amount,o.currency,o.image_url,o.affiliate_url,o.affiliate_link_status,o.fetched_at,s.description,s.video_url,s.gallery_json
  FROM offers o LEFT JOIN storefront_content s ON s.organization_id=o.organization_id AND s.offer_id=o.id
  WHERE o.organization_id=? AND julianday(o.fetched_at)>=julianday(?) AND o.currency='BRL'
- AND EXISTS(SELECT 1 FROM publication_jobs j WHERE j.organization_id=o.organization_id AND j.offer_id=o.id AND j.status='sent')
- ${id?'AND o.id=?':''} ORDER BY o.fetched_at DESC LIMIT 200`).bind(org,new Date(now.getTime()-86400000).toISOString().replace('T',' ').slice(0,19),...(id?[id]:[])).all();
- const rawQ=url.searchParams.get('q')||'', q=rawQ.toLocaleLowerCase('pt-BR'), market=url.searchParams.get('loja')||'';
+ AND EXISTS(SELECT 1 FROM publication_jobs j WHERE j.organization_id=o.organization_id AND j.offer_id=o.id AND j.status='sent')${searchClause}
+ ${id?'AND o.id=?':''}${orderClause} LIMIT 200`).bind(...params).all();
  let items=rows.results.filter(o=>['source_provided','user_authorized'].includes(o.affiliate_link_status)&&isAllowedUrl(o.affiliate_url,linkKindFor(o.marketplace))&&Number.isFinite(o.price_amount)&&o.price_amount>0&&(!market||o.marketplace===market)&&(!q||o.title.toLocaleLowerCase('pt-BR').includes(q)));
  if(url.searchParams.get('ordem')==='preco')items.sort((a,b)=>a.price_amount-b.price_amount);
  if(id&&!items.length)return new Response('Oferta indisponível ou expirada',{status:404});
