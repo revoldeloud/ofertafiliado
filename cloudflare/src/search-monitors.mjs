@@ -93,7 +93,9 @@ export async function queueSearchMonitorEvent(env, deps, identity, org, monitorI
   // No Mercado Livre, se a busca por título não retornar o ID exato, não enfileirar.
   const refreshed = event.marketplace === 'shopee'
     ? await runShopeeSearch(env, deps, org, { keyword: null, itemId: event.external_id, page: 1, limit: 1 })
-    : await runMlSearch(env, deps, org, { keyword: event.title, page: 1, limit: 50 });
+    : event.marketplace === 'mercado_livre'
+      ? await runMlSearch(env, deps, org, { keyword: event.title, page: 1, limit: 50 })
+      : await runAliExpressSearch(env, deps, org, { keyword: event.title, page: 1, limit: 50 });
   const current = refreshed.items.find((offer) => offer.external_id === event.external_id);
   if (!current) fail('OFFER_NOT_FOUND', 409);
   if (current.price_amount !== event.new_price_amount) fail('OFFER_CHANGED_SINCE_EVENT', 409);
