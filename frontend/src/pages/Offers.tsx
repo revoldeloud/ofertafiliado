@@ -23,12 +23,12 @@ function Enqueue({ offer, ctx, close, done }: { offer: Offer; ctx: Ctx; close: (
   </Modal>;
 }
 function ssdSpecs(title: string) {
-  if (!/\\bssd\\b|solid state/i.test(title)) return null;
-  const capacity = title.match(/\\b(\\d+(?:[.,]\\d+)?)\\s*(tb|gb)\\b/i);
+  if (!/\bssd\b|solid state/i.test(title)) return null;
+  const capacity = title.match(/\b(\d+(?:[.,]\d+)?)\s*(tb|gb)\b/i);
   if (!capacity) return null;
   const amount = Number(capacity[1].replace(',', '.')) * (capacity[2].toLowerCase() === 'tb' ? 1024 : 1);
   const token = (pattern: RegExp) => title.match(pattern)?.[0]?.toLowerCase() ?? null;
-  return { capacity: amount, interface: token(/\\b(?:nvme|sata)\\b/i), form: token(/\\b(?:m\\.2|2\\.5)\\b/i) };
+  return { capacity: amount, interface: token(/\b(?:nvme|sata)\b/i), form: token(/\b(?:m\.2|2\.5)\b/i) };
 }
 function comparableSsd(a: Offer, b: Offer) {
   if (a.id === b.id || a.marketplace !== b.marketplace) return false;
