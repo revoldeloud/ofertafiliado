@@ -1,7 +1,7 @@
 import { requireRole } from './guards.mjs';
 import { fail } from './errors.mjs';
 import { auditIfChanged, auditNow } from './audit.mjs';
-import { runMlSearch, runShopeeSearch, filterOffers } from './offers.mjs';
+import { runMlSearch, runShopeeSearch, runAliExpressSearch, filterOffers } from './offers.mjs';
 import { ts, parseTs, HOUR } from './time.mjs';
 import { createJob } from './publications.mjs';
 import { DomainError } from './errors.mjs';
@@ -9,7 +9,7 @@ import { DomainError } from './errors.mjs';
 const MAX_PER_ORG = 20;
 const MAX_PER_TICK = 3;
 const LOCK_TTL_MS = 10 * 60_000;
-const validMarketplace = (v) => ['shopee', 'mercado_livre'].includes(v);
+const validMarketplace = (v) => ['shopee', 'mercado_livre', 'aliexpress'].includes(v);
 const validateFilters = (input) => {
   const out = {};
   for (const [key, max] of [['min_price', 1e7], ['max_price', 1e7], ['min_discount', 100], ['min_rating', 5]]) {
@@ -160,7 +160,7 @@ export async function runSearchMonitors(env, deps, limit = MAX_PER_TICK) {
     let status = 'ok', error = null, count = 0;
     try {
       const query = { keyword: monitor.keyword, relevanceQuery: monitor.keyword, page: 1, limit: 30, categoryId: monitor.category_id || null, sortType: 1 };
-      const found = await (monitor.marketplace === 'shopee' ? runShopeeSearch : runMlSearch)(env, deps, monitor.organization_id, query);
+      const found = await (monitor.marketplace === 'shopee' ? runShopeeSearch : monitor.marketplace === 'mercado_livre' ? runMlSearch : runAliExpressSearch)(env, deps, monitor.organization_id, query);
       const filtered = filterOffers(found.items, monitor);
       count = await recordObservations(db, monitor, filtered, now);
     } catch (e) {
