@@ -48,7 +48,7 @@ function Form({ ctx, editing, dests, close, saved }: { ctx: Ctx; editing: Campai
           <span className="text-xs text-slate-400">Conexão validada na ativação</span>
         </div>
         {d.marketplace === 'mercado_livre' && <Notice kind="warn">A busca requer API autorizada. Gere o link no portal oficial de afiliados e vincule-o à oferta; itens sem link autorizado não são publicados.</Notice>}
-        {d.marketplace === 'aliexpress' && <Notice kind="info">A busca e o link promocional usam a Affiliate API aprovada. Configure App Key, App Secret e Tracking ID em Marketplaces.</Notice>}
+        {d.marketplace === 'aliexpress' && <Notice kind="warn">A busca e o link promocional usam a Affiliate API aprovada. Configure App Key, App Secret e Tracking ID em Marketplaces.</Notice>}
         <div className="mt-4">
           <Field label="Nicho (opcional)">
             <input className={inputClass} value={d.niche} onChange={set('niche')} list="niches-suggestions" maxLength={100} placeholder="Ex.: Informática" />
