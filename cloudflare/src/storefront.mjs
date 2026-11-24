@@ -28,7 +28,7 @@ export async function publicStore(request,env,now) {
  if(!config) return new Response('Vitrine indisponível',{status:404});
  const rows=await env.DB.prepare(`SELECT o.id,o.title,o.marketplace,o.price_amount,o.currency,o.image_url,o.affiliate_url,o.affiliate_link_status,o.fetched_at,s.description,s.video_url
  FROM offers o LEFT JOIN storefront_content s ON s.organization_id=o.organization_id AND s.offer_id=o.id
- WHERE o.organization_id=? AND o.fetched_at>=? AND o.currency='BRL'
+ WHERE o.organization_id=? AND julianday(o.fetched_at)>=julianday(?) AND o.currency='BRL'
  AND EXISTS(SELECT 1 FROM publication_jobs j WHERE j.organization_id=o.organization_id AND j.offer_id=o.id AND j.status='sent')
  ${id?'AND o.id=?':''} ORDER BY o.fetched_at DESC LIMIT 200`).bind(org,new Date(now.getTime()-86400000).toISOString().replace('T',' ').slice(0,19),...(id?[id]:[])).all();
  const q=(url.searchParams.get('q')||'').toLocaleLowerCase('pt-BR'), market=url.searchParams.get('loja')||'';
