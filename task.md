@@ -1,3 +1,12 @@
+# Vitrine pública: busca, títulos e mídia — 24/11/2026
+
+- [x] PR #39 — corrigir envio/preservação da busca e limitar títulos dos cards a duas linhas. CI passou e foi incorporado à main em `0dd67fa57e909ba459392b2cc413801291c7d628`.
+- [x] Implementação em revisão — adicionar galeria navegável com a imagem principal e fotos autorizadas informadas pelo proprietário; player YouTube seguro; editor no painel; validação por domínio de marketplace; migração D1.
+- [ ] Executar verificações do PR e corrigir falhas.
+- [ ] Confirmar merge, aplicação da migração e publicação pelo workflow.
+- [ ] Conferir busca, títulos, imagens e vídeo na vitrine pública.
+- Limite dos conectores atuais: os adaptadores Shopee, Mercado Livre e AliExpress armazenam só a imagem principal. As fotos adicionais precisam ser URLs do anúncio inseridas pelo proprietário; nenhum dado de mídia é inventado ou coletado por scraping.
+
 # Revisão vigente — 23/11/2026 (Brasília)
 
 ## Fechamento do fluxo do radar — 23/11/2026
