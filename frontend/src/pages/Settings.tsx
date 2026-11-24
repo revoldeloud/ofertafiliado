@@ -1,3 +1,4 @@
+import StorefrontSettings from './StorefrontSettings';
 import { useState } from 'react';
 import type { AuditEvent, Ctx, Members, Overview } from '../types';
 import { api } from '../api';
@@ -16,7 +17,7 @@ export default function Settings({ ctx }: { ctx: Ctx }) {
   return <>
     <Heading eyebrow="CONFIGURAÇÕES" title="Organização e segurança" text="Controle de publicações, acessos e trilha de auditoria." />
     {act.error && <div className="mt-4"><Notice kind="error">{act.error}</Notice></div>}
-    <Card className="mt-6"><h2 className="font-semibold">Publicações</h2><p className="mt-2 text-xs text-slate-500">Interruptor imediato: com as publicações pausadas, nada é enviado nem descoberto, mesmo para jobs já aprovados.</p>
+    <StorefrontSettings ctx={ctx} /><Card className="mt-6"><h2 className="font-semibold">Publicações</h2><p className="mt-2 text-xs text-slate-500">Interruptor imediato: com as publicações pausadas, nada é enviado nem descoberto, mesmo para jobs já aprovados.</p>
       <div className="mt-4 flex items-center gap-3"><span className={`text-sm ${paused ? 'text-red-300' : 'text-lime'}`}>{paused ? 'Pausadas' : 'Ativas'}</span>{ctx.canWrite && !paused && <Btn kind="danger" busy={act.busy} onClick={() => run(() => api('POST', `${ctx.base}/publishing/pause`))}>Pausar tudo agora</Btn>}{paused && ctx.isOwner && <Btn kind="primary" busy={act.busy} onClick={() => run(() => api('POST', `${ctx.base}/publishing/resume`))}>Retomar</Btn>}{paused && !ctx.isOwner && <span className="text-[11px] text-slate-500">Somente o proprietário retoma.</span>}</div></Card>
     {ctx.isOwner && <Card className="mt-4"><h2 className="font-semibold">Acessos</h2><p className="mt-2 text-xs text-slate-500">O login é feito pelo Cloudflare Access; aqui você libera quem pode entrar nesta organização.</p>
       <ul className="mt-4 divide-y divide-line/60 text-xs">{(members.data?.members ?? []).map((m) => <li key={m.email} className="flex items-center justify-between gap-3 py-2"><span>{m.email}</span><span className="text-slate-500">{m.role}</span>{m.role !== 'owner' && <Btn kind="danger" busy={act.busy} label={`Remover acesso de ${m.email}`} onClick={() => { if (window.confirm(`Remover o acesso de ${m.email} desta organização?`)) run(() => api('DELETE', `${ctx.base}/members/${encodeURIComponent(m.user_id)}`)); }}>Remover acesso</Btn>}</li>)}{(members.data?.invitations ?? []).map((i) => <li key={i.id} className="flex items-center justify-between py-2"><span>{i.email} <span className="text-slate-500">· convite ({i.role}) até {fmtDate(i.expires_at)}</span></span><Btn kind="danger" onClick={() => run(() => api('DELETE', `${ctx.base}/invitations/${i.id}`))}>Revogar</Btn></li>)}</ul>
