@@ -405,12 +405,12 @@ Legenda de evidência: **L** implementado localmente · **S** testado em sandbox
 
 
 
-## Comparação global de produtos similares — 24/11/2026
+## Comparação global de produtos da Shopee — 24/11/2026
 
-- [x] L — Ampliada a comparação para várias famílias: SSD/HDD, RAM, monitor/TV, notebook, celular/tablet, CPU/GPU, periféricos e eletrodomésticos; categorias sem tipo reconhecido exigem alta similaridade textual.
-- [x] L — Compara apenas quando título e atributos identificáveis sustentam equivalência; capacidade, interface, formato, tamanho de tela, geração e resolução conflitantes bloqueiam o par.
-- [x] L — Mostra menor preço comparável e economia na tela de busca. Escopo: resultados da página atual e marketplace selecionado; não representa todo o catálogo nem cruza marketplaces.
-- [x] S — Testes de regressão cobrem SSD NVMe 512 GB (R$ 900 vs. R$ 650, sem SATA) e monitor 27” (sem painel de 24”).
-- [x] S — Workflow de CI hospedado `45394538016` passou após corrigir normalização de capacidade e a classificação incorreta de “Full HD” como disco rígido.
-- [ ] P — Validar a curadoria com resultados reais da conta e observar correspondências em categorias adicionais.
-- [ ] P — A origem da marca visível nas imagens do grupo continua sem confirmação: a aplicação encaminha a URL original do marketplace e não aplica marca d’água. Comparar arquivo da fonte e mídia recebida no grupo para localizar onde ela é adicionada.
+- [x] L — Removida a lista fixa de categorias; a comparação aceita qualquer categoria da Shopee.
+- [x] L — Usa interseção dos IDs de categoria fornecidos pelo anúncio, similaridade do título e atributos numéricos/unidades reconhecíveis; especificações conflitantes (ex.: volume/capacidade, tamanho, interface, resolução) bloqueiam o par.
+- [x] L — Exibe menor preço comparável e economia na busca. Escopo continua restrito aos resultados da página atual da API e ao marketplace selecionado.
+- [x] S — Regressões cobrem SSD, monitor e conjunto de taças de vidro de categoria não pré-listada; verificam preço menor e bloqueio de especificações/categorias conflitantes.
+- [x] S — Seis verificações direcionadas do helper universal passaram localmente (taças de vidro fora de listas fixas, SSD, monitor, especificações e categoria conflitantes). CI hospedado ainda sem execução para o PR.
+- [ ] P — Validar com resultados reais da conta. A API pode não incluir atributos suficientes; anúncios inconclusivos são omitidos, sem inventar correspondências.
+- [ ] P — A marca visível nas imagens do grupo ainda não foi localizada: o sistema encaminha a URL original da fonte e não adiciona marca d’água. Comparar a imagem retornada pela fonte com a imagem recebida no grupo.

@@ -512,3 +512,24 @@ test('comparação de produtos também identifica monitores equivalentes', async
   assert.ok(ui.text().includes('650,00'), ui.text());
   assert.ok(!ui.text().includes('economize R$ 700,00'), 'não compara tamanhos de tela diferentes');
 });
+
+test('comparação aceita categorias Shopee fora da lista fixa usando categoria e atributos do anúncio', async () => {
+  const items = [
+    { id: 'glass-80', marketplace: 'shopee', title: 'Kit 6 Taças de Vidro 300 ml para Vinho Transparente', price_amount: 80, product_category_ids: [9001, 42], fetched_at: '2026-11-24 12:00:00' },
+    { id: 'glass-50', marketplace: 'shopee', title: 'Conjunto Taça de Vinho em Vidro 300ml 6 Unidades Transparente', price_amount: 50, product_category_ids: [9001, 42], fetched_at: '2026-11-24 12:00:00' },
+    { id: 'glass-200ml', marketplace: 'shopee', title: 'Conjunto Taça de Vinho em Vidro 200ml 6 Unidades Transparente', price_amount: 40, product_category_ids: [9001, 42], fetched_at: '2026-11-24 12:00:00' },
+    { id: 'other-category', marketplace: 'shopee', title: 'Conjunto Taça de Vinho em Vidro 300ml 6 Unidades Transparente', price_amount: 30, product_category_ids: [77], fetched_at: '2026-11-24 12:00:00' },
+  ];
+  const ui = await boot((m, p) => {
+    if (p === '/v1/me') return [200, me()];
+    if (p.endsWith('/offers/search')) return [200, { items, hasNextPage: false }];
+    return [404, {}];
+  });
+  await ui.click('Buscar ofertas');
+  ui.type(await ui.waitFor(() => ui.byLabel('Palavras-chave'), 'palavra-chave'), 'taça');
+  await ui.click('Buscar ofertas');
+  await ui.waitFor(() => ui.text().includes('Kit 6 Taças de Vidro'), 'resultados');
+  assert.ok(ui.text().includes('Produto semelhante mais barato:'), ui.text());
+  assert.ok(ui.text().includes('50,00'), ui.text());
+  assert.ok(!ui.text().includes('economize R$ 40,00'), 'não compara volumes diferentes nem categoria sem correspondência');
+});
