@@ -181,4 +181,4 @@ A API oficial respondeu intermitentemente com GraphQL `10000` em buscas por pala
 
 **Decisão:** aplicar o termo de pesquisa na consulta D1 antes do limite de resultados e priorizar títulos que correspondam exatamente ao termo ou comecem por ele; em seguida, manter recência. Filtros de loja e preço continuam aplicados. Manter o limite de 24 horas e a origem de ofertas enviadas, sem criar produtos ou exibir preços expirados para aumentar artificialmente o catálogo.
 
-**Validação:** CI e conferência do deploy ficam pendentes neste registro.
+**Validação:** PR #43 aprovado pelo workflow #153 e incorporado à `main`; o workflow de produção #155 passou. Em 24/11/2026, a busca ao vivo mostrou três títulos de notebooks completos no topo antes dos acessórios.
