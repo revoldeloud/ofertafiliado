@@ -411,6 +411,6 @@ Legenda de evidência: **L** implementado localmente · **S** testado em sandbox
 - [x] L — Usa interseção dos IDs de categoria fornecidos pelo anúncio, similaridade do título e atributos numéricos/unidades reconhecíveis; especificações conflitantes (ex.: volume/capacidade, tamanho, interface, resolução) bloqueiam o par.
 - [x] L — Exibe menor preço comparável e economia na busca. Escopo continua restrito aos resultados da página atual da API e ao marketplace selecionado.
 - [x] S — Regressões cobrem SSD, monitor e conjunto de taças de vidro de categoria não pré-listada; verificam preço menor e bloqueio de especificações/categorias conflitantes.
-- [ ] S — Aguardar CI da generalização antes de atualizar o status.
+- [ ] S — Executar CI hospedado para a comparação universal; atualizar com resultado após concluir.
 - [ ] P — Validar com resultados reais da conta. A API pode não incluir atributos suficientes; anúncios inconclusivos são omitidos, sem inventar correspondências.
 - [ ] P — A marca visível nas imagens do grupo ainda não foi localizada: o sistema encaminha a URL original da fonte e não adiciona marca d’água. Comparar a imagem retornada pela fonte com a imagem recebida no grupo.
