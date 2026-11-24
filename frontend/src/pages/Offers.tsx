@@ -23,7 +23,7 @@ function Enqueue({ offer, ctx, close, done }: { offer: Offer; ctx: Ctx; close: (
   </Modal>;
 }
 const PRODUCT_FAMILIES: [string, RegExp][] = [
-  ['ssd', /\bssd\b|solid state/i], ['hd', /\b(?:hd|hdd)\b|hard drive/i],
+  ['ssd', /\bssd\b|solid state/i], ['hd', /\bhdd\b|hard drive|disco rigido/i],
   ['ram', /\b(?:memoria ram|ram|ddr[3-5])\b/i], ['monitor', /\bmonitor(?: gamer)?\b/i],
   ['tv', /\b(?:smart tv|televis[aã]o|tv)\b/i], ['notebook', /\b(?:notebook|laptop)\b/i],
   ['phone', /\b(?:smartphone|celular|iphone|galaxy|redmi|poco)\b/i], ['tablet', /\btablet\b|ipad/i],
