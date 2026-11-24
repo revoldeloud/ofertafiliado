@@ -5,6 +5,7 @@ import { requireRole } from './guards.mjs';
 import { auditNow } from './audit.mjs';
 import { getCredentials, markConnectionError } from './connections.mjs';
 import { searchShopee, generateShopeeShortLink } from './adapters/shopee.mjs';
+import { searchAliExpress } from './adapters/aliexpress.mjs';
 import { isOfferStrictlyRelevant, offerRelevance } from './relevance.mjs';
 
 const fold = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -77,7 +78,7 @@ export async function persistOffers(db, org, items) {
         offer_period_start:source.offer_period_start??null,offer_period_end:source.offer_period_end??null };
     });
 }
-export async function runMlSearch(env, deps, org, query) {
+export async function runAliExpressSearch(env, deps, org, query) {\n  const creds = await getCredentials(env, org, 'aliexpress');\n  const found = await searchAliExpress(env, deps, creds, query);\n  const items = query.relevanceQuery ? found.items.filter(o => isOfferStrictlyRelevant(o.title, query.relevanceQuery)) : found.items;\n  return { ...found, items: await persistOffers(env.DB, org, items) };\n}\nexport async function runMlSearch(env, deps, org, query) {
   let creds = await getCredentials(env,org,'mercado_livre');
   let found;
   try { found = await searchMl(env,deps,creds.access_token,query); }
@@ -119,7 +120,7 @@ export async function runShopeeSearch(env, deps, org, { keyword, limit = 20, pag
 export async function searchOffers(env, deps, identity, org, input) {
   await requireRole(env.DB, identity, org, 'write');
   const i = input || {};
-  if (!['shopee','mercado_livre'].includes(i.marketplace)) fail('INVALID_QUERY', 400);
+  if (!['shopee','mercado_livre','aliexpress'].includes(i.marketplace)) fail('INVALID_QUERY', 400);
   const mode = i.mode === undefined ? 'search' : i.mode;
   if (!['search', 'catalog'].includes(mode)) fail('INVALID_QUERY', 400);
   const niche = typeof i.niche === 'string' ? i.niche.trim() : '';
@@ -140,7 +141,7 @@ export async function searchOffers(env, deps, identity, org, input) {
   }
   const categoryId = i.category_id == null || i.category_id === '' ? null : i.category_id;
   if (categoryId !== null && (typeof categoryId !== 'string' || !/^(?:MLB)?\d{1,12}$/.test(categoryId))) fail('INVALID_QUERY',400);
-  if (i.marketplace === 'mercado_livre') {
+  if (i.marketplace === 'aliexpress') {\n    const result = await runAliExpressSearch(env, deps, org, { keyword: mode === 'catalog' ? null : keyword, categoryId, page, limit, relevanceQuery: mode === 'catalog' ? null : keyword });\n    await env.DB.batch([auditNow(env.DB, org, identity.userId, 'offers.searched', 'marketplace', 'aliexpress')]);\n    return { ...result, mode, items: rankOffers(filterOffers(result.items, filters), rankingMode) };\n  }\n  if (i.marketplace === 'mercado_livre') {
     const result = await runMlSearch(env,deps,org,{keyword:mode === 'catalog' ? null : keyword,categoryId,page,limit,relevanceQuery:mode === 'catalog' ? null : keyword});
     await env.DB.batch([auditNow(env.DB,org,identity.userId,'offers.searched','marketplace','mercado_livre')]);
     return {...result,mode,items:rankOffers(filterOffers(result.items,filters),rankingMode),affiliate_generation:'unavailable',notice:'Links de afiliado Mercado Livre exigem geração autorizada no painel oficial.'};
