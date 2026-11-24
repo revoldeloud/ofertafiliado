@@ -1,5 +1,12 @@
 # Vitrine pública: busca, títulos e mídia — 24/11/2026
 
+# Busca por relevância — 24/11/2026
+
+- [x] PR #43: busca D1 filtra antes do limite e prioriza títulos que começam pelo termo; verificação do workflow #153 passou.
+- [x] Merge na main e deploy de produção #155 concluídos.
+- [x] Busca ao vivo por “notebook” mostrou três notebooks completos primeiro, seguidos por acessórios.
+- Limite preservado: só ofertas enviadas aos grupos nas últimas 24 horas aparecem para proteger o usuário de preços antigos.
+
 - [x] PR #39 — correção da busca GET e corte de títulos; CI aprovado e merge na main (`0dd67fa57e909ba459392b2cc413801291c7d628`).
 - [x] PR #40 — editor de conteúdo e mídia por produto, galeria horizontal com miniaturas, vídeo YouTube com CSP, validação de URLs por marketplace e migração D1. CI #149 aprovado; merge `98864646cb8439ccfcd3d7c38fe44081a0315777`.
 - [x] Produção — migração `gallery_json` confirmada no D1 `central-afiliados-prod`; API e worker público publicados em 24/11 às 18:55 UTC (15:55 Brasília).
