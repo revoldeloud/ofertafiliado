@@ -405,12 +405,12 @@ Legenda de evidência: **L** implementado localmente · **S** testado em sandbox
 
 
 
-## Comparação de anúncios similares — 24/11/2026
+## Comparação global de produtos similares — 24/11/2026
 
-- [x] L — Na busca manual, identificar SSDs com a mesma capacidade; rejeitar comparação quando NVMe/SATA ou M.2/2,5" entram em conflito.
-- [x] L — Mostrar o anúncio comparável mais barato e a diferença em reais. Sem inferir equivalência para itens sem capacidade identificável.
-- [x] L — Informar que a comparação usa apenas a página de resultados retornada pela API.
-- [x] S — Regressão de interface cobre SSD NVMe 512 GB por R$ 900 versus R$ 650 e garante que SSD SATA não seja escolhido no lugar.
-- [x] S — CI hospedado workflow `45391565827` passou após ajuste do teste de formatação monetária. O workflow de produção foi ignorado no PR; nenhuma implantação ocorreu nesta etapa.
-- [ ] P — Validar com ofertas reais retornadas pela conta do proprietário e decidir se amplia a comparação para outras categorias e entre marketplaces.
-- [ ] P — Origem da marca vista nas imagens do grupo não foi localizada no código: busca/envio encaminha a URL original fornecida pelo marketplace. Precisa comparar a imagem fornecida pela fonte com a recebida no grupo para identificar se a marca já vem na origem ou é aplicada fora da plataforma.
+- [x] L — Ampliada a comparação para várias famílias: SSD/HDD, RAM, monitor/TV, notebook, celular/tablet, CPU/GPU, periféricos e eletrodomésticos; categorias sem tipo reconhecido exigem alta similaridade textual.
+- [x] L — Compara apenas quando título e atributos identificáveis sustentam equivalência; capacidade, interface, formato, tamanho de tela, geração e resolução conflitantes bloqueiam o par.
+- [x] L — Mostra menor preço comparável e economia na tela de busca. Escopo: resultados da página atual e marketplace selecionado; não representa todo o catálogo nem cruza marketplaces.
+- [x] S — Testes de regressão cobrem SSD NVMe 512 GB (R$ 900 vs. R$ 650, sem SATA) e monitor 27” (sem painel de 24”).
+- [x] S — Workflow de CI hospedado `45394538016` passou após corrigir normalização de capacidade e a classificação incorreta de “Full HD” como disco rígido.
+- [ ] P — Validar a curadoria com resultados reais da conta e observar correspondências em categorias adicionais.
+- [ ] P — A origem da marca visível nas imagens do grupo continua sem confirmação: a aplicação encaminha a URL original do marketplace e não aplica marca d’água. Comparar arquivo da fonte e mídia recebida no grupo para localizar onde ela é adicionada.

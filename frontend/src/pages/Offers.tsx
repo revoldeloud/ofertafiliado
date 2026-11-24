@@ -22,22 +22,61 @@ function Enqueue({ offer, ctx, close, done }: { offer: Offer; ctx: Ctx; close: (
     </div>
   </Modal>;
 }
-function ssdSpecs(title: string) {
-  if (!/\bssd\b|solid state/i.test(title)) return null;
-  const capacity = title.match(/\b(\d+(?:[.,]\d+)?)\s*(tb|gb)\b/i);
-  if (!capacity) return null;
-  const amount = Number(capacity[1].replace(',', '.')) * (capacity[2].toLowerCase() === 'tb' ? 1024 : 1);
-  const token = (pattern: RegExp) => title.match(pattern)?.[0]?.toLowerCase() ?? null;
-  return { capacity: amount, interface: token(/\b(?:nvme|sata)\b/i), form: token(/\b(?:m\.2|2\.5)\b/i) };
+const PRODUCT_FAMILIES: [string, RegExp][] = [
+  ['ssd', /\bssd\b|solid state/i], ['hd', /\bhdd\b|hard drive|disco rigido/i],
+  ['ram', /\b(?:memoria ram|ram|ddr[3-5])\b/i], ['monitor', /\bmonitor(?: gamer)?\b/i],
+  ['tv', /\b(?:smart tv|televis[aã]o|tv)\b/i], ['notebook', /\b(?:notebook|laptop)\b/i],
+  ['phone', /\b(?:smartphone|celular|iphone|galaxy|redmi|poco)\b/i], ['tablet', /\btablet\b|ipad/i],
+  ['gpu', /\b(?:placa de video|placa grafica|geforce|radeon|rtx|gtx)\b/i], ['cpu', /\b(?:processador|ryzen|core i[3579]|intel core)\b/i],
+  ['keyboard', /\b(?:teclado|keyboard)\b/i], ['mouse', /\bmouse\b/i], ['headset', /\b(?:headset|fone de ouvido|earbuds)\b/i],
+  ['printer', /\b(?:impressora|printer)\b/i], ['chair', /\b(?:cadeira gamer|cadeira de escritorio)\b/i],
+  ['airfryer', /\b(?:air fryer|airfryer|fritadeira sem oleo)\b/i], ['blender', /\b(?:liquidificador|mixer)\b/i],
+  ['refrigerator', /\b(?:geladeira|refrigerador)\b/i], ['washer', /\b(?:lavadora|maquina de lavar)\b/i],
+  ['shoe', /\b(?:tenis|sapato|bota)\b/i], ['vacuum', /\b(?:aspirador|robo aspirador)\b/i],
+];
+function normalizedProductTokens(title: string) {
+  const normalized = title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/full\s*hd/g, 'fhd').replace(/\b(\d+)\s*gb\b/g, '$1gb').replace(/\b(\d+)\s*tb\b/g, '$1tb')
+    .replace(/\b(\d+)\s*hz\b/g, '$1hz').replace(/\b(\d+(?:[.,]\d+)?)\s*(?:polegadas|pol|inches|inch|")/g, '$1in');
+  return normalized.match(/[a-z]+[a-z0-9]*|\d+(?:[.,]\d+)?(?:gb|tb|hz|in|w|l|ml|kg|mm|cm)?/g)?.filter(t => !['de','da','do','com','para','e','o','a','novo','original','oferta','promocao','preco','gamer'].includes(t)) ?? [];
 }
-function comparableSsd(a: Offer, b: Offer) {
+function productProfile(title: string) {
+  const tokens = normalizedProductTokens(title);
+  const family = PRODUCT_FAMILIES.find(([, pattern]) => pattern.test(title))?.[0] ?? null;
+  const first = (pattern: RegExp) => title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().match(pattern)?.[0] ?? null;
+  const capacityMatch = title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().match(/\b(\d+(?:[.,]\d+)?)\s*(tb|gb|mb)\b/);
+  const capacityFactor = capacityMatch?.[2] === 'tb' ? 1024 : capacityMatch?.[2] === 'mb' ? 1 / 1024 : 1;
+  const capacity = capacityMatch ? String(Number(capacityMatch[1].replace(',', '.')) * capacityFactor) + 'gb' : null;
+  const screenMatch = title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().match(/\b(\d+(?:[.,]\d+)?)\s*(?:in|inch|inches|pol|polegadas|")/);
+  const screen = screenMatch ? String(Number(screenMatch[1].replace(',', '.'))) + 'in' : null;
+  const generation = first(/\bddr[3-5]\b/);
+  const interfaceType = first(/\b(?:nvme|sata|pcie[34])\b/);
+  const form = first(/\b(?:m\.2|2\.5)\b/);
+  const resolution = first(/\b(?:[0-9]{3,4}\s*x\s*[0-9]{3,4}|8k|4k|uhd|fhd|qhd)\b/);
+  const power = first(/\b\d+\s*w\b/);
+  const core = family === 'ssd' || family === 'hd' || family === 'ram' ? capacity
+    : family === 'monitor' || family === 'tv' ? screen
+    : family === 'phone' || family === 'tablet' || family === 'gpu' || family === 'cpu' || family === 'notebook'
+      ? tokens.find(t => /[a-z]+\d+|\d+[a-z]+/.test(t)) ?? null
+      : capacity ?? screen ?? generation ?? power;
+  return { tokens: new Set(tokens), family, capacity, screen, generation, interfaceType, form, resolution, power, core };
+}
+function comparableProducts(a: Offer, b: Offer) {
   if (a.id === b.id || a.marketplace !== b.marketplace) return false;
-  const left = ssdSpecs(a.title), right = ssdSpecs(b.title);
-  if (!left || !right || left.capacity !== right.capacity) return false;
-  return (!left.interface || !right.interface || left.interface === right.interface) && (!left.form || !right.form || left.form === right.form);
+  const left = productProfile(a.title), right = productProfile(b.title);
+  if (left.family && right.family && left.family !== right.family) return false;
+  for (const key of ['capacity', 'screen', 'generation', 'interfaceType', 'form', 'resolution', 'power'] as const) {
+    if (left[key] && right[key] && left[key] !== right[key]) return false;
+  }
+  const family = left.family ?? right.family;
+  const common = [...left.tokens].filter(token => right.tokens.has(token)).length;
+  const union = new Set([...left.tokens, ...right.tokens]).size;
+  const overlap = union ? common / union : 0;
+  if (!family) return left.tokens.size >= 4 && right.tokens.size >= 4 && overlap >= 0.72;
+  return Boolean(left.core && right.core && left.core === right.core && overlap >= 0.38);
 }
 function cheapestComparable(offer: Offer, offers: Offer[]) {
-  return offers.filter((candidate) => comparableSsd(offer, candidate)).sort((a, b) => a.price_amount - b.price_amount)[0] ?? null;
+  return offers.filter((candidate) => comparableProducts(offer, candidate)).sort((a, b) => a.price_amount - b.price_amount)[0] ?? null;
 }
 function shareOffer(offer: Offer) {
   const old = offer.previous_price_amount != null && offer.previous_price_amount > offer.price_amount && offer.previous_price_observed_at ? 'De: ' + fmtBRL(offer.previous_price_amount) + '\n' : '';
@@ -98,7 +137,7 @@ export default function Offers({ ctx }: { ctx: Ctx }) {
         <Field label="Comissão mín. (%)"><input className={inputClass} type="number" min="0" max="100" step="0.1" value={form.min_commission} onChange={e=>{setForm(v=>({...v,min_commission:e.target.value}));reset();}} /></Field>
         <Field label="Nota mín. (0–5)"><input className={inputClass} type="number" min="0" max="5" step="0.1" value={form.min_rating} onChange={e=>{setForm(v=>({...v,min_rating:e.target.value}));reset();}} /></Field>
       </div>
-      <p className="mt-2 text-[10px] text-slate-500">Melhor oferta ordena por queda de preço observada, desconto informado, nota, vendas e comissão, usando apenas os campos fornecidos pela loja. Dados indisponíveis não são estimados. A comparação de SSDs exige capacidade igual e considera apenas resultados desta página.</p>
+      <p className="mt-2 text-[10px] text-slate-500">Melhor oferta ordena por queda de preço observada, desconto informado, nota, vendas e comissão, usando apenas os campos fornecidos pela loja. Dados indisponíveis não são estimados. A comparação usa categoria e especificações reconhecidas; itens sem correspondência segura são omitidos. Considera apenas resultados desta página.</p>
       {marketplace==='shopee'&&<details className="mt-4 rounded-xl border border-line/70 p-3"><summary className="cursor-pointer text-xs font-medium text-slate-300">Filtros avançados da Shopee</summary><div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{([['category_id','ID da categoria'],['list_type','Tipo de oferta (0–6)'],['match_id','ID de campanha'],['item_id','ID do produto'],['shop_id','ID da loja']] as const).map(([key,label])=><Field key={key} label={label}><input className={inputClass} inputMode="numeric" value={advanced[key]} onChange={e=>{setAdvanced(v=>({...v,[key]:e.target.value.replace(/\D/g,'')}));reset();}} /></Field>)}<Field label="Ordenação (1–5)"><select className={inputClass} value={advanced.sort_type} onChange={e=>{setAdvanced(v=>({...v,sort_type:e.target.value}));reset();}}><option value="">Padrão da Shopee</option>{[1,2,3,4,5].map(n=><option key={n} value={n}>Opção {n}</option>)}</select></Field><label className="flex items-center gap-2 text-xs text-slate-300"><input type="checkbox" checked={advanced.is_ams_offer} onChange={e=>{setAdvanced(v=>({...v,is_ams_offer:e.target.checked}));reset();}} />Somente ofertas AMS</label><label className="flex items-center gap-2 text-xs text-slate-300"><input type="checkbox" checked={advanced.is_key_seller} onChange={e=>{setAdvanced(v=>({...v,is_key_seller:e.target.checked}));reset();}} />Somente vendedores-chave</label></div></details>}
       <p className="mt-3 text-[11px] text-slate-500">Adicione ao menos uma palavra-chave. O nicho é opcional; os resultados só aparecem quando correspondem a todas as palavras-chave informadas.</p>
       <p className="mt-3 text-[10px] text-slate-500">Shopee: links curtos usam a API oficial. O contrato atual de busca não informa cupom; o sistema só exibirá um quando houver campo oficial retornado.</p>
@@ -108,7 +147,7 @@ export default function Offers({ ctx }: { ctx: Ctx }) {
     {found !== null && <div className="mt-4 flex items-center gap-3"><span className="text-xs text-slate-400">Página {resultPage}</span><Btn disabled={resultPage <= 1 || act.busy} busy={act.busy} onClick={() => search(resultPage - 1)}>Anterior</Btn><Btn disabled={!hasNext || resultPage >= 50 || act.busy} busy={act.busy} onClick={() => search(resultPage + 1)}>Próxima</Btn></div>}
     <Card className="mt-5">{list.length === 0 ? <Empty icon="◇" title={found === null ? "Faça sua primeira busca" : act.error ? "Não foi possível carregar esta busca" : "Nenhuma oferta relacionada encontrada"} text={found === null ? "Informe ao menos uma palavra-chave para ver produtos correspondentes. Resultados antigos não são misturados." : act.error ? "A consulta não foi concluída. Resultados anteriores não são apresentados como se fossem desta pesquisa." : "Experimente um termo mais específico, como SSD, memória RAM ou placa de vídeo."} /> :
       <ul className="divide-y divide-line/60">{list.map((o) => <li key={o.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center">
-        {o.image_url && <img src={o.image_url} alt="" loading="lazy" className="h-16 w-16 shrink-0 rounded-lg object-contain bg-white" />}<div className="min-w-0 flex-1"><div className="text-sm font-medium">{o.title}</div><div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-500"><span className="text-slate-200">{fmtBRL(o.price_amount)}</span>{(() => { const cheaper = cheapestComparable(o, list); return cheaper && cheaper.price_amount < o.price_amount ? <span className="text-emerald-300">SSD similar mais barato: {fmtBRL(cheaper.price_amount)} (economize {fmtBRL(o.price_amount - cheaper.price_amount)}) · {cheaper.title}</span> : null; })()}{o.previous_price_amount != null && o.previous_price_amount > o.price_amount && <span className="text-slate-400">Preço anterior monitorado: <s>{fmtBRL(o.previous_price_amount)}</s>{o.previous_price_observed_at ? ` · ${fmtDate(o.previous_price_observed_at)}` : ''} · pode variar por SKU</span>}{o.discount_rate ? <span>desconto informado: {o.discount_rate}%</span> : null}{o.coupon_code && <span className="text-amber-300">🎟 Cupom: {o.coupon_code}</span>}{o.rating ? <span>nota {o.rating}</span> : null}{o.commission_rate != null && <span>comissão (valor da fonte): {o.commission_rate}</span>}{o.shop_name && <span>loja: {o.shop_name}</span>}{o.sales != null && <span>vendidos: {o.sales}</span>}{o.commission_amount != null && <span>comissão estimada pela Shopee: {fmtBRL(o.commission_amount)}</span>}<span>coletado {fmtDate(o.fetched_at)}</span><Badge status={['source_provided','user_authorized'].includes(o.affiliate_link_status) ? 'verified' : 'error'} text={['source_provided','user_authorized'].includes(o.affiliate_link_status) ? (o.affiliate_link_status === 'user_authorized' ? 'link autorizado por você' : 'link fornecido pela fonte') : 'link não verificado'} /></div>{o.affiliate_url && <a className="mt-2 inline-block break-all text-[11px] text-lime hover:underline" href={o.affiliate_url} target="_blank" rel="noopener noreferrer">Link de afiliado: {o.affiliate_url}</a>}</div>
+        {o.image_url && <img src={o.image_url} alt="" loading="lazy" className="h-16 w-16 shrink-0 rounded-lg object-contain bg-white" />}<div className="min-w-0 flex-1"><div className="text-sm font-medium">{o.title}</div><div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-500"><span className="text-slate-200">{fmtBRL(o.price_amount)}</span>{(() => { const cheaper = cheapestComparable(o, list); return cheaper && cheaper.price_amount < o.price_amount ? <span className="text-emerald-300">Produto semelhante mais barato: {fmtBRL(cheaper.price_amount)} (economize {fmtBRL(o.price_amount - cheaper.price_amount)}) · {cheaper.title}</span> : null; })()}{o.previous_price_amount != null && o.previous_price_amount > o.price_amount && <span className="text-slate-400">Preço anterior monitorado: <s>{fmtBRL(o.previous_price_amount)}</s>{o.previous_price_observed_at ? ` · ${fmtDate(o.previous_price_observed_at)}` : ''} · pode variar por SKU</span>}{o.discount_rate ? <span>desconto informado: {o.discount_rate}%</span> : null}{o.coupon_code && <span className="text-amber-300">🎟 Cupom: {o.coupon_code}</span>}{o.rating ? <span>nota {o.rating}</span> : null}{o.commission_rate != null && <span>comissão (valor da fonte): {o.commission_rate}</span>}{o.shop_name && <span>loja: {o.shop_name}</span>}{o.sales != null && <span>vendidos: {o.sales}</span>}{o.commission_amount != null && <span>comissão estimada pela Shopee: {fmtBRL(o.commission_amount)}</span>}<span>coletado {fmtDate(o.fetched_at)}</span><Badge status={['source_provided','user_authorized'].includes(o.affiliate_link_status) ? 'verified' : 'error'} text={['source_provided','user_authorized'].includes(o.affiliate_link_status) ? (o.affiliate_link_status === 'user_authorized' ? 'link autorizado por você' : 'link fornecido pela fonte') : 'link não verificado'} /></div>{o.affiliate_url && <a className="mt-2 inline-block break-all text-[11px] text-lime hover:underline" href={o.affiliate_url} target="_blank" rel="noopener noreferrer">Link de afiliado: {o.affiliate_url}</a>}</div>
         <div className="flex flex-wrap gap-2">{ctx.canWrite && o.marketplace==='shopee' && <Btn busy={act.busy} onClick={()=>act.run(async()=>{const result=await api<{affiliate_url:string;affiliate_link_status:string}>('POST',`${ctx.base}/offers/${o.id}/shopee-short-link`);setFound(list.map(x=>x.id===o.id?{...x,...result}:x));setMsg('Link curto de afiliado gerado e salvo nesta oferta.');})}>Gerar link curto</Btn>}{ctx.isOwner && o.marketplace==='mercado_livre' && <Btn onClick={()=>{const url=window.prompt('Cole o link deste produto gerado no painel oficial de afiliados do Mercado Livre. Ao salvar, você confirma que o link é seu e está autorizado.');if(url)act.run(async()=>{await api('PUT',`${ctx.base}/offers/${o.id}/affiliate-link`,{url,authorized:true});setFound(list.map(x=>x.id===o.id ? {...x,affiliate_url:url,affiliate_link_status:'user_authorized'} : x));});}}>Vincular link autorizado</Btn>}<Btn disabled={!['source_provided','user_authorized'].includes(o.affiliate_link_status)} onClick={() => shareOffer(o)}>Compartilhar</Btn><Btn disabled={!ctx.canWrite || !['source_provided','user_authorized'].includes(o.affiliate_link_status)} onClick={() => setTarget(o)}>Enfileirar</Btn></div></li>)}</ul>}</Card>
     {target && <Enqueue offer={target} ctx={ctx} close={() => setTarget(null)} done={() => { setTarget(null); setMsg('Publicação enfileirada. Aprove-a na aba Publicações.'); }} />}
   </>;
