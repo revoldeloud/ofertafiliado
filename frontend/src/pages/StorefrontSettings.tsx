@@ -10,7 +10,7 @@ export default function StorefrontSettings({ctx}:{ctx:Ctx}) {
  const [title,setTitle]=useState(''),[id,setId]=useState(''),[description,setDescription]=useState(''),[video,setVideo]=useState(''),[gallery,setGallery]=useState(''),[saved,setSaved]=useState('');
  const act=useAction();
  useEffect(()=>{let active=true;if(!id){setDescription('');setVideo('');setGallery('');return()=>{active=false;};}
-  api<ProductContent>('GET',ctx.base+'/storefront/products/'+id).then(data=>{if(active){setDescription(data.description||'');setVideo(data.video_url||'');setGallery((data.gallery_images||[]).join('\\n'));}}).catch(()=>{if(active){setDescription('');setVideo('');setGallery('');}});
+  api<ProductContent>('GET',ctx.base+'/storefront/products/'+id).then(data=>{if(active){setDescription(data.description||'');setVideo(data.video_url||'');setGallery((data.gallery_images||[]).join('\n'));}}).catch(()=>{if(active){setDescription('');setVideo('');setGallery('');}});
   return()=>{active=false;};
  },[ctx.base,id]);
  return <Card className="mt-4"><h2 className="font-semibold">Site de achadinhos</h2><p className="mt-2 text-sm text-slate-400">A vitrine acompanha automaticamente as ofertas enviadas pelas suas campanhas. Ofertas com dados há mais de 24 horas deixam de aparecer.</p>
