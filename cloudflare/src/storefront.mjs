@@ -3,7 +3,7 @@ import { fail } from './errors.mjs';
 import { isAllowedUrl, linkKindFor } from './urls.mjs';
 const esc = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const imageKindFor = marketplace => marketplace==='mercado_livre'?'ml_image':marketplace==='aliexpress'?'ae_image':'shopee_image';
-const youtubeId = value => { let u; try { u=new URL(value); } catch { return null; } if(u.protocol!=='https:'||u.username||u.password) return null; if(['youtube.com','www.youtube.com','m.youtube.com'].includes(u.hostname)) { if(u.pathname==='/watch') return u.searchParams.get('v')?.match(/^[\\w-]{11}$/)?.[0]||null; if(u.pathname.startsWith('/embed/')) return u.pathname.slice(7).match(/^[\\w-]{11}$/)?.[0]||null; } if(u.hostname==='youtu.be') return u.pathname.slice(1).match(/^[\\w-]{11}$/)?.[0]||null; return null; };
+const youtubeId = value => { let u; try { u=new URL(value); } catch { return null; } if(u.protocol!=='https:'||u.username||u.password) return null; if(['youtube.com','www.youtube.com','m.youtube.com'].includes(u.hostname)) { if(u.pathname==='/watch') return u.searchParams.get('v')?.match(/^[\w-]{11}$/)?.[0]||null; if(u.pathname.startsWith('/embed/')) return u.pathname.slice(7).match(/^[\w-]{11}$/)?.[0]||null; } if(u.hostname==='youtu.be') return u.pathname.slice(1).match(/^[\w-]{11}$/)?.[0]||null; return null; };
 const galleryFor = (primary, extras, marketplace) => [primary,...extras].filter((value,index,array)=>typeof value==='string'&&isAllowedUrl(value,imageKindFor(marketplace))&&array.indexOf(value)===index).slice(0,12);
 export async function settings(db,identity,org,input) {
  await requireRole(db,identity,org,input ? 'owner' : undefined);
