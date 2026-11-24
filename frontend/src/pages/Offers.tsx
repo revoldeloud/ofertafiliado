@@ -23,38 +23,38 @@ function Enqueue({ offer, ctx, close, done }: { offer: Offer; ctx: Ctx; close: (
   </Modal>;
 }
 const PRODUCT_FAMILIES: [string, RegExp][] = [
-  ['ssd', /\\bssd\\b|solid state/i], ['hd', /\\b(?:hd|hdd)\\b|hard drive/i],
-  ['ram', /\\b(?:memoria ram|ram|ddr[3-5])\\b/i], ['monitor', /\\bmonitor(?: gamer)?\\b/i],
-  ['tv', /\\b(?:smart tv|televis[aã]o|tv)\\b/i], ['notebook', /\\b(?:notebook|laptop)\\b/i],
-  ['phone', /\\b(?:smartphone|celular|iphone|galaxy|redmi|poco)\\b/i], ['tablet', /\\btablet\\b|ipad/i],
-  ['gpu', /\\b(?:placa de video|placa grafica|geforce|radeon|rtx|gtx)\\b/i], ['cpu', /\\b(?:processador|ryzen|core i[3579]|intel core)\\b/i],
-  ['keyboard', /\\b(?:teclado|keyboard)\\b/i], ['mouse', /\\bmouse\\b/i], ['headset', /\\b(?:headset|fone de ouvido|earbuds)\\b/i],
-  ['printer', /\\b(?:impressora|printer)\\b/i], ['chair', /\\b(?:cadeira gamer|cadeira de escritorio)\\b/i],
-  ['airfryer', /\\b(?:air fryer|airfryer|fritadeira sem oleo)\\b/i], ['blender', /\\b(?:liquidificador|mixer)\\b/i],
-  ['refrigerator', /\\b(?:geladeira|refrigerador)\\b/i], ['washer', /\\b(?:lavadora|maquina de lavar)\\b/i],
-  ['shoe', /\\b(?:tenis|sapato|bota)\\b/i], ['vacuum', /\\b(?:aspirador|robo aspirador)\\b/i],
+  ['ssd', /\bssd\b|solid state/i], ['hd', /\b(?:hd|hdd)\b|hard drive/i],
+  ['ram', /\b(?:memoria ram|ram|ddr[3-5])\b/i], ['monitor', /\bmonitor(?: gamer)?\b/i],
+  ['tv', /\b(?:smart tv|televis[aã]o|tv)\b/i], ['notebook', /\b(?:notebook|laptop)\b/i],
+  ['phone', /\b(?:smartphone|celular|iphone|galaxy|redmi|poco)\b/i], ['tablet', /\btablet\b|ipad/i],
+  ['gpu', /\b(?:placa de video|placa grafica|geforce|radeon|rtx|gtx)\b/i], ['cpu', /\b(?:processador|ryzen|core i[3579]|intel core)\b/i],
+  ['keyboard', /\b(?:teclado|keyboard)\b/i], ['mouse', /\bmouse\b/i], ['headset', /\b(?:headset|fone de ouvido|earbuds)\b/i],
+  ['printer', /\b(?:impressora|printer)\b/i], ['chair', /\b(?:cadeira gamer|cadeira de escritorio)\b/i],
+  ['airfryer', /\b(?:air fryer|airfryer|fritadeira sem oleo)\b/i], ['blender', /\b(?:liquidificador|mixer)\b/i],
+  ['refrigerator', /\b(?:geladeira|refrigerador)\b/i], ['washer', /\b(?:lavadora|maquina de lavar)\b/i],
+  ['shoe', /\b(?:tenis|sapato|bota)\b/i], ['vacuum', /\b(?:aspirador|robo aspirador)\b/i],
 ];
 function normalizedProductTokens(title: string) {
-  const normalized = title.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase()
-    .replace(/full\\s*hd/g, 'fhd').replace(/\\b(\\d+)\\s*gb\\b/g, '$1gb').replace(/\\b(\\d+)\\s*tb\\b/g, '$1tb')
-    .replace(/\\b(\\d+)\\s*hz\\b/g, '$1hz').replace(/\\b(\\d+(?:[.,]\\d+)?)\\s*(?:polegadas|pol|inches|inch|\\\")/g, '$1in');
-  return normalized.match(/[a-z]+[a-z0-9]*|\\d+(?:[.,]\\d+)?(?:gb|tb|hz|in|w|l|ml|kg|mm|cm)?/g)?.filter(t => !['de','da','do','com','para','e','o','a','novo','original','oferta','promocao','preco','gamer'].includes(t)) ?? [];
+  const normalized = title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/full\s*hd/g, 'fhd').replace(/\b(\d+)\s*gb\b/g, '$1gb').replace(/\b(\d+)\s*tb\b/g, '$1tb')
+    .replace(/\b(\d+)\s*hz\b/g, '$1hz').replace(/\b(\d+(?:[.,]\d+)?)\s*(?:polegadas|pol|inches|inch|")/g, '$1in');
+  return normalized.match(/[a-z]+[a-z0-9]*|\d+(?:[.,]\d+)?(?:gb|tb|hz|in|w|l|ml|kg|mm|cm)?/g)?.filter(t => !['de','da','do','com','para','e','o','a','novo','original','oferta','promocao','preco','gamer'].includes(t)) ?? [];
 }
 function productProfile(title: string) {
   const tokens = normalizedProductTokens(title);
   const family = PRODUCT_FAMILIES.find(([, pattern]) => pattern.test(title))?.[0] ?? null;
-  const first = (pattern: RegExp) => title.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().match(pattern)?.[0] ?? null;
-  const capacity = first(/\\b\\d+(?:[.,]\\d+)?\\s*(?:tb|gb|mb)\\b/);
-  const screen = first(/\\b\\d+(?:[.,]\\d+)?\\s*(?:in|inch|inches|pol|polegadas|\\\")/);
-  const generation = first(/\\bddr[3-5]\\b/);
-  const interfaceType = first(/\\b(?:nvme|sata|pcie[34])\\b/);
-  const form = first(/\\b(?:m\\.2|2\\.5)\\b/);
-  const resolution = first(/\\b(?:[0-9]{3,4}\\s*x\\s*[0-9]{3,4}|8k|4k|uhd|fhd|qhd)\\b/);
-  const power = first(/\\b\\d+\\s*w\\b/);
+  const first = (pattern: RegExp) => title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().match(pattern)?.[0] ?? null;
+  const capacity = first(/\b\d+(?:[.,]\d+)?\s*(?:tb|gb|mb)\b/);
+  const screen = first(/\b\d+(?:[.,]\d+)?\s*(?:in|inch|inches|pol|polegadas|")/);
+  const generation = first(/\bddr[3-5]\b/);
+  const interfaceType = first(/\b(?:nvme|sata|pcie[34])\b/);
+  const form = first(/\b(?:m\.2|2\.5)\b/);
+  const resolution = first(/\b(?:[0-9]{3,4}\s*x\s*[0-9]{3,4}|8k|4k|uhd|fhd|qhd)\b/);
+  const power = first(/\b\d+\s*w\b/);
   const core = family === 'ssd' || family === 'hd' || family === 'ram' ? capacity
     : family === 'monitor' || family === 'tv' ? screen
     : family === 'phone' || family === 'tablet' || family === 'gpu' || family === 'cpu' || family === 'notebook'
-      ? tokens.find(t => /[a-z]+\\d+|\\d+[a-z]+/.test(t)) ?? null
+      ? tokens.find(t => /[a-z]+\d+|\d+[a-z]+/.test(t)) ?? null
       : capacity ?? screen ?? generation ?? power;
   return { tokens: new Set(tokens), family, capacity, screen, generation, interfaceType, form, resolution, power, core };
 }
