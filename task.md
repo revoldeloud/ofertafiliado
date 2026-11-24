@@ -403,3 +403,14 @@ Legenda de evidência: **L** implementado localmente · **S** testado em sandbox
 - [x] P — PR #25 incorporado à `main` (merge commit `011cb935793de37a760b401e0eb870c195da862a`); workflow de verificação e publicação #45260111179 passou. Migração `0008_search_monitors.sql` registrada no D1 de produção; tabelas `search_monitors`, `search_monitor_items` e `search_monitor_events` confirmadas. API publicada com 100% na versão `21f31417-2461-46e7-bb3d-e57437645372` e painel com 100% na versão `3c99021d-27c3-4220-884f-ef15aecb0a57`, em 23/11/2026. Ainda não houve execução de consulta recorrente: ela começa após o proprietário cadastrar uma busca.
 - [ ] P — Preço final com cupom continua bloqueado sem dados oficiais de elegibilidade, validade, mínimo, teto e valor efetivo. Não anunciar preço de resgate sem esses dados.
 
+
+
+## Comparação de anúncios similares — 24/11/2026
+
+- [x] L — Na busca manual, identificar SSDs com a mesma capacidade; rejeitar comparação quando NVMe/SATA ou M.2/2,5" entram em conflito.
+- [x] L — Mostrar o anúncio comparável mais barato e a diferença em reais. Sem inferir equivalência para itens sem capacidade identificável.
+- [x] L — Informar que a comparação usa apenas a página de resultados retornada pela API.
+- [x] S — Regressão de interface cobre SSD NVMe 512 GB por R$ 900 versus R$ 650 e garante que SSD SATA não seja escolhido no lugar.
+- [x] S — CI hospedado workflow `45391565827` passou após ajuste do teste de formatação monetária. O workflow de produção foi ignorado no PR; nenhuma implantação ocorreu nesta etapa.
+- [ ] P — Validar com ofertas reais retornadas pela conta do proprietário e decidir se amplia a comparação para outras categorias e entre marketplaces.
+- [ ] P — Origem da marca vista nas imagens do grupo não foi localizada no código: busca/envio encaminha a URL original fornecida pelo marketplace. Precisa comparar a imagem fornecida pela fonte com a recebida no grupo para identificar se a marca já vem na origem ou é aplicada fora da plataforma.
