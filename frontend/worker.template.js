@@ -17,6 +17,10 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     // API: mesma origem, repassada por service binding. A identidade (JWT do Cloudflare Access) é verificada pela API.
+    if (url.pathname.startsWith('/achados/')) {
+      if (!env.API) return json({code:'API_UNAVAILABLE'},503);
+      return env.API.fetch(request);
+    }
     if (url.pathname.startsWith('/v1/')) {
       if (!env.API) return json({ code: 'API_UNAVAILABLE' }, 503);
       if (!METHODS.includes(request.method)) return json({ code: 'METHOD_NOT_ALLOWED' }, 405);
