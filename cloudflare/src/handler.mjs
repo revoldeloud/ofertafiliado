@@ -1,3 +1,4 @@
+import * as storefront from './storefront.mjs';
 import { defaultDeps } from './deps.mjs';
 import { fail } from './errors.mjs';
 import { respond, errorResponse, readJson, readOptionalJson, assertSafeMutation } from './http.mjs';
@@ -24,6 +25,9 @@ const routes = [];
 const route = (method, pattern, handler, status = 200) =>
   routes.push({ method, status, re: new RegExp('^' + pattern.replace(/:(\w+)/g, '(?<$1>[^/]+)') + '$'), handler });
 const O = '/v1/orgs/:org';
+route('GET', `${O}/storefront`, c=>storefront.settings(c.env.DB,c.identity,c.p.org));
+route('PUT', `${O}/storefront`, async c=>storefront.settings(c.env.DB,c.identity,c.p.org,await readJson(c.request)));
+route('PUT', `${O}/storefront/products/:id`, async c=>storefront.saveContent(c.env.DB,c.identity,c.p.org,c.p.id,await readJson(c.request)));
 
 route('GET', `${O}/message-template`, c=>templates.getTemplate(c.env.DB,c.identity,c.p.org));
 route('PUT', `${O}/message-template`, async c=>templates.saveTemplate(c.env.DB,c.identity,c.p.org,await readJson(c.request)));
@@ -107,6 +111,7 @@ export function createHandler(overrides = {}) {
     async fetch(request, env) {
       const url = new URL(request.url);
       try {
+        if (url.pathname.startsWith('/achados/')) return await storefront.publicStore(request,env,deps.now());
         if (url.pathname === '/health' && request.method === 'GET') {
           await env.DB.prepare('SELECT 1 AS ok').first();
           return respond({ status: 'ok', stage: 'api' });
