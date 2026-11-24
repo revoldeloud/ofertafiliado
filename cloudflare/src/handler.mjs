@@ -27,6 +27,7 @@ const route = (method, pattern, handler, status = 200) =>
 const O = '/v1/orgs/:org';
 route('GET', `${O}/storefront`, c=>storefront.settings(c.env.DB,c.identity,c.p.org));
 route('PUT', `${O}/storefront`, async c=>storefront.settings(c.env.DB,c.identity,c.p.org,await readJson(c.request)));
+route('GET', `${O}/storefront/products/:id`, async c=>storefront.getContent(c.env.DB,c.identity,c.p.org,c.p.id));
 route('PUT', `${O}/storefront/products/:id`, async c=>storefront.saveContent(c.env.DB,c.identity,c.p.org,c.p.id,await readJson(c.request)));
 
 route('GET', `${O}/message-template`, c=>templates.getTemplate(c.env.DB,c.identity,c.p.org));

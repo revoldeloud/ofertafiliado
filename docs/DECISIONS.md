@@ -165,3 +165,11 @@ A API oficial respondeu intermitentemente com GraphQL `10000` em buscas por pala
 **Cupons:** a documentação oficial não declara cupom em `productOfferV2`; o Mercado Livre documenta campanhas de cupons de vendedores próprios, e cupom aplicado no checkout não garante preço final para qualquer comprador. Retirar a inferência de `couponCode` da busca Shopee. O feed segue consultável sem associar código ao preço/offer até contrato verificável.
 
 **Validação e produção (23/11/2026):** PR #25 incorporado à `main` (merge commit `011cb935793de37a760b401e0eb870c195da862a`); workflow #45260111179 passou. Migração `0008_search_monitors.sql` está registrada no D1 e as três tabelas do radar foram confirmadas. API e painel estão publicados com 100% do tráfego. Ainda não houve consulta recorrente porque nenhuma busca foi cadastrada pelo proprietário. Evidências de deploy em `docs/evidence/search-monitors-release-2026-11-23.json`.
+
+## ADR — 2026-11-24 — Mídia da vitrine pública
+
+**Contexto:** a vitrine pública exibia uma única imagem e títulos sem limite visual; a busca GET não preservava de forma confiável o termo ao filtrar. Os adaptadores atuais dos marketplaces persistem apenas a imagem principal.
+
+**Decisão:** restringir títulos de cards a duas linhas e corrigir a submissão GET da busca. Oferecer na edição do produto uma lista opcional de até 11 URLs extras de imagem, validadas por HTTPS e allowlist da loja correspondente; a imagem principal segue sendo fornecida pelo anúncio. Renderizar carrossel com rolagem horizontal/miniaturas, sem JavaScript inline. Aceitar somente links YouTube validados e embuti-los por youtube-nocookie.com com CSP específica. Guardar URLs adicionais em JSON via migração aditiva D1 e expor a leitura somente ao proprietário da organização.
+
+**Limites:** não raspar páginas de marketplace nem fabricar mídia. Como os contratos atuais só retornam uma capa, a galeria completa exige URLs autorizadas fornecidas pelo proprietário. Upload de arquivos e extração automática de vídeos não fazem parte desta mudança. CI e publicação ainda precisam passar para homologação pública.
