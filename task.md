@@ -1,11 +1,12 @@
 # Vitrine pública: busca, títulos e mídia — 24/11/2026
 
-- [x] PR #39 — corrigir envio/preservação da busca e limitar títulos dos cards a duas linhas. CI passou e foi incorporado à main em `0dd67fa57e909ba459392b2cc413801291c7d628`.
-- [x] Implementação em revisão — adicionar galeria navegável com a imagem principal e fotos autorizadas informadas pelo proprietário; player YouTube seguro; editor no painel; validação por domínio de marketplace; migração D1.
-- [ ] Executar verificações do PR e corrigir falhas.
-- [ ] Confirmar merge, aplicação da migração e publicação pelo workflow.
-- [ ] Conferir busca, títulos, imagens e vídeo na vitrine pública.
-- Limite dos conectores atuais: os adaptadores Shopee, Mercado Livre e AliExpress armazenam só a imagem principal. As fotos adicionais precisam ser URLs do anúncio inseridas pelo proprietário; nenhum dado de mídia é inventado ou coletado por scraping.
+- [x] PR #39 — correção da busca GET e corte de títulos; CI aprovado e merge na main (`0dd67fa57e909ba459392b2cc413801291c7d628`).
+- [x] PR #40 — editor de conteúdo e mídia por produto, galeria horizontal com miniaturas, vídeo YouTube com CSP, validação de URLs por marketplace e migração D1. CI #149 aprovado; merge `98864646cb8439ccfcd3d7c38fe44081a0315777`.
+- [x] Produção — migração `gallery_json` confirmada no D1 `central-afiliados-prod`; API e worker público publicados em 24/11 às 18:55 UTC (15:55 Brasília).
+- [x] Busca ao vivo — pesquisa por “SSD” na vitrine retornou produtos; cards mostraram imagem e título encurtado.
+- [x] PR #41 — altura fixa de duas linhas com reticências para títulos dos cards; CI #151 aprovado, merge `dc6ec0bb68c105e0b8363525de5319c8c26aca2c`; API publicada às 19:01 UTC (16:01 Brasília).
+- [x] Verificação visual em produção após o deploy: títulos longos aparecem em exatamente duas linhas, com reticências; busca `SSD` mantém o termo na URL e carrega resultados.
+- Limites atuais: APIs de Shopee, Mercado Livre e AliExpress usadas aqui retornam só a imagem principal. Para mais fotos, o proprietário informa URLs oficiais do mesmo anúncio no editor. O vídeo é um link YouTube informado pelo proprietário. A vitrine não raspa páginas nem inventa mídia.
 
 # Revisão vigente — 23/11/2026 (Brasília)
 
