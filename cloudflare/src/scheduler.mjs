@@ -1,6 +1,6 @@
 import { ts, addMs, MINUTE } from './time.mjs';
 import { dispatchJob } from './dispatch.mjs';
-import { runShopeeSearch, runMlSearch, filterOffers, rankOffers } from './offers.mjs';
+import { runShopeeSearch, runMlSearch, runAliExpressSearch, filterOffers, rankOffers } from './offers.mjs';
 import { queueJob, isDuplicate } from './publications.mjs';
 import { DomainError } from './errors.mjs';
 import { isOfferStrictlyRelevant } from './relevance.mjs';
@@ -56,7 +56,7 @@ export async function discoverForCampaign(env, deps, campaign) {
       const keyword=keywords[keywordCursor];
       const query={keyword,relevanceQuery:keyword,page,limit:30,categoryId:campaign.category_id || null,sortType:1};
       let found;
-      try { found=await (campaign.marketplace==='mercado_livre' ? runMlSearch : runShopeeSearch)(env,deps,campaign.organization_id,query); }
+      try { found=await (campaign.marketplace==='mercado_livre' ? runMlSearch : campaign.marketplace==='aliexpress' ? runAliExpressSearch : runShopeeSearch)(env,deps,campaign.organization_id,query); }
       catch(e) {
         if(campaign.marketplace!=='shopee' || e.code!=='SHOPEE_SYSTEM_ERROR') throw e;
         await db.prepare("INSERT INTO audit_events(id,organization_id,actor_id,action,resource_type,resource_id) VALUES(?,?,NULL,'campaign.search_retry_without_sort','campaign',?)").bind(crypto.randomUUID(),campaign.organization_id,campaign.id).run();
