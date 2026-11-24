@@ -112,13 +112,12 @@ export function normalizeAliExpressProduct(product, fetchedAt) {
 }
 
 export async function searchAliExpress(env, deps, credentials, { keyword, categoryId = null, page = 1, limit = 20 }) {
-  const query = text(keyword, 150);
-  if (query.length < 2 || !Number.isInteger(page) || page < 1 || page > 50
+  const query = keyword == null ? '' : text(keyword, 150);
+  if ((query.length > 0 && query.length < 2) || !Number.isInteger(page) || page < 1 || page > 50
     || !Number.isInteger(limit) || limit < 1 || limit > 50
     || (categoryId != null && !/^\d{1,12}$/.test(String(categoryId)))) fail('INVALID_QUERY', 400);
   const params = {
     fields: 'product_id,product_title,product_detail_url,promotion_link,product_main_image_url,target_app_sale_price,target_app_sale_price_currency,target_sale_price,target_sale_price_currency,target_original_price,target_original_price_currency,app_sale_price,app_sale_price_currency,sale_price,sale_price_currency,original_price,original_price_currency,discount,commission_rate,lastest_volume',
-    keywords: query,
     page_no: String(page),
     page_size: String(limit),
     ship_to_country: 'BR',
@@ -126,6 +125,7 @@ export async function searchAliExpress(env, deps, credentials, { keyword, catego
     target_language: 'PT',
     tracking_id: credentials.tracking_id,
   };
+  if (query) params.keywords = query;
   if (categoryId != null) params.category_ids = String(categoryId);
   const result = await aliExpressRequest(env, deps, credentials, METHOD, params);
   const raw = result?.products?.product;
