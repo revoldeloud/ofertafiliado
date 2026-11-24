@@ -30,7 +30,7 @@ function Form({ ctx, editing, dests, close, saved }: { ctx: Ctx; editing: Campai
         saved('Automação ativada. A busca seguirá o intervalo definido; os envios ' + (willAutoPublish ? 'serão automáticos.' : 'aguardarão sua aprovação.'));
         return;
       } catch {
-        saved('Automação salva como rascunho, mas não foi possível ativá-la. Verifique a conexão Shopee e o grupo em Canais; depois toque em Ativar.');
+        saved('Automação salva como rascunho, mas não foi possível ativá-la. Verifique a conexão do marketplace escolhido e o grupo em Canais; depois toque em Ativar.');
         return;
       }
     }
