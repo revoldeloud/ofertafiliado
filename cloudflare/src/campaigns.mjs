@@ -18,7 +18,7 @@ function validate(input) {
   const dest = input.destination_id === undefined || input.destination_id === null ? null : (typeof input.destination_id === 'string' && input.destination_id.length > 0 && input.destination_id.length <= 64 ? input.destination_id : undefined);
   const auto = input.auto_approve === undefined ? false : input.auto_approve;
   if (!name || niche === null || niche.length > 100 || !keywords || keywords.split(',').every(x=>!x.trim()) || exclude === null || !['shopee', 'mercado_livre', 'aliexpress'].includes(input.marketplace) || !['best_deal','lowest_price'].includes(ranking_mode)) fail('INVALID_CAMPAIGN', 400);
-  if (!Number.isInteger(interval) || interval < 15 || interval > 1440) fail('INVALID_CAMPAIGN', 400);
+  if (!Number.isSafeInteger(interval) || interval < 0) fail('INVALID_CAMPAIGN', 400);
   if (min === undefined || max === undefined || dest === undefined || typeof auto !== 'boolean') fail('INVALID_CAMPAIGN', 400);
   if (min !== null && max !== null && min > max) fail('INVALID_CAMPAIGN', 400);
   const category_id = input.category_id == null || input.category_id === '' ? null : input.category_id;

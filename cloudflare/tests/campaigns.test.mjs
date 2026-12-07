@@ -29,9 +29,18 @@ test('exige identidade e restringe gravação por papel', async () => {
 });
 test('valida entrada (nome, marketplace, intervalo, preços, priorização e destino alheio)', async () => {
   const { db, alice } = makeCtx();
-  for (const bad of [{ ...input, name: ' ' }, { ...input, marketplace: 'fake' }, { ...input, interval_minutes: 5 }, { ...input, min_price: 10, max_price: 5 }, { ...input, auto_approve: 'sim' }, { ...input, min_price: -1 }, { ...input, ranking_mode: 'cheapish' }]) await reject(createCampaign(db, alice, 'a', bad), 'INVALID_CAMPAIGN');
+  for (const bad of [{ ...input, name: ' ' }, { ...input, marketplace: 'fake' }, { ...input, interval_minutes: -1 }, { ...input, interval_minutes: 1.5 }, { ...input, min_price: 10, max_price: 5 }, { ...input, auto_approve: 'sim' }, { ...input, min_price: -1 }, { ...input, ranking_mode: 'cheapish' }]) await reject(createCampaign(db, alice, 'a', bad), 'INVALID_CAMPAIGN');
   db.raw.exec("INSERT INTO destinations(id,organization_id,channel,external_id) VALUES('dB','b','telegram','x')");
   await reject(createCampaign(db, alice, 'a', { ...input, destination_id: 'dB' }), 'INVALID_DESTINATION');
+});
+test('aceita intervalos sem limites comerciais na criação e edição', async () => {
+  const { db, alice } = makeCtx();
+  for (const interval of [0, 1, 5, 1441, 10080]) {
+    const c = await createCampaign(db, alice, 'a', { ...input, interval_minutes: interval });
+    assert.equal(c.interval_minutes, interval);
+    const updated = await updateCampaign(db, alice, 'a', c.id, { ...input, interval_minutes: 0 });
+    assert.equal(updated.interval_minutes, 0);
+  }
 });
 test('salva e edita a priorização da campanha com valor permitido', async () => {
   const { db, alice } = makeCtx();

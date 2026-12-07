@@ -25,7 +25,7 @@ const M: Record<string, string> = {
   SHOPEE_SYSTEM_ERROR: 'A Shopee retornou erro interno (10000). Tente novamente mais tarde ou consulte o catálogo sem filtros. A busca solicitada não foi substituída.',
   UNAUTHORIZED: 'Sessão inválida. Entre novamente.', NOT_PROVISIONED: 'Seu e-mail ainda não tem acesso. Peça um convite ao proprietário.',
   FORBIDDEN: 'Seu papel não permite esta ação.', NOT_FOUND: 'Item não encontrado.', CSRF_BLOCKED: 'Requisição bloqueada por segurança. Recarregue a página.',
-  INVALID_CAMPAIGN: 'Dados da campanha inválidos (revise nome, intervalo ≥ 15 min e faixa de preço).', INVALID_DESTINATION: 'Destino inválido. Use @canal ou o ID numérico do chat.',
+  INVALID_CAMPAIGN: 'Dados da campanha inválidos (revise nome, intervalo inteiro não negativo e faixa de preço).', INVALID_DESTINATION: 'Destino inválido. Use @canal ou o ID numérico do chat.',
   INVALID_CREDENTIALS: 'Credenciais em formato inválido.', INVALID_QUERY: 'Consulta inválida. Informe ao menos 2 caracteres.', INVALID_STATE: 'A ação não é possível no estado atual.',
   NOT_CONFIGURED: 'Conecte o serviço antes de continuar.', PROVIDER_UNAUTHORIZED: 'O provedor recusou as credenciais.', PROVIDER_FAILURE: 'O provedor está indisponível ou respondeu com erro.',
   RATE_LIMITED: 'Limite de requisições do provedor atingido. Tente mais tarde.', UNSUPPORTED: 'Recurso não suportado oficialmente nesta versão.',
